@@ -171,4 +171,31 @@
   <data name="PartTriangle" xml:space="preserve">
     <value>{0:N0} Dreieck</value>
   </data>
+  <data name="CorrectAnswer" xml:space="preserve">
+    <value>Korrigieren</value>
+  </data>
+  <data name="AnswerCorrected" xml:space="preserve">
+    <value>Von dir korrigiert</value>
+  </data>
+  <data name="UseAiAnswer" xml:space="preserve">
+    <value>Antwort der KI nehmen</value>
+  </data>
+  <data name="AnswerFaction" xml:space="preserve">
+    <value>Fraktion</value>
+  </data>
+  <data name="AnswerUnitType" xml:space="preserve">
+    <value>Einheitentyp</value>
+  </data>
+  <data name="AnswerProxyFor" xml:space="preserve">
+    <value>Proxy für</value>
+  </data>
+  <data name="AnswerDescription" xml:space="preserve">
+    <value>Beschreibung</value>
+  </data>
+  <data name="AnswerAiTags" xml:space="preserve">
+    <value>Tags der KI</value>
+  </data>
+  <data name="NoUnitType" xml:space="preserve">
+    <value>Keine Angabe</value>
+  </data>
 </root>

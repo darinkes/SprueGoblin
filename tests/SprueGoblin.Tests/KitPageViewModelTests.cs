@@ -316,6 +316,95 @@ public sealed class KitPageViewModelTests : IDisposable
         Assert.Equal("Faction of Kit · Infantry", again.AiFacts);
     }
 
+    [Fact]
+    public async Task ACorrection_ShowsAtOnce_AndOutlivesDescribingAgain()
+    {
+        _library.Add("dusk_guard/Pike goblins/files/Body_1.stl", Cube());
+        var enricher = new FakeEnricher
+        {
+            Answer = _ => new KitEnrichment("Dusk Guard", "Infantry", "Pike Goblins", "Five soldiers.", ["nettle", "blade"], IsNsfw: false, 0.7, []),
+        };
+        KitPageViewModel page = await Open("Pike goblins", queue: Queue(enricher));
+        page.DescribeCommand.Execute(null);
+        await _queue!.WhenIdle();
+
+        page.EditAnswerCommand.Execute(null);
+        Assert.True(page.IsEditingAnswer);
+        Assert.Equal(("Dusk Guard", "Infantry", "Pike Goblins", "Five soldiers."), (page.FactionDraft, page.UnitTypeDraft?.Key, page.ProxyDraft, page.DescriptionDraft));
+        Assert.Equal([("nettle", true), ("blade", true)], page.TagDrafts.Select(tag => (tag.Name, tag.IsKept)));
+        Assert.Contains("Cinder Legion", page.FactionChoices);
+
+        page.FactionDraft = "cinder star knights";
+        page.TagDrafts.Single(tag => tag.Name == "blade").IsKept = false;
+        page.SaveAnswerCommand.Execute(null);
+
+        Assert.False(page.IsEditingAnswer);
+        Assert.True(page.IsCorrected);
+        Assert.Equal("Cinder Legion · Infantry · stands in for Pike Goblins", page.AiFacts);
+        Assert.Equal(["nettle"], page.AiTags);
+        AnswerEdits stored = _catalog.GetAnswerEdits(page.Kit.Id);
+        Assert.Equal(("Cinder Legion", null, null, null), (stored.Faction, stored.UnitType, stored.ProxyFor, stored.Description));
+
+        page.DescribeCommand.Execute(null);
+        await _queue.WhenIdle();
+
+        Assert.Equal("Cinder Legion · Infantry · stands in for Pike Goblins", page.AiFacts);
+        Assert.Equal(["nettle"], page.AiTags);
+    }
+
+    [Fact]
+    public async Task UseTheAiAnswer_DropsTheCorrections()
+    {
+        _library.Add("cinder/Kit/a.stl", Cube());
+        KitPageViewModel page = await Open("Kit", queue: Queue(new FakeEnricher()));
+        page.DescribeCommand.Execute(null);
+        await _queue!.WhenIdle();
+        Assert.False(page.UseAiAnswerCommand.CanExecute(null));
+        page.EditAnswerCommand.Execute(null);
+        page.DescriptionDraft = "Mine.";
+        page.SaveAnswerCommand.Execute(null);
+        Assert.Equal("Mine.", page.AiDescription);
+
+        page.UseAiAnswerCommand.Execute(null);
+
+        Assert.False(page.IsCorrected);
+        Assert.NotEqual("Mine.", page.AiDescription);
+        Assert.True(_catalog.GetAnswerEdits(page.Kit.Id).IsEmpty);
+    }
+
+    [Fact]
+    public async Task AKitTheAiNeverSaw_CanBeTold_WhatItIs()
+    {
+        _library.Add("cinder/Kit/a.stl", Cube());
+        KitPageViewModel page = await Open("Kit");
+        Assert.False(page.ShowsAi);
+
+        page.EditAnswerCommand.Execute(null);
+        Assert.Equal(("", KitStrings.NoUnitType), (page.UnitTypeChoices[0].Key, page.UnitTypeChoices[0].Name));
+        Assert.Equal("", page.UnitTypeDraft?.Key);
+        page.UnitTypeDraft = page.UnitTypeChoices.Single(choice => choice.Key == "Monster");
+        page.SaveAnswerCommand.Execute(null);
+
+        Assert.True(page.ShowsAi);
+        Assert.Equal("Monster", page.AiFacts);
+        Assert.Equal("Monster", _catalog.Search("").Single().UnitType);
+    }
+
+    [Fact]
+    public async Task CancellingACorrection_ChangesNothing()
+    {
+        _library.Add("cinder/Kit/a.stl", Cube());
+        KitPageViewModel page = await Open("Kit");
+        page.EditAnswerCommand.Execute(null);
+        page.FactionDraft = "Orcs";
+
+        page.CancelAnswerEditCommand.Execute(null);
+
+        Assert.False(page.IsEditingAnswer);
+        Assert.False(page.IsCorrected);
+        Assert.True(_catalog.GetAnswerEdits(page.Kit.Id).IsEmpty);
+    }
+
     private static byte[] Cube(float size = 10)
     {
         return MeshFiles.BinaryStl([.. Shapes.Cube(size).Triangles()]);

@@ -70,6 +70,7 @@ public sealed partial class KitPageViewModel : ObservableObject
             .Select(file => new PictureViewModel(FullPath(file)))];
 
         SelectUnsupported(onlyIfFew: true);
+        LoadEdits();
         Enrichment = catalog.GetEnrichment(kitId);
         _ = LoadImagesAsync(previews, images, _loading.Token);
     }
@@ -184,7 +185,7 @@ public sealed partial class KitPageViewModel : ObservableObject
     public bool HasAi => _queue?.HasAi == true;
 
     /// <summary>The AI panel shows an answer from earlier even when no server is set up any more.</summary>
-    public bool ShowsAi => HasEnrichment || CanDescribe;
+    public bool ShowsAi => HasEnrichment || CanDescribe || IsCorrected;
 
     /// <summary>The AI is asked about this kit right now.</summary>
     public bool IsDescribing => QueueItem is { IsRunning: true };
@@ -229,19 +230,21 @@ public sealed partial class KitPageViewModel : ObservableObject
     {
         get
         {
-            if (Enrichment?.Enrichment is not { } answer)
+            if (!HasEnrichment && !IsCorrected)
             {
                 return null;
             }
 
-            string?[] facts = [answer.Faction, TagViewModel.UnitTypeName(answer.UnitType), answer.ProxyFor.Length > 0 ? Texts.Format(KitStrings.StandsInFor, answer.ProxyFor) : null];
+            string?[] facts = [ShownFaction, TagViewModel.UnitTypeName(ShownUnitType), ShownProxyFor.Length > 0 ? Texts.Format(KitStrings.StandsInFor, ShownProxyFor) : null];
             return string.Join(" · ", facts.Where(fact => !string.IsNullOrEmpty(fact)));
         }
     }
 
-    public string? AiDescription => Enrichment?.Enrichment.Description;
+    /// <summary>The AI's description, or the user's correction of it.</summary>
+    public string? AiDescription => HasEnrichment || IsCorrected ? ShownDescription : null;
 
-    public IReadOnlyList<string> AiTags => Enrichment?.Enrichment.Tags ?? [];
+    /// <summary>The AI's tags, less those the user took off.</summary>
+    public IReadOnlyList<string> AiTags => ShownAiTags;
 
     public bool HasAiTags => AiTags.Count > 0;
 
