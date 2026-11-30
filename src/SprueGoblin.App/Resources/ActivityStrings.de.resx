@@ -126,4 +126,13 @@
   <data name="FilterNewlyAdded" xml:space="preserve">
     <value>Neu hinzugefügt</value>
   </data>
+  <data name="StepSorting" xml:space="preserve">
+    <value>Schritt 1 von 2 · In Kits sortieren</value>
+  </data>
+  <data name="StepDuplicates" xml:space="preserve">
+    <value>Schritt 1 von 2 · Doppelte Teile prüfen</value>
+  </data>
+  <data name="StoppedBeforePreviews" xml:space="preserve">
+    <value>Vor den Vorschauen gestoppt. Die fehlenden werden beim nächsten Mal gerendert.</value>
+  </data>
 </root>

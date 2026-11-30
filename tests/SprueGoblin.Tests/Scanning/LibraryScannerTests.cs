@@ -189,9 +189,12 @@ public sealed class LibraryScannerTests : IDisposable
 
         await _scanner.ScanAsync(library.Root, progress, CancellationToken.None);
 
-        ScanProgress last = reports[^1];
+        ScanProgress last = reports.Last(report => report.Phase == ScanPhase.Reading);
         Assert.Equal(last.FilesTotal, last.FilesDone);
         Assert.Equal(6, last.FilesTotal);
+
+        // Saving comes after reading: on a first scan it took longer than the reading itself.
+        Assert.Equal(ScanPhase.Saving, reports[reports.IndexOf(last) + 1].Phase);
     }
 
     [Fact]

@@ -44,6 +44,11 @@ public sealed class PreviewWorker(
         PreviewCandidate[] pending = [.. catalog.GetPreviewCandidates()
             .Where(NeedsRendering)
             .OrderBy(candidate => firstSet.Contains(candidate.Fingerprint) ? 0 : 1)];
+        if (pending.Length > 0)
+        {
+            progress?.Report(new PreviewProgress(0, pending.Length));
+        }
+
         int done = 0;
         int renderedCount = 0;
         int failed = 0;
@@ -64,7 +69,8 @@ public sealed class PreviewWorker(
             }
 
             int finished = Interlocked.Increment(ref done);
-            if (finished % ProgressInterval == 0 || finished == pending.Length)
+            // The first ones one by one: big meshes come first, and ten of them took half a minute.
+            if (finished <= ProgressInterval || finished % ProgressInterval == 0 || finished == pending.Length)
             {
                 progress?.Report(new PreviewProgress(finished, pending.Length));
             }

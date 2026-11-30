@@ -3,9 +3,19 @@ using SprueGoblin.Core.Catalog;
 
 namespace SprueGoblin.Core.Scanning;
 
+/// <summary>What a scan is doing; after reading, saving and checking duplicates took 8 s of a first 10 s scan.</summary>
+public enum ScanPhase
+{
+    Reading,
+    Saving,
+
+    /// <summary>Reading meshes that share a fingerprint in full; the counts are those meshes.</summary>
+    CheckingDuplicates,
+}
+
 /// <param name="FilesDone">Files looked at so far, including those the catalog already knew.</param>
 /// <param name="CurrentPath">The file just read, relative to the scanned folder with "/"; null when not known.</param>
-public sealed record ScanProgress(int FilesDone, int FilesTotal, string? CurrentPath = null);
+public sealed record ScanProgress(int FilesDone, int FilesTotal, string? CurrentPath = null, ScanPhase Phase = ScanPhase.Reading);
 
 /// <summary>What a scan found.</summary>
 /// <param name="FilesRead">Files that were new or changed and had to be read; 0 on a rescan of an unchanged library.</param>
@@ -86,10 +96,11 @@ public sealed class LibraryScanner(CatalogDatabase catalog, TimeProvider? timePr
         bool looksEmpty = kits.Count == 0 && knownFiles.Count > 0;
         if (!looksEmpty)
         {
+            progress?.Report(new ScanProgress(0, 0, Phase: ScanPhase.Saving));
             catalog.SaveScan(root, kits, _time.GetUtcNow(), contents.UnreadableFolders);
         }
 
-        int duplicateGroups = ConfirmDuplicates(cancellationToken);
+        int duplicateGroups = ConfirmDuplicates(progress, cancellationToken);
 
         KitFile[] kitFiles = [.. kits.SelectMany(kit => kit.Files)];
         return new ScanReport(
@@ -111,10 +122,13 @@ public sealed class LibraryScanner(CatalogDatabase catalog, TimeProvider? timePr
     /// Computes the full hash of every mesh whose fingerprint another mesh shares. Each hash is saved as soon as
     /// it is known, so a cancelled run does not have to start over.
     /// </summary>
-    private int ConfirmDuplicates(CancellationToken cancellationToken)
+    private int ConfirmDuplicates(IProgress<ScanProgress>? progress, CancellationToken cancellationToken)
     {
-        foreach ((long fileId, string path) in catalog.GetFilesNeedingFullHash())
+        IReadOnlyList<(long FileId, string Path)> files = catalog.GetFilesNeedingFullHash();
+        for (int index = 0; index < files.Count; index++)
         {
+            (long fileId, string path) = files[index];
+            progress?.Report(new ScanProgress(index, files.Count, Phase: ScanPhase.CheckingDuplicates));
             cancellationToken.ThrowIfCancellationRequested();
             try
             {

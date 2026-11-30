@@ -207,6 +207,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         UpdateCollections();
         ShowKits();
         run.IsRendering = true;
+        Activity.ShowPreparingPreviews();
         await RenderPreviewsAsync(run, cancellationToken);
 
         // Covers that could not be loaded while rendering (cards created meanwhile) get their render now.
@@ -258,7 +259,9 @@ public sealed partial class LibraryViewModel : ObservableObject
         var progress = new Progress<ScanProgress>(scan =>
         {
             ShowReading(index, count, root.Directory, scan);
-            Status = Texts.ForCountOf(scan.FilesTotal, LibraryStrings.ScanningOne, LibraryStrings.Scanning, scan.FilesDone, scan.FilesTotal);
+            Status = scan.Phase == ScanPhase.Reading
+                ? Texts.ForCountOf(scan.FilesTotal, LibraryStrings.ScanningOne, LibraryStrings.Scanning, scan.FilesDone, scan.FilesTotal)
+                : Activity.StepText ?? Status;
         });
         try
         {

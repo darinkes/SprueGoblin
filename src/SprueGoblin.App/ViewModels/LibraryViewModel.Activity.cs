@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SprueGoblin.App.Resources;
 using SprueGoblin.Core.Catalog;
+using SprueGoblin.Core.Scanning;
 
 namespace SprueGoblin.App.ViewModels;
 
@@ -108,10 +109,7 @@ public sealed partial class LibraryViewModel
         results.AddRange(run.Warnings.Select(warning => new ActivityResultViewModel(warning, ActivityResultKind.Warning)));
         if (stopped)
         {
-            string stoppedText = run.IsRendering
-                ? Texts.Format(ActivityStrings.StoppedRendering, run.PreviewsDone, run.PreviewsTotal)
-                : ActivityStrings.StoppedReading;
-            results.Add(new ActivityResultViewModel(stoppedText, ActivityResultKind.Warning));
+            results.Add(new ActivityResultViewModel(StoppedText(run), ActivityResultKind.Warning));
         }
 
         if (run.PreviewsDone > 0)
@@ -145,13 +143,37 @@ public sealed partial class LibraryViewModel
         Activity.Finish(ActivityStrings.NothingAdded, notes, canShowAdded: false);
     }
 
-    private void ShowReading(int sourceIndex, int sourceCount, string sourcePath, Core.Scanning.ScanProgress scan)
+    /// <summary>Where the read stopped: before the kits were saved nothing changed; after it, only previews are missing.</summary>
+    private static string StoppedText(ActivityRun run)
     {
-        string? folder = scan.CurrentPath is { } path && path.LastIndexOf('/') is var slash and > 0 ? path[..slash] : null;
-        string? where = sourceCount > 1
-            ? Texts.Format(ActivityStrings.SourceOf, sourceIndex + 1, sourceCount, SourceName(sourcePath)) + (folder is null ? "" : $" · {folder}")
-            : folder;
-        Activity.ShowReading(scan.FilesDone, scan.FilesTotal, where);
+        if (!run.IsRendering)
+        {
+            return ActivityStrings.StoppedReading;
+        }
+
+        return run.PreviewsTotal > 0
+            ? Texts.Format(ActivityStrings.StoppedRendering, run.PreviewsDone, run.PreviewsTotal)
+            : ActivityStrings.StoppedBeforePreviews;
+    }
+
+    /// <summary>Step 1 on the card: reading, then saving the kits, then telling copies of meshes from look-alikes.</summary>
+    private void ShowReading(int sourceIndex, int sourceCount, string sourcePath, ScanProgress scan)
+    {
+        string? source = sourceCount > 1 ? Texts.Format(ActivityStrings.SourceOf, sourceIndex + 1, sourceCount, SourceName(sourcePath)) : null;
+        switch (scan.Phase)
+        {
+            case ScanPhase.Saving:
+                Activity.ShowSorting(source);
+                break;
+            case ScanPhase.CheckingDuplicates:
+                Activity.ShowCheckingDuplicates(scan.FilesDone, scan.FilesTotal);
+                break;
+            default:
+                string? folder = scan.CurrentPath is { } path && path.LastIndexOf('/') is var slash and > 0 ? path[..slash] : null;
+                string? where = source is null ? folder : source + (folder is null ? "" : $" · {folder}");
+                Activity.ShowReading(scan.FilesDone, scan.FilesTotal, where);
+                break;
+        }
     }
 
     private static string RunningTitle(ActivityPlan plan)

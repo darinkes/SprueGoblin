@@ -113,6 +113,33 @@ public sealed partial class ActivityViewModel(Action stop, Action showAdded, Tim
         Detail = where is null ? files : $"{files} · {where}";
     }
 
+    /// <summary>Still step 1: the files are read, the kits are put together and saved.</summary>
+    public void ShowSorting(string? where)
+    {
+        StepText = ActivityStrings.StepSorting;
+        IsIndeterminate = true;
+        Detail = where;
+    }
+
+    /// <summary>Still step 1: meshes that look alike are read in full to tell copies from look-alikes.</summary>
+    public void ShowCheckingDuplicates(int done, int total)
+    {
+        StepText = ActivityStrings.StepDuplicates;
+        IsIndeterminate = total == 0;
+        Progress = total == 0 ? 0 : (double)done / total;
+        Detail = Texts.ForCountOf(total, ActivityStrings.FilesOfOne, ActivityStrings.FilesOf, done, total);
+    }
+
+    /// <summary>Step 2 starts: which previews are missing is not known yet.</summary>
+    public void ShowPreparingPreviews()
+    {
+        StepText = ActivityStrings.StepPreviews;
+        _stepStarted = _time.GetTimestamp();
+        IsIndeterminate = true;
+        Detail = null;
+        RemainingText = null;
+    }
+
     /// <summary>Step 2: rendering the previews that are missing, with the time left once it can be told.</summary>
     public void ShowRendering(int done, int total)
     {
