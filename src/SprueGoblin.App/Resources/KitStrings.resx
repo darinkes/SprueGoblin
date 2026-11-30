@@ -51,6 +51,9 @@
   <data name="OpenedInSlicer" xml:space="preserve">
     <value>Sent {0} parts to the slicer.</value>
   </data>
+  <data name="OpenedOneType" xml:space="preserve">
+    <value>The slicer takes one file type at a time: sent {0} {1} files. Open the other {2} separately.</value>
+  </data>
   <data name="PartFacts" xml:space="preserve">
     <value>{0:0} × {1:0} × {2:0} mm · {3:N0} triangles</value>
   </data>

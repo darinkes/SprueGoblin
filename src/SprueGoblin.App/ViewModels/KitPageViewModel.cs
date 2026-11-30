@@ -129,12 +129,29 @@ public sealed partial class KitPageViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Sends the selected parts to the slicer. Bambu Studio refuses to import different file types together,
+    /// so a mixed selection sends the largest group of one type and says what was left.
+    /// </summary>
     [RelayCommand(CanExecute = nameof(HasSelection))]
     private void OpenInSlicer()
     {
         List<PartViewModel> selected = SelectedParts;
-        bool opened = _system.OpenInSlicer([.. selected.Select(part => part.FullPath)]);
-        Message = opened ? Texts.Format(KitStrings.OpenedInSlicer, selected.Count) : KitStrings.NoSlicer;
+        IGrouping<string, PartViewModel> largestType = selected
+            .GroupBy(part => Path.GetExtension(part.FullPath).ToUpperInvariant())
+            .OrderByDescending(group => group.Count())
+            .First();
+        PartViewModel[] sent = [.. largestType];
+        if (!_system.OpenInSlicer([.. sent.Select(part => part.FullPath)]))
+        {
+            Message = KitStrings.NoSlicer;
+            return;
+        }
+
+        int left = selected.Count - sent.Length;
+        Message = left == 0
+            ? Texts.Format(KitStrings.OpenedInSlicer, sent.Length)
+            : Texts.Format(KitStrings.OpenedOneType, sent.Length, largestType.Key.TrimStart('.'), left);
     }
 
     private bool HasSelection()

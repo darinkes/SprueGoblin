@@ -109,6 +109,20 @@ public sealed class KitPageViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task OpenInSlicer_WithMixedFileTypes_SendsTheLargestGroup()
+    {
+        // Bambu Studio refuses to import STL and OBJ files together.
+        _library.Add("cinder/Kit/a.stl", Cube()).Add("cinder/Kit/b.STL", Cube(2))
+            .Text("cinder/Kit/c.obj", "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n");
+        KitPageViewModel page = await Open("Kit");
+
+        page.OpenInSlicerCommand.Execute(null);
+
+        Assert.Equal([_library.FullPath("cinder/Kit/a.stl"), _library.FullPath("cinder/Kit/b.STL")], _system.OpenedInSlicer);
+        Assert.Equal("The slicer takes one file type at a time: sent 2 STL files. Open the other 1 separately.", page.Message);
+    }
+
+    [Fact]
     public async Task OpenInSlicer_WithoutSlicer_SaysWhatToDo()
     {
         _library.Add("cinder/Kit/a.stl", Cube());
