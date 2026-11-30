@@ -12,7 +12,7 @@ public sealed class LlamaServerHostTests
     [Fact]
     public void CommandLine_LoadsTheModelOnTheGraphicsCard_OnlyForThisComputer()
     {
-        ProcessStartInfo start = LlamaServerHost.StartInfo(s_files, port: 50123);
+        ProcessStartInfo start = LlamaServerHost.StartInfo(s_files, port: 50123, apiKey: "secret");
 
         Assert.Equal(s_files.Server, start.FileName);
         string[] arguments = [.. start.ArgumentList];
@@ -22,6 +22,9 @@ public sealed class LlamaServerHostTests
         Assert.Equal("50123", After(arguments, "--port"));
         Assert.Equal("16384", After(arguments, "-c"));
         Assert.Equal("99", After(arguments, "-ngl"));
+        Assert.Equal("1", After(arguments, "-np"));
+        Assert.Equal("off", After(arguments, "--reasoning"));
+        Assert.Equal("secret", After(arguments, "--api-key"));
         Assert.False(start.UseShellExecute);
         Assert.True(start.CreateNoWindow);
     }

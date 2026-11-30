@@ -116,8 +116,8 @@ public sealed class AppServices : IDisposable
         return EnrichmentRequestBuilder.Build(
             Catalog,
             kitId,
-            ReadContactSheet,
-            path => ImageCodec.ShrinkToWebP(path, MaximumPictureSide),
+            fingerprint => ReadContactSheet(fingerprint) is { } sheet ? ImageCodec.ToJpeg(sheet) : null,
+            path => ImageCodec.ShrinkToJpeg(path, MaximumPictureSide),
             AnswerLanguage(CultureInfo.CurrentUICulture));
     }
 

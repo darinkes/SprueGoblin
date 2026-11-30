@@ -119,7 +119,7 @@ public sealed class PreviewRendererTests
     }
 
     [Fact]
-    public void ShrinkToWebP_MakesBigPicturesSmallAndLeavesSmallOnesAlone()
+    public void ShrinkToJpeg_MakesBigPicturesSmallAndLeavesSmallOnesAlone()
     {
         using var folder = new TemporaryFolder();
         string big = folder.Combine("big.png");
@@ -127,21 +127,38 @@ public sealed class PreviewRendererTests
         File.WriteAllBytes(big, ImageCodec.EncodePng(new RgbaImage(2000, 1000)));
         File.WriteAllBytes(small, ImageCodec.EncodePng(new RgbaImage(300, 200)));
 
-        RgbaImage shrunk = ImageCodec.Decode(ImageCodec.ShrinkToWebP(big, 1024)!);
-        RgbaImage kept = ImageCodec.Decode(ImageCodec.ShrinkToWebP(small, 1024)!);
+        RgbaImage shrunk = ImageCodec.Decode(ImageCodec.ShrinkToJpeg(big, 1024)!);
+        RgbaImage kept = ImageCodec.Decode(ImageCodec.ShrinkToJpeg(small, 1024)!);
 
         Assert.Equal((1024, 512), (shrunk.Width, shrunk.Height));
         Assert.Equal((300, 200), (kept.Width, kept.Height));
     }
 
     [Fact]
-    public void ShrinkToWebP_OfNoPicture_IsNull()
+    public void ShrinkToJpeg_OfNoPicture_IsNull()
     {
         using var folder = new TemporaryFolder();
         string path = folder.Combine("not a picture.jpg");
         File.WriteAllText(path, "hello");
 
-        Assert.Null(ImageCodec.ShrinkToWebP(path, 1024));
+        Assert.Null(ImageCodec.ShrinkToJpeg(path, 1024));
+    }
+
+    [Fact]
+    public void AContactSheet_BecomesAJpegOnWhite()
+    {
+        // llama.cpp's server reads no WebP; JPEG has no transparency, so the clear background turns white, not black.
+        var sheet = new RgbaImage(2, 1);
+        sheet.Pixels.AsSpan(4, 3).Fill(128);
+        sheet.Pixels[7] = 255;
+        byte[] webp = ImageCodec.EncodeWebP(sheet, quality: 100);
+
+        byte[] jpeg = ImageCodec.ToJpeg(webp);
+
+        Assert.Equal([0xFF, 0xD8], jpeg[..2]);
+        RgbaImage decoded = ImageCodec.Decode(jpeg);
+        Assert.True(decoded.Pixels[0] > 240, "The clear pixel is white.");
+        Assert.InRange(decoded.Pixels[4], 100, 160);
     }
 
     [Fact]

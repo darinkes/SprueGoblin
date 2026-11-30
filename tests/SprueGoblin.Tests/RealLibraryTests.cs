@@ -174,8 +174,8 @@ public sealed class RealLibraryTests(ITestOutputHelper output)
             Core.Enrichment.EnrichmentRequest request = Core.Enrichment.EnrichmentRequestBuilder.Build(
                 catalog,
                 kit.Id,
-                fingerprint => File.Exists(store.SheetPath(fingerprint)) ? File.ReadAllBytes(store.SheetPath(fingerprint)) : null,
-                path => ImageCodec.ShrinkToWebP(path, 1024),
+                fingerprint => File.Exists(store.SheetPath(fingerprint)) ? ImageCodec.ToJpeg(File.ReadAllBytes(store.SheetPath(fingerprint))) : null,
+                path => ImageCodec.ShrinkToJpeg(path, 1024),
                 language);
             var stopwatch = System.Diagnostics.Stopwatch.StartNew();
             try

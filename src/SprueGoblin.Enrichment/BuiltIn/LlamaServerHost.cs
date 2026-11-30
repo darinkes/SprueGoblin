@@ -32,8 +32,9 @@ public sealed class LlamaServerHost : IAsyncDisposable
     /// <summary>Tokens of prompt and answer together, as for Ollama; see OpenAiCompatibleOptions.</summary>
     public const int ContextLength = OpenAiCompatibleOptions.DefaultContextLength;
 
-    // Loading 7 GB from a hard disk into the graphics card can take a minute or two.
-    private static readonly TimeSpan s_startTimeout = TimeSpan.FromMinutes(3);
+    // The first start ever compiles CUDA kernels for the card: 137 s on an RTX 2080 Ti, later ones 5 s. A slower
+    // disk or card needs longer.
+    private static readonly TimeSpan s_startTimeout = TimeSpan.FromMinutes(10);
 
     private readonly LlamaServerFiles _files;
     private readonly HttpClient _http;
@@ -64,10 +65,16 @@ public sealed class LlamaServerHost : IAsyncDisposable
     public bool IsRunning => _process is { HasExited: false };
 
     /// <summary>
+    /// New at every start. The server listens on 127.0.0.1, but any web page in the user's browser can reach that,
+    /// and llama.cpp's server allows every origin; without the key a page gets no answer.
+    /// </summary>
+    public string? ApiKey { get; private set; }
+
+    /// <summary>
     /// The whole model on the graphics card, one request at a time with the full context, and no web page: the
     /// server is SprueGoblin's own.
     /// </summary>
-    public static ProcessStartInfo StartInfo(LlamaServerFiles files, int port)
+    public static ProcessStartInfo StartInfo(LlamaServerFiles files, int port, string apiKey)
     {
         var start = new ProcessStartInfo(files.Server)
         {
@@ -88,6 +95,8 @@ public sealed class LlamaServerHost : IAsyncDisposable
             "-np", "1",
             "--jinja",
             "--no-webui",
+            "--reasoning", "off",
+            "--api-key", apiKey,
         ];
         foreach (string argument in arguments)
         {
@@ -113,7 +122,8 @@ public sealed class LlamaServerHost : IAsyncDisposable
 
             StopProcess();
             int port = FreePort();
-            _process = _start(StartInfo(_files, port));
+            ApiKey = Convert.ToHexStringLower(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16));
+            _process = _start(StartInfo(_files, port, ApiKey));
             var root = new Uri($"http://127.0.0.1:{port}/");
             await WaitUntilReadyAsync(_process, root, cancellationToken);
             _endpoint = new Uri(root, "v1/");
@@ -191,7 +201,9 @@ public sealed class LlamaServerHost : IAsyncDisposable
     {
         try
         {
-            using HttpResponseMessage response = await _http.GetAsync(new Uri(root, "health"), cancellationToken);
+            using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(root, "health"));
+            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", ApiKey);
+            using HttpResponseMessage response = await _http.SendAsync(request, cancellationToken);
             return response.StatusCode == HttpStatusCode.OK;
         }
         catch (HttpRequestException)

@@ -27,6 +27,8 @@ public sealed class BuiltInEnricherTests
         Assert.Equal("gemma-4-12B-it-Q4_0", enricher.ModelName);
         Assert.True(host.IsRunning);
         Assert.Contains("/v1/chat/completions", server.Asked);
+        Assert.Equal($"Bearer {host.ApiKey}", server.Authorization);
+        Assert.Equal(32, host.ApiKey!.Length);
     }
 
     /// <summary>Healthy at once, not Ollama, and answers every question with Dusk Guard.</summary>
@@ -34,10 +36,17 @@ public sealed class BuiltInEnricherTests
     {
         public List<string> Asked { get; } = [];
 
+        public string? Authorization { get; private set; }
+
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             string path = request.RequestUri!.AbsolutePath;
             Asked.Add(path);
+            if (path == "/v1/chat/completions")
+            {
+                Authorization = request.Headers.Authorization?.ToString();
+            }
+
             return Task.FromResult(path switch
             {
                 "/health" => new HttpResponseMessage(HttpStatusCode.OK),

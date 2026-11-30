@@ -13,10 +13,11 @@ public static class EnrichmentRequestBuilder
     /// <summary>Pictures that came with the kit, often the creator's own photos of the painted model.</summary>
     public const int MaximumKitPictures = 2;
 
-    private const string WebP = "image/webp";
+    // Every server reads JPEG; llama.cpp's server rejects WebP with "Failed to load image".
+    private const string Jpeg = "image/jpeg";
 
-    /// <param name="contactSheet">The 2×2 preview of a part by fingerprint, as WebP; null when there is none.</param>
-    /// <param name="kitPicture">A picture of the kit by full path, made small enough to send, as WebP; null if unreadable.</param>
+    /// <param name="contactSheet">The 2×2 preview of a part by fingerprint, as JPEG; null when there is none.</param>
+    /// <param name="kitPicture">A picture of the kit by full path, made small enough to send, as JPEG; null if unreadable.</param>
     /// <param name="answerLanguage">See <see cref="EnrichmentRequest.AnswerLanguage"/>.</param>
     public static EnrichmentRequest Build(
         CatalogDatabase catalog,
@@ -90,7 +91,7 @@ public static class EnrichmentRequestBuilder
             if (contactSheet(mesh.Fingerprint) is { } content)
             {
                 count++;
-                yield return new EnrichmentPicture(content, WebP, $"Part {number}, {PathInKit(kit, mesh.RelativePath)}, from four sides");
+                yield return new EnrichmentPicture(content, Jpeg, $"Part {number}, {PathInKit(kit, mesh.RelativePath)}, from four sides");
             }
         }
     }
@@ -113,7 +114,7 @@ public static class EnrichmentRequestBuilder
             if (kitPicture(LibraryLayout.FullPath(kit.RootPath, file.RelativePath)) is { } content)
             {
                 count++;
-                yield return new EnrichmentPicture(content, WebP, "A picture that came with the kit");
+                yield return new EnrichmentPicture(content, Jpeg, "A picture that came with the kit");
             }
         }
     }

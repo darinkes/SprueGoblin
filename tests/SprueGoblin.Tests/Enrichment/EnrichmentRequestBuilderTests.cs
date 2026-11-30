@@ -66,7 +66,7 @@ public sealed class EnrichmentRequestBuilderTests : IDisposable
         Assert.Equal(
             ["Part 4, Unsupported/Body.stl, from four sides", "Part 6, Unsupported/Wing.stl, from four sides", "Part 2, Unsupported/Arm.stl, from four sides", "Part 5, Unsupported/Head.stl, from four sides"],
             request.Pictures.Select(picture => picture.Caption));
-        Assert.All(request.Pictures, picture => Assert.Equal("image/webp", picture.MediaType));
+        Assert.All(request.Pictures, picture => Assert.Equal("image/jpeg", picture.MediaType));
     }
 
     [Fact]

@@ -10,6 +10,7 @@ public sealed class BuiltInEnricher(LlamaServerHost host, HttpClient http) : IKi
 {
     private OpenAiCompatibleEnricher? _enricher;
     private Uri? _endpoint;
+    private string? _apiKey;
 
     public string ModelName => BuiltInDownloads.ModelName;
 
@@ -26,13 +27,14 @@ public sealed class BuiltInEnricher(LlamaServerHost host, HttpClient http) : IKi
         }
     }
 
-    /// <summary>A restarted server has a new port; the enricher asked once whether it is Ollama, so it goes with the port.</summary>
+    /// <summary>A restarted server has a new port and key; the enricher asked once whether it is Ollama, so it goes with them.</summary>
     private OpenAiCompatibleEnricher EnricherFor(Uri endpoint)
     {
-        if (_enricher is null || _endpoint != endpoint)
+        if (_enricher is null || _endpoint != endpoint || _apiKey != host.ApiKey)
         {
             _endpoint = endpoint;
-            _enricher = new OpenAiCompatibleEnricher(http, new OpenAiCompatibleOptions(endpoint, ModelName, ApiKey: null));
+            _apiKey = host.ApiKey;
+            _enricher = new OpenAiCompatibleEnricher(http, new OpenAiCompatibleOptions(endpoint, ModelName, host.ApiKey));
         }
 
         return _enricher;

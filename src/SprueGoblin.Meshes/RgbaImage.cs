@@ -45,11 +45,12 @@ public static class ImageCodec
     }
 
     /// <summary>
-    /// A picture from the library as WebP, at most <paramref name="maximumSide"/> pixels wide or high: downloads ship
-    /// photos of several megapixels, which cost a model time and tokens without telling it more. Null when the file
-    /// is no picture SkiaSharp can read.
+    /// A picture from the library as JPEG for a model, at most <paramref name="maximumSide"/> pixels wide or high:
+    /// downloads ship photos of several megapixels, which cost a model time and tokens without telling it more. JPEG
+    /// because every server reads it; llama.cpp's server rejects WebP. Null when the file is no picture SkiaSharp can
+    /// read.
     /// </summary>
-    public static byte[]? ShrinkToWebP(string path, int maximumSide, int quality = 85)
+    public static byte[]? ShrinkToJpeg(string path, int maximumSide, int quality = 90)
     {
         try
         {
@@ -63,14 +64,32 @@ public static class ImageCodec
             double scale = Math.Min(1, maximumSide / (double)Math.Max(original.Width, original.Height));
             var size = new SKImageInfo(Math.Max(1, (int)Math.Round(original.Width * scale)), Math.Max(1, (int)Math.Round(original.Height * scale)));
             using SKBitmap resized = scale < 1 ? original.Resize(size, new SKSamplingOptions(SKCubicResampler.Mitchell)) : original.Copy();
-            using var image = SKImage.FromBitmap(resized);
-            using SKData data = image.Encode(SKEncodedImageFormat.Webp, quality);
-            return data.ToArray();
+            return OnWhiteAsJpeg(resized, quality);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             return null;
         }
+    }
+
+    /// <summary>
+    /// A stored picture, such as a WebP contact sheet, as JPEG for a model. A sheet's clear background becomes white:
+    /// JPEG has no transparency, and left alone it would turn black around dark grey models.
+    /// </summary>
+    public static byte[] ToJpeg(byte[] encoded, int quality = 90)
+    {
+        using SKBitmap original = SKBitmap.Decode(encoded) ?? throw new InvalidDataException("Not a picture SkiaSharp can read.");
+        return OnWhiteAsJpeg(original, quality);
+    }
+
+    private static byte[] OnWhiteAsJpeg(SKBitmap bitmap, int quality)
+    {
+        using var surface = SKSurface.Create(new SKImageInfo(bitmap.Width, bitmap.Height, SKColorType.Rgba8888, SKAlphaType.Premul));
+        surface.Canvas.Clear(SKColors.White);
+        surface.Canvas.DrawBitmap(bitmap, 0, 0);
+        using SKImage image = surface.Snapshot();
+        using SKData data = image.Encode(SKEncodedImageFormat.Jpeg, quality);
+        return data.ToArray();
     }
 
     public static RgbaImage Decode(byte[] encoded)
