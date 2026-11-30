@@ -32,6 +32,8 @@ public partial class App : Application
             };
 
             var window = new MainWindow();
+            var placement = new WindowPlacementKeeper(window);
+            placement.Restore(services.Settings.MainWindow);
             var previewWorker = new PreviewWorker(services.Catalog, services.Previews);
             var covers = new CoverLoader(services.Previews, new AvaloniaUiDispatcher());
             var images = new ImageLoader();
@@ -74,7 +76,12 @@ public partial class App : Application
                 }
             };
             desktop.MainWindow = window;
-            desktop.Exit += (_, _) => services.Dispose();
+            desktop.Exit += (_, _) =>
+            {
+                services.Settings.MainWindow = placement.Current;
+                services.SaveSettings();
+                services.Dispose();
+            };
         }
 
         base.OnFrameworkInitializationCompleted();
