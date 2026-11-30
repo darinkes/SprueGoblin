@@ -386,9 +386,14 @@ before the whole-library run.
 
 Neither model gives a usable confidence. gemma is clearly better and
 four to five times slower; qwen also called a Cinder Spawn a Kiln
-Brass Behemoth, 95 % sure. Next: the maintainer looks at both reports and
-picks the local model for a whole run; then the same sample through
-Claude for comparison (costs money: estimate and go-ahead first).
+Brass Behemoth, 95 % sure.
+
+Decided (2026-11-30): gemma4:31b is the local model, and it answers in
+the interface's language (description, tags and the parts' notes;
+faction, unit type and proxy stay official English names). Development
+checks the ten-kit sample only; the maintainer runs the whole library
+as a beta tester. Then the same sample through Claude for comparison
+(costs money: estimate and go-ahead first).
 
 The rest applies to both providers; costs and the Batch API only to
 Claude, and a local run shows the expected time instead of a price.

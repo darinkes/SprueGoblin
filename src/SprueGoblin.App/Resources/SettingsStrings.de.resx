@@ -70,7 +70,7 @@
     <value>Modell</value>
   </data>
   <data name="AiModelHint" xml:space="preserve">
-    <value>qwen3.5:35b-a3b</value>
+    <value>gemma4:31b-it-q8_0</value>
   </data>
   <data name="AiEndpointInvalid" xml:space="preserve">
     <value>Die Serveradresse muss mit http:// oder https:// anfangen, z. B. http://localhost:11434/v1 für Ollama.</value>

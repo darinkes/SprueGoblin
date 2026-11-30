@@ -110,7 +110,7 @@ public sealed class RealLibraryTests(ITestOutputHelper output)
         string data = Environment.GetEnvironmentVariable("SPRUEGOBLIN_DATA") ?? throw new InvalidOperationException("Set SPRUEGOBLIN_DATA.");
         string outputFolder = Environment.GetEnvironmentVariable("SPRUEGOBLIN_RENDER_OUTPUT") ?? Path.GetTempPath();
         var endpoint = new Uri(Environment.GetEnvironmentVariable("SPRUEGOBLIN_ENDPOINT") ?? "http://127.0.0.1:11434/v1/");
-        string model = Environment.GetEnvironmentVariable("SPRUEGOBLIN_MODEL") ?? "qwen3.5:35b-a3b";
+        string model = Environment.GetEnvironmentVariable("SPRUEGOBLIN_MODEL") ?? "gemma4:31b-it-q8_0";
         string language = Environment.GetEnvironmentVariable("SPRUEGOBLIN_ANSWER_LANGUAGE") ?? "English";
         string[] titles =
         [
