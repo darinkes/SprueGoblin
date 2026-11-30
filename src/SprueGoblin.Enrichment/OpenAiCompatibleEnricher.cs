@@ -18,15 +18,44 @@ public sealed record OpenAiCompatibleOptions(
     string? ApiKey,
     string? ReasoningEffort = "none",
     int MaximumAnswerTokens = 4000,
-    double Timeout = 300);
+    double Timeout = 300)
+{
+    /// <summary>
+    /// The base address from what the user typed, with the closing slash that relative paths need; null unless it
+    /// is an http or https address.
+    /// </summary>
+    public static Uri? ParseEndpoint(string? text)
+    {
+        string trimmed = text?.Trim() ?? "";
+        if (trimmed.Length == 0)
+        {
+            return null;
+        }
+
+        string withSlash = trimmed.EndsWith('/') ? trimmed : trimmed + "/";
+        bool isWebAddress = Uri.TryCreate(withSlash, UriKind.Absolute, out Uri? endpoint)
+            && (endpoint.Scheme == Uri.UriSchemeHttp || endpoint.Scheme == Uri.UriSchemeHttps);
+        return isWebAddress ? endpoint : null;
+    }
+}
 
 /// <summary>
 /// Asks any server that speaks OpenAI's chat completions API: Ollama, LM Studio, vLLM, llama.cpp's server or OpenAI
 /// itself. Pictures go in as data URLs, the answer is held to <see cref="EnrichmentPrompt.AnswerSchema"/>.
 /// </summary>
+/// <param name="http">A client without a timeout of its own, see <see cref="CreateHttpClient"/>.</param>
 public sealed class OpenAiCompatibleEnricher(HttpClient http, OpenAiCompatibleOptions options) : IKitEnricher
 {
     public string ModelName => options.Model;
+
+    /// <summary>
+    /// A client that waits as long as <see cref="OpenAiCompatibleOptions.Timeout"/> says. HttpClient's own default
+    /// of 100 seconds cut off gemma4:31b on big kits and was reported as the wrong timeout.
+    /// </summary>
+    public static HttpClient CreateHttpClient()
+    {
+        return new HttpClient { Timeout = System.Threading.Timeout.InfiniteTimeSpan };
+    }
 
     public async Task<KitEnrichment> EnrichAsync(EnrichmentRequest request, CancellationToken cancellationToken)
     {

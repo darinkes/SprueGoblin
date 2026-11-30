@@ -113,6 +113,30 @@ public sealed class OpenAiCompatibleEnricherTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => enricher.EnrichAsync(s_request, cancellation.Token));
     }
 
+    [Theory]
+    [InlineData("http://localhost:11434/v1", "http://localhost:11434/v1/")]
+    [InlineData(" http://localhost:11434/v1/ ", "http://localhost:11434/v1/")]
+    [InlineData("https://api.example.com/v1", "https://api.example.com/v1/")]
+    [InlineData("localhost:11434/v1", null)]
+    [InlineData("ftp://laptop/v1", null)]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    public void Endpoint_IsReadFromWhatTheUserTyped(string? text, string? expected)
+    {
+        Uri? endpoint = OpenAiCompatibleOptions.ParseEndpoint(text);
+
+        Assert.Equal(expected, endpoint?.ToString());
+    }
+
+    [Fact]
+    public void HttpClient_LeavesTheTimeoutToTheEnricher()
+    {
+        // HttpClient gives up after 100 seconds by default; a big local model needs longer for a large kit.
+        using HttpClient http = OpenAiCompatibleEnricher.CreateHttpClient();
+
+        Assert.Equal(Timeout.InfiniteTimeSpan, http.Timeout);
+    }
+
     private static OpenAiCompatibleEnricher Create(FakeHandler handler, OpenAiCompatibleOptions options)
     {
         return new OpenAiCompatibleEnricher(new HttpClient(handler), options);

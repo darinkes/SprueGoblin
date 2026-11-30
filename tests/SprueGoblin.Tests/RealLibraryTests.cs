@@ -120,7 +120,7 @@ public sealed class RealLibraryTests(ITestOutputHelper output)
         using var catalog = new CatalogDatabase(paths.DatabasePath);
         await new LibraryScanner(catalog).ScanAsync(LibraryFolder, progress: null, CancellationToken.None);
         var store = new PreviewStore(paths.ThumbnailDirectory);
-        using var http = new HttpClient();
+        using HttpClient http = SprueGoblin.Enrichment.OpenAiCompatibleEnricher.CreateHttpClient();
         var enricher = new SprueGoblin.Enrichment.OpenAiCompatibleEnricher(http, new SprueGoblin.Enrichment.OpenAiCompatibleOptions(endpoint, model, ApiKey: null));
 
         var report = new System.Text.StringBuilder($"# Enrichment sample: {model}\n\n");
