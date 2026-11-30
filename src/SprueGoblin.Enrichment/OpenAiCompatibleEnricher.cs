@@ -1,7 +1,9 @@
+using System.Globalization;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using SprueGoblin.Core.Enrichment;
+using SprueGoblin.Enrichment.Resources;
 
 namespace SprueGoblin.Enrichment;
 
@@ -78,16 +80,16 @@ public sealed class OpenAiCompatibleEnricher(HttpClient http, OpenAiCompatibleOp
             body = await response.Content.ReadAsStringAsync(timeout.Token);
             if (!response.IsSuccessStatusCode)
             {
-                throw new EnrichmentException($"The server answered {(int)response.StatusCode}: {Shorten(body)}");
+                throw new EnrichmentException(Format(EnrichmentStrings.ServerAnswered, (int)response.StatusCode, Shorten(body)));
             }
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            throw new EnrichmentException($"No answer within {options.Timeout} seconds.");
+            throw new EnrichmentException(Format(EnrichmentStrings.NoAnswerInTime, options.Timeout));
         }
         catch (HttpRequestException e)
         {
-            throw new EnrichmentException($"The server could not be reached: {e.Message}", e);
+            throw new EnrichmentException(Format(EnrichmentStrings.ServerUnreachable, e.Message), e);
         }
 
         return EnrichmentPrompt.ReadAnswer(ReadContent(body), request);
@@ -154,15 +156,21 @@ public sealed class OpenAiCompatibleEnricher(HttpClient http, OpenAiCompatibleOp
             JsonElement choice = document.RootElement.GetProperty("choices")[0];
             if (choice.TryGetProperty("finish_reason", out JsonElement reason) && reason.GetString() == "length")
             {
-                throw new EnrichmentException("The answer was cut off at the token limit; the model may be thinking too long.");
+                throw new EnrichmentException(EnrichmentStrings.AnswerCutOff);
             }
 
             return choice.GetProperty("message").GetProperty("content").GetString() ?? "";
         }
         catch (Exception e) when (e is JsonException or KeyNotFoundException or IndexOutOfRangeException or InvalidOperationException)
         {
-            throw new EnrichmentException($"The server's reply is not a chat completion: {Shorten(body)}", e);
+            throw new EnrichmentException(Format(EnrichmentStrings.NotAChatCompletion, Shorten(body)), e);
         }
+    }
+
+    /// <summary>Fills in a text from EnrichmentStrings, with numbers formatted for the user's region.</summary>
+    private static string Format(string text, params object?[] values)
+    {
+        return string.Format(CultureInfo.CurrentCulture, text, values);
     }
 
     private static string Shorten(string text)

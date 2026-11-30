@@ -6,4 +6,18 @@
   <ItemGroup>
     <InternalsVisibleTo Include="SprueGoblin.Tests" />
   </ItemGroup>
+
+  <!-- Texts the user sees (reasons why the AI gave no description): Resources/EnrichmentStrings.resx is English,
+       a translation is EnrichmentStrings.<language>.resx. MSBuild generates a class with compile-checked keys. -->
+  <PropertyGroup>
+    <NeutralLanguage>en</NeutralLanguage>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Update="Resources/*Strings.resx">
+      <StronglyTypedFileName>$(IntermediateOutputPath)%(Filename).Designer.cs</StronglyTypedFileName>
+      <StronglyTypedLanguage>CSharp</StronglyTypedLanguage>
+      <StronglyTypedNamespace>SprueGoblin.Core.Resources</StronglyTypedNamespace>
+      <StronglyTypedClassName>%(Filename)</StronglyTypedClassName>
+    </EmbeddedResource>
+  </ItemGroup>
 </Project>

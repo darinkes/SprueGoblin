@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using SprueGoblin.Core.Resources;
 using SprueGoblin.Core.Scanning;
 
 namespace SprueGoblin.Core.Enrichment;
@@ -122,12 +123,12 @@ public static class EnrichmentPrompt
         }
         catch (JsonException e)
         {
-            throw new EnrichmentException("The model's answer is not the expected JSON.", e);
+            throw new EnrichmentException(EnrichmentStrings.AnswerNotJson, e);
         }
 
         if (parsed is null)
         {
-            throw new EnrichmentException("The model gave an empty answer.");
+            throw new EnrichmentException(EnrichmentStrings.EmptyAnswer);
         }
 
         return new KitEnrichment(
