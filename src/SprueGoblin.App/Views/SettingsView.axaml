@@ -7,8 +7,35 @@
              x:Class="SprueGoblin.App.Views.SettingsView"
              x:DataType="vm:SettingsViewModel"
              Background="{StaticResource WindowBackgroundBrush}">
+  <UserControl.KeyBindings>
+    <KeyBinding Gesture="Escape" Command="{Binding CloseCommand}" />
+  </UserControl.KeyBindings>
+
   <UserControl.Styles>
-    <!-- One card per setting, with an icon and a title, so the page reads as a few groups. -->
+    <!-- Sections on the left look like the library's sidebar: the chosen one raised, with the green bar. -->
+    <Style Selector="ListBox#SectionList > ListBoxItem">
+      <Setter Property="Padding" Value="12,9" />
+      <Setter Property="Margin" Value="0,1" />
+      <Setter Property="CornerRadius" Value="{StaticResource ItemCornerRadius}" />
+    </Style>
+    <Style Selector="ListBox#SectionList > ListBoxItem /template/ ContentPresenter">
+      <Setter Property="CornerRadius" Value="{StaticResource ItemCornerRadius}" />
+    </Style>
+    <Style Selector="ListBox#SectionList > ListBoxItem:selected /template/ ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource RaisedBrush}" />
+      <Setter Property="BoxShadow" Value="inset 3 0 0 0 #9be15d" />
+    </Style>
+    <Style Selector="ListBox#SectionList > ListBoxItem:selected TextBlock">
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector="TextBlock.sectionTitle">
+      <Setter Property="FontSize" Value="{StaticResource TitleFontSize}" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Margin" Value="0,0,0,4" />
+    </Style>
+
+    <!-- One card per setting, with an icon and a title, so a section reads as a few groups. -->
     <Style Selector="Border.card">
       <Setter Property="Background" Value="{StaticResource PanelBrush}" />
       <Setter Property="CornerRadius" Value="{StaticResource CardCornerRadius}" />
@@ -36,152 +63,245 @@
       <Setter Property="Padding" Value="14,8" />
       <Setter Property="Margin" Value="0,0,0,6" />
     </Style>
+
+    <!-- A colour is announced by its name in the user's language, not by the tone's internal name. -->
+    <Style Selector="ComboBox.tones > ComboBoxItem" x:DataType="vm:TagTone">
+      <Setter Property="AutomationProperties.Name" Value="{Binding Converter={x:Static views:TagBrushes.Name}}" />
+    </Style>
+
+    <Style Selector="Ellipse.tagDot">
+      <Setter Property="Width" Value="12" />
+      <Setter Property="Height" Value="12" />
+      <Setter Property="StrokeThickness" Value="1.5" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
   </UserControl.Styles>
 
   <DockPanel>
-    <DockPanel DockPanel.Dock="Top" Margin="26,20,26,8">
-      <Button DockPanel.Dock="Right" Classes="accent" Content="{x:Static res:SettingsStrings.Done}" Padding="16,6"
-              FontWeight="SemiBold" Command="{Binding CloseCommand}" HotKey="Escape" />
-      <TextBlock Text="{x:Static res:SettingsStrings.Title}" VerticalAlignment="Center"
-                 FontSize="{StaticResource HeroFontSize}" FontWeight="SemiBold" />
-    </DockPanel>
-
-    <ScrollViewer Padding="26,8,26,20">
-      <StackPanel MaxWidth="820" HorizontalAlignment="Left" Spacing="16">
-        <Border Classes="row" Margin="0" IsVisible="{Binding SessionNote, Converter={x:Static ObjectConverters.IsNotNull}}">
-          <DockPanel>
-            <ic:SymbolIcon DockPanel.Dock="Left" Symbol="Info" FontSize="18" Margin="0,0,10,0" VerticalAlignment="Top"
-                           Foreground="{StaticResource MutedTextBrush}" />
-            <TextBlock Classes="muted" Text="{Binding SessionNote}" />
-          </DockPanel>
-        </Border>
-
-        <Border Classes="card">
-          <StackPanel Spacing="10">
-            <StackPanel Orientation="Horizontal" Spacing="12">
-              <Border Classes="badge">
-                <ic:SymbolIcon Symbol="Folder" FontSize="18" Foreground="{StaticResource GoblinGreenBrush}" />
-              </Border>
-              <TextBlock Classes="section" Text="{x:Static res:ExplorerStrings.SourcesTitle}" />
-            </StackPanel>
-            <TextBlock Classes="muted" Text="{x:Static res:ExplorerStrings.SourcesNote}" />
-            <!-- Each folder or file the library shows: name first, the full path below it. -->
-            <ItemsControl ItemsSource="{Binding Sources}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:SourceViewModel">
-                  <Border Classes="row">
-                    <DockPanel>
-                      <Button DockPanel.Dock="Right" Classes="subtle" Content="{x:Static res:ExplorerStrings.RemoveSource}" VerticalAlignment="Center"
-                              ToolTip.Tip="{x:Static res:ExplorerStrings.RemoveSourceTooltip}"
-                              Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).RemoveSourceCommand}"
-                              CommandParameter="{Binding}" />
-                      <ic:SymbolIcon DockPanel.Dock="Left" Symbol="Folder" FontSize="18" Margin="0,0,12,0" VerticalAlignment="Center"
-                                     Foreground="{StaticResource MutedTextBrush}" IsVisible="{Binding !IsFile}" />
-                      <ic:SymbolIcon DockPanel.Dock="Left" Symbol="Document" FontSize="18" Margin="0,0,12,0" VerticalAlignment="Center"
-                                     Foreground="{StaticResource MutedTextBrush}" IsVisible="{Binding IsFile}" />
-                      <StackPanel VerticalAlignment="Center" Spacing="1">
-                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Classes="muted" Text="{Binding Path}" FontSize="{StaticResource CaptionFontSize}"
-                                   TextTrimming="PathSegmentEllipsis" TextWrapping="NoWrap" ToolTip.Tip="{Binding Path}" />
-                      </StackPanel>
-                    </DockPanel>
-                  </Border>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <TextBlock Classes="muted" Text="{x:Static res:ExplorerStrings.SourcesEmpty}" FontStyle="Italic"
-                       IsVisible="{Binding Sources.Count, Converter={x:Static views:NumberConverters.IsZero}}" />
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <Button Command="{Binding AddFolderCommand}" AutomationProperties.Name="{x:Static res:ExplorerStrings.AddFolder}">
-                <StackPanel Classes="iconText">
-                  <ic:SymbolIcon Symbol="FolderAdd" />
-                  <TextBlock Text="{x:Static res:ExplorerStrings.AddFolder}" />
-                </StackPanel>
-              </Button>
-              <Button Command="{Binding AddFilesCommand}" AutomationProperties.Name="{x:Static res:ExplorerStrings.AddFiles}">
-                <StackPanel Classes="iconText">
-                  <ic:SymbolIcon Symbol="DocumentAdd" />
-                  <TextBlock Text="{x:Static res:ExplorerStrings.AddFiles}" />
-                </StackPanel>
-              </Button>
-            </StackPanel>
+    <!-- Title bar: the way back first, then where you are. -->
+    <Border DockPanel.Dock="Top" Padding="12,8" Background="{StaticResource PanelBrush}">
+      <DockPanel>
+        <Button DockPanel.Dock="Left" Classes="subtle" Command="{Binding CloseCommand}" Height="36" Margin="0,0,12,0"
+                AutomationProperties.Name="{x:Static res:ExplorerStrings.BackToLibrary}">
+          <StackPanel Classes="iconText">
+            <ic:SymbolIcon Symbol="ArrowLeft" />
+            <TextBlock Text="{x:Static res:ExplorerStrings.BackToLibrary}" />
           </StackPanel>
-        </Border>
+        </Button>
+        <TextBlock Text="{x:Static res:SettingsStrings.Title}" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"
+                   VerticalAlignment="Center" />
+      </DockPanel>
+    </Border>
 
-        <Border Classes="card">
-          <StackPanel Spacing="10">
-            <StackPanel Orientation="Horizontal" Spacing="12">
-              <Border Classes="badge">
-                <ic:SymbolIcon Symbol="Print" FontSize="18" Foreground="{StaticResource GoblinGreenBrush}" />
-              </Border>
-              <TextBlock Classes="section" Text="{x:Static res:SettingsStrings.Slicer}" />
-            </StackPanel>
-            <Border Classes="row" Margin="0">
-              <TextBlock Text="{Binding SlicerText}" TextWrapping="Wrap" />
-            </Border>
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <Button Content="{x:Static res:SettingsStrings.ChooseSlicer}" Command="{Binding ChooseSlicerCommand}" />
-              <Button Classes="subtle" Content="{x:Static res:SettingsStrings.UseDefaultSlicer}" Command="{Binding UseDefaultSlicerCommand}"
-                      IsVisible="{Binding HasChosenSlicer}" />
-            </StackPanel>
-          </StackPanel>
-        </Border>
+    <!-- Sections. -->
+    <Border DockPanel.Dock="Left" Width="220" Background="{StaticResource PanelBrush}" Padding="12,16">
+      <ListBox x:Name="SectionList" ItemsSource="{Binding Sections}" SelectedItem="{Binding SelectedSection}" Background="Transparent">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:SettingsSectionViewModel">
+            <TextBlock Text="{Binding Name}" />
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </Border>
 
-        <Border Classes="card">
-          <StackPanel Spacing="10">
-            <StackPanel Orientation="Horizontal" Spacing="12">
-              <Border Classes="badge">
-                <ic:SymbolIcon Symbol="Sparkle" FontSize="18" Foreground="{StaticResource GoblinGreenBrush}" />
-              </Border>
-              <TextBlock Classes="section" Text="{x:Static res:SettingsStrings.Ai}" />
-            </StackPanel>
-            <TextBlock Classes="muted" Text="{x:Static res:SettingsStrings.AiNote}" />
-            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="8" MaxWidth="560"
-                  HorizontalAlignment="Left" Margin="0,4,0,0">
-              <TextBlock Text="{x:Static res:SettingsStrings.AiEndpoint}" VerticalAlignment="Center" />
-              <TextBox Grid.Column="1" Text="{Binding AiEndpoint}" PlaceholderText="{x:Static res:SettingsStrings.AiEndpointHint}" MinWidth="360"
-                       AutomationProperties.Name="{x:Static res:SettingsStrings.AiEndpoint}" />
-              <TextBlock Grid.Row="1" Text="{x:Static res:SettingsStrings.AiModel}" VerticalAlignment="Center" />
-              <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding AiModel}" PlaceholderText="{x:Static res:SettingsStrings.AiModelHint}"
-                       AutomationProperties.Name="{x:Static res:SettingsStrings.AiModel}" />
-            </Grid>
-            <StackPanel Orientation="Horizontal" Spacing="8"
-                        IsVisible="{Binding AiProblem, Converter={x:Static ObjectConverters.IsNotNull}}">
-              <ic:SymbolIcon Symbol="ErrorCircle" FontSize="16" Foreground="{StaticResource DangerBrush}" VerticalAlignment="Top" />
-              <TextBlock Text="{Binding AiProblem}" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap" MaxWidth="740" />
-            </StackPanel>
-          </StackPanel>
-        </Border>
+    <ScrollViewer>
+      <StackPanel MaxWidth="760" HorizontalAlignment="Left" Margin="40,28,40,40">
 
-        <Border Classes="card">
-          <StackPanel Spacing="10">
-            <StackPanel Orientation="Horizontal" Spacing="12">
-              <Border Classes="badge">
-                <ic:SymbolIcon Symbol="LocalLanguage" FontSize="18" Foreground="{StaticResource GoblinGreenBrush}" />
-              </Border>
-              <TextBlock Classes="section" Text="{x:Static res:SettingsStrings.Language}" />
-            </StackPanel>
-            <ComboBox ItemsSource="{Binding Languages}" SelectedItem="{Binding SelectedLanguage}" MinWidth="260"
-                      AutomationProperties.Name="{x:Static res:SettingsStrings.Language}">
-              <ComboBox.ItemTemplate>
-                <DataTemplate x:DataType="vm:LanguageChoice">
-                  <TextBlock Text="{Binding Label}" />
-                </DataTemplate>
-              </ComboBox.ItemTemplate>
-            </ComboBox>
-            <!-- Texts are read when a view is created, so a new language waits for the next start. -->
-            <DockPanel IsVisible="{Binding NeedsRestart}">
-              <Button DockPanel.Dock="Right" Classes="accent" Command="{Binding RestartCommand}" Margin="16,0,0,0"
-                      VerticalAlignment="Center" AutomationProperties.Name="{x:Static res:SettingsStrings.RestartNow}">
-                <StackPanel Classes="iconText">
-                  <ic:SymbolIcon Symbol="ArrowClockwise" />
-                  <TextBlock Text="{x:Static res:SettingsStrings.RestartNow}" FontWeight="SemiBold" />
-                </StackPanel>
-              </Button>
-              <TextBlock Classes="muted" Text="{x:Static res:SettingsStrings.LanguageRestartNote}" VerticalAlignment="Center" />
+        <!-- General: what the library is made of, the slicer and the language. -->
+        <StackPanel Spacing="16" IsVisible="{Binding IsGeneralShown}">
+          <TextBlock Classes="sectionTitle" Text="{Binding SelectedSection.Name}" />
+          <Border Classes="row" Margin="0" IsVisible="{Binding SessionNote, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <DockPanel>
+              <ic:SymbolIcon DockPanel.Dock="Left" Symbol="Info" FontSize="18" Margin="0,0,10,0" VerticalAlignment="Top"
+                             Foreground="{StaticResource MutedTextBrush}" />
+              <TextBlock Classes="muted" Text="{Binding SessionNote}" />
             </DockPanel>
-          </StackPanel>
-        </Border>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Spacing="10">
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <Border Classes="badge">
+                  <ic:SymbolIcon Symbol="Folder" FontSize="18" Foreground="{StaticResource GoblinGreenBrush}" />
+                </Border>
+                <TextBlock Classes="section" Text="{x:Static res:ExplorerStrings.SourcesTitle}" />
+              </StackPanel>
+              <TextBlock Classes="muted" Text="{x:Static res:ExplorerStrings.SourcesNote}" />
+              <!-- Each folder or file the library shows: name first, the full path below it. -->
+              <ItemsControl ItemsSource="{Binding Sources}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:SourceViewModel">
+                    <Border Classes="row">
+                      <DockPanel>
+                        <Button DockPanel.Dock="Right" Classes="subtle" Content="{x:Static res:ExplorerStrings.RemoveSource}" VerticalAlignment="Center"
+                                ToolTip.Tip="{x:Static res:ExplorerStrings.RemoveSourceTooltip}"
+                                Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).RemoveSourceCommand}"
+                                CommandParameter="{Binding}" />
+                        <ic:SymbolIcon DockPanel.Dock="Left" Symbol="Folder" FontSize="18" Margin="0,0,12,0" VerticalAlignment="Center"
+                                       Foreground="{StaticResource MutedTextBrush}" IsVisible="{Binding !IsFile}" />
+                        <ic:SymbolIcon DockPanel.Dock="Left" Symbol="Document" FontSize="18" Margin="0,0,12,0" VerticalAlignment="Center"
+                                       Foreground="{StaticResource MutedTextBrush}" IsVisible="{Binding IsFile}" />
+                        <StackPanel VerticalAlignment="Center" Spacing="1">
+                          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Classes="muted" Text="{Binding Path}" FontSize="{StaticResource CaptionFontSize}"
+                                     TextTrimming="PathSegmentEllipsis" TextWrapping="NoWrap" ToolTip.Tip="{Binding Path}" />
+                        </StackPanel>
+                      </DockPanel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Classes="muted" Text="{x:Static res:ExplorerStrings.SourcesEmpty}" FontStyle="Italic"
+                         IsVisible="{Binding Sources.Count, Converter={x:Static views:NumberConverters.IsZero}}" />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Command="{Binding AddFolderCommand}" AutomationProperties.Name="{x:Static res:ExplorerStrings.AddFolder}">
+                  <StackPanel Classes="iconText">
+                    <ic:SymbolIcon Symbol="FolderAdd" />
+                    <TextBlock Text="{x:Static res:ExplorerStrings.AddFolder}" />
+                  </StackPanel>
+                </Button>
+                <Button Command="{Binding AddFilesCommand}" AutomationProperties.Name="{x:Static res:ExplorerStrings.AddFiles}">
+                  <StackPanel Classes="iconText">
+                    <ic:SymbolIcon Symbol="DocumentAdd" />
+                    <TextBlock Text="{x:Static res:ExplorerStrings.AddFiles}" />
+                  </StackPanel>
+                </Button>
+              </StackPanel>
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Spacing="10">
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <Border Classes="badge">
+                  <ic:SymbolIcon Symbol="Print" FontSize="18" Foreground="{StaticResource GoblinGreenBrush}" />
+                </Border>
+                <TextBlock Classes="section" Text="{x:Static res:SettingsStrings.Slicer}" />
+              </StackPanel>
+              <Border Classes="row" Margin="0">
+                <TextBlock Text="{Binding SlicerText}" TextWrapping="Wrap" />
+              </Border>
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Content="{x:Static res:SettingsStrings.ChooseSlicer}" Command="{Binding ChooseSlicerCommand}" />
+                <Button Classes="subtle" Content="{x:Static res:SettingsStrings.UseDefaultSlicer}" Command="{Binding UseDefaultSlicerCommand}"
+                        IsVisible="{Binding HasChosenSlicer}" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Spacing="10">
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <Border Classes="badge">
+                  <ic:SymbolIcon Symbol="LocalLanguage" FontSize="18" Foreground="{StaticResource GoblinGreenBrush}" />
+                </Border>
+                <TextBlock Classes="section" Text="{x:Static res:SettingsStrings.Language}" />
+              </StackPanel>
+              <ComboBox ItemsSource="{Binding Languages}" SelectedItem="{Binding SelectedLanguage}" MinWidth="260"
+                        AutomationProperties.Name="{x:Static res:SettingsStrings.Language}">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:LanguageChoice">
+                    <TextBlock Text="{Binding Label}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+              <!-- Texts are read when a view is created, so a new language waits for the next start. -->
+              <DockPanel IsVisible="{Binding NeedsRestart}">
+                <Button DockPanel.Dock="Right" Classes="accent" Command="{Binding RestartCommand}" Margin="16,0,0,0"
+                        VerticalAlignment="Center" AutomationProperties.Name="{x:Static res:SettingsStrings.RestartNow}">
+                  <StackPanel Classes="iconText">
+                    <ic:SymbolIcon Symbol="ArrowClockwise" />
+                    <TextBlock Text="{x:Static res:SettingsStrings.RestartNow}" FontWeight="SemiBold" />
+                  </StackPanel>
+                </Button>
+                <TextBlock Classes="muted" Text="{x:Static res:SettingsStrings.LanguageRestartNote}" VerticalAlignment="Center" />
+              </DockPanel>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- Tags: the user's own, each with its colour; rename in place, delete after asking. The AI's and the
+             scan's tags come from the kits and are not edited here. -->
+        <StackPanel Spacing="12" IsVisible="{Binding IsTagsShown}">
+          <TextBlock Classes="sectionTitle" Text="{Binding SelectedSection.Name}" />
+          <TextBlock Classes="muted" Text="{x:Static res:ExplorerStrings.TagsHint}" Margin="0,0,0,4" />
+
+          <Border Classes="card" Padding="12,10">
+            <StackPanel>
+              <ItemsControl ItemsSource="{Binding TagSettings}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:UserTagSettingViewModel">
+                    <Border Classes="row">
+                      <Grid ColumnDefinitions="24,*,90,170,40" VerticalAlignment="Center">
+                        <Ellipse Grid.Column="0" Classes="tagDot"
+                                 Fill="{Binding Tone, Converter={x:Static views:TagBrushes.Fill}}"
+                                 Stroke="{Binding Tone, Converter={x:Static views:TagBrushes.Outline}}" />
+                        <!-- Saved when the box is left, so a half-typed name never renames anything. -->
+                        <TextBox Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" Margin="0,0,12,0"
+                                 AutomationProperties.Name="{x:Static res:ExplorerStrings.TagName}" />
+                        <TextBlock Grid.Column="2" Classes="muted" Text="{Binding CountText}" VerticalAlignment="Center"
+                                   FontSize="{StaticResource CaptionFontSize}" />
+                        <ComboBox Grid.Column="3" Classes="tones" ItemsSource="{Binding AvailableTones}" SelectedItem="{Binding Tone}" HorizontalAlignment="Stretch"
+                                  AutomationProperties.Name="{x:Static res:ExplorerStrings.TagColour}">
+                          <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:TagTone">
+                              <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Ellipse Classes="tagDot" Fill="{Binding Converter={x:Static views:TagBrushes.Fill}}"
+                                         Stroke="{Binding Converter={x:Static views:TagBrushes.Outline}}" />
+                                <TextBlock Text="{Binding Converter={x:Static views:TagBrushes.Name}}" VerticalAlignment="Center" />
+                              </StackPanel>
+                            </DataTemplate>
+                          </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <Button Grid.Column="4" Classes="subtle danger" Command="{Binding DeleteCommand}" HorizontalAlignment="Right"
+                                Width="32" Height="32" Padding="0" HorizontalContentAlignment="Center"
+                                ToolTip.Tip="{x:Static res:ExplorerStrings.DeleteTag}" AutomationProperties.Name="{x:Static res:ExplorerStrings.DeleteTag}">
+                          <ic:SymbolIcon Symbol="Delete" FontSize="16" />
+                        </Button>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <!-- No tags of their own yet: say where they come from. -->
+              <StackPanel Orientation="Horizontal" Spacing="10" Margin="8,6"
+                          IsVisible="{Binding TagSettings.Count, Converter={x:Static views:NumberConverters.IsZero}}">
+                <ic:SymbolIcon Symbol="Tag" FontSize="18" Foreground="{StaticResource MutedTextBrush}" VerticalAlignment="Top" />
+                <TextBlock Classes="muted" Text="{x:Static res:ExplorerStrings.NoUserTags}" MaxWidth="620" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- AI: where the descriptions come from. -->
+        <StackPanel Spacing="16" IsVisible="{Binding IsAiShown}">
+          <TextBlock Classes="sectionTitle" Text="{Binding SelectedSection.Name}" />
+          <Border Classes="card">
+            <StackPanel Spacing="10">
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <Border Classes="badge">
+                  <ic:SymbolIcon Symbol="Sparkle" FontSize="18" Foreground="{StaticResource GoblinGreenBrush}" />
+                </Border>
+                <TextBlock Classes="section" Text="{x:Static res:SettingsStrings.Ai}" />
+              </StackPanel>
+              <TextBlock Classes="muted" Text="{x:Static res:SettingsStrings.AiNote}" />
+              <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="8" MaxWidth="560"
+                    HorizontalAlignment="Left" Margin="0,4,0,0">
+                <TextBlock Text="{x:Static res:SettingsStrings.AiEndpoint}" VerticalAlignment="Center" />
+                <TextBox Grid.Column="1" Text="{Binding AiEndpoint}" PlaceholderText="{x:Static res:SettingsStrings.AiEndpointHint}" MinWidth="360"
+                         AutomationProperties.Name="{x:Static res:SettingsStrings.AiEndpoint}" />
+                <TextBlock Grid.Row="1" Text="{x:Static res:SettingsStrings.AiModel}" VerticalAlignment="Center" />
+                <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding AiModel}" PlaceholderText="{x:Static res:SettingsStrings.AiModelHint}"
+                         AutomationProperties.Name="{x:Static res:SettingsStrings.AiModel}" />
+              </Grid>
+              <StackPanel Orientation="Horizontal" Spacing="8"
+                          IsVisible="{Binding AiProblem, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <ic:SymbolIcon Symbol="ErrorCircle" FontSize="16" Foreground="{StaticResource DangerBrush}" VerticalAlignment="Top" />
+                <TextBlock Text="{Binding AiProblem}" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap" MaxWidth="680" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+        </StackPanel>
       </StackPanel>
     </ScrollViewer>
   </DockPanel>

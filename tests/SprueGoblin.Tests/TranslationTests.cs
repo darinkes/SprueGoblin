@@ -25,6 +25,7 @@ public sealed partial class TranslationTests
         "Supports",
         "TAGS",
         "Tags",
+        "Tags",
         "Torso",
         "http://localhost:11434/v1",
         "gemma4:31b-it-q8_0",

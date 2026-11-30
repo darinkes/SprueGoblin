@@ -183,4 +183,55 @@
   <data name="Cancel" xml:space="preserve">
     <value>Abbrechen</value>
   </data>
+  <data name="BackToLibrary" xml:space="preserve">
+    <value>Zurück zur Bibliothek</value>
+  </data>
+  <data name="TagsHint" xml:space="preserve">
+    <value>Deine eigenen Tags, die du Kits gibst. Benenn einen um, indem du drüberschreibst, gib ihm eine Farbe oder lösch ihn von allen Kits. Die anderen Tags in der Seitenleiste kommen aus den Kits selbst und von der KI.</value>
+  </data>
+  <data name="NoUserTags" xml:space="preserve">
+    <value>Du hast noch keine eigenen Tags. Füg einen auf der Seite eines Kits hinzu, oder wähl Kits in der Bibliothek aus und nimm „Tags“ in der Leiste unten.</value>
+  </data>
+  <data name="TagName" xml:space="preserve">
+    <value>Name des Tags</value>
+  </data>
+  <data name="TagColour" xml:space="preserve">
+    <value>Farbe</value>
+  </data>
+  <data name="DeleteTag" xml:space="preserve">
+    <value>Tag löschen</value>
+  </data>
+  <data name="ToneOutline" xml:space="preserve">
+    <value>Ohne Farbe</value>
+  </data>
+  <data name="ToneGreen" xml:space="preserve">
+    <value>Grün</value>
+  </data>
+  <data name="ToneGold" xml:space="preserve">
+    <value>Gelb</value>
+  </data>
+  <data name="ToneBlue" xml:space="preserve">
+    <value>Blau</value>
+  </data>
+  <data name="TonePurple" xml:space="preserve">
+    <value>Lila</value>
+  </data>
+  <data name="ToneLilac" xml:space="preserve">
+    <value>Rosa</value>
+  </data>
+  <data name="ToneGrey" xml:space="preserve">
+    <value>Grau</value>
+  </data>
+  <data name="Tags" xml:space="preserve">
+    <value>Tags</value>
+  </data>
+  <data name="TagsTooltip" xml:space="preserve">
+    <value>Tags der ausgewählten Kits</value>
+  </data>
+  <data name="NewTag" xml:space="preserve">
+    <value>Neuer Tag</value>
+  </data>
+  <data name="NewTagPlaceholder" xml:space="preserve">
+    <value>Neuer Tag, Enter fügt ihn hinzu</value>
+  </data>
 </root>

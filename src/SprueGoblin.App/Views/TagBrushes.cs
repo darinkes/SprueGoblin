@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Data.Converters;
 using Avalonia.Media;
+using SprueGoblin.App.Resources;
 using SprueGoblin.App.ViewModels;
 
 namespace SprueGoblin.App.Views;
@@ -23,6 +24,18 @@ public static class TagBrushes
     public static FuncValueConverter<TagTone, IBrush?> Outline { get; } = new(tone => tone == TagTone.Outline
         ? Find("GoblinGreenBrush")
         : Brushes.Transparent);
+
+    /// <summary>The colour's name in the user's language, for the colour list of a tag.</summary>
+    public static FuncValueConverter<TagTone, string> Name { get; } = new(tone => tone switch
+    {
+        TagTone.Green => ExplorerStrings.ToneGreen,
+        TagTone.Gold => ExplorerStrings.ToneGold,
+        TagTone.Blue => ExplorerStrings.ToneBlue,
+        TagTone.Purple => ExplorerStrings.TonePurple,
+        TagTone.Lilac => ExplorerStrings.ToneLilac,
+        TagTone.Grey => ExplorerStrings.ToneGrey,
+        _ => ExplorerStrings.ToneOutline,
+    });
 
     private static string FillKey(TagTone tone)
     {

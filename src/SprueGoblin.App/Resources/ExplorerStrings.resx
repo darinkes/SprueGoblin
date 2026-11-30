@@ -183,4 +183,55 @@
   <data name="Cancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
+  <data name="BackToLibrary" xml:space="preserve">
+    <value>Back to the library</value>
+  </data>
+  <data name="TagsHint" xml:space="preserve">
+    <value>Your own tags, the ones you give kits. Rename one by typing over it, give it a colour, or delete it from every kit. The other tags in the sidebar come from the kits themselves and from the AI.</value>
+  </data>
+  <data name="NoUserTags" xml:space="preserve">
+    <value>You have no tags of your own yet. Add one on a kit page, or select kits in the library and use Tags in the bar at the bottom.</value>
+  </data>
+  <data name="TagName" xml:space="preserve">
+    <value>Tag name</value>
+  </data>
+  <data name="TagColour" xml:space="preserve">
+    <value>Colour</value>
+  </data>
+  <data name="DeleteTag" xml:space="preserve">
+    <value>Delete tag</value>
+  </data>
+  <data name="ToneOutline" xml:space="preserve">
+    <value>No colour</value>
+  </data>
+  <data name="ToneGreen" xml:space="preserve">
+    <value>Green</value>
+  </data>
+  <data name="ToneGold" xml:space="preserve">
+    <value>Yellow</value>
+  </data>
+  <data name="ToneBlue" xml:space="preserve">
+    <value>Blue</value>
+  </data>
+  <data name="TonePurple" xml:space="preserve">
+    <value>Purple</value>
+  </data>
+  <data name="ToneLilac" xml:space="preserve">
+    <value>Pink</value>
+  </data>
+  <data name="ToneGrey" xml:space="preserve">
+    <value>Grey</value>
+  </data>
+  <data name="Tags" xml:space="preserve">
+    <value>Tags</value>
+  </data>
+  <data name="TagsTooltip" xml:space="preserve">
+    <value>Tags of the selected kits</value>
+  </data>
+  <data name="NewTag" xml:space="preserve">
+    <value>New tag</value>
+  </data>
+  <data name="NewTagPlaceholder" xml:space="preserve">
+    <value>New tag, Enter adds it</value>
+  </data>
 </root>
