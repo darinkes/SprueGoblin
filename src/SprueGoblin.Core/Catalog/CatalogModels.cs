@@ -103,3 +103,11 @@ public sealed record CatalogFile(
     SupportStatus Support,
     string? PictureOf,
     bool IsBestPicture);
+
+/// <summary>A model's answer as stored: who gave it and when.</summary>
+/// <param name="Provider">"ollama", "openai", "claude": the kind of service that answered.</param>
+public sealed record StoredEnrichment(string Provider, string Model, DateTimeOffset CreatedAt, Enrichment.KitEnrichment Enrichment);
+
+/// <summary>Source-generated JSON for what the catalog stores as text.</summary>
+[System.Text.Json.Serialization.JsonSerializable(typeof(List<Enrichment.PartEnrichment>))]
+internal sealed partial class CatalogJsonContext : System.Text.Json.Serialization.JsonSerializerContext;

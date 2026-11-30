@@ -1,7 +1,9 @@
 using System.Globalization;
 using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Data.Sqlite;
+using SprueGoblin.Core.Enrichment;
 using SprueGoblin.Core.Scanning;
 
 namespace SprueGoblin.Core.Catalog;
@@ -14,7 +16,7 @@ namespace SprueGoblin.Core.Catalog;
 /// </summary>
 public sealed partial class CatalogDatabase : IDisposable
 {
-    private const int SchemaVersion = 2;
+    private const int SchemaVersion = 3;
     private const string DateFormat = "yyyy-MM-dd";
     private const string MeshKinds = "('BinaryStl', 'AsciiStl', 'Obj', 'ThreeMf')";
 
@@ -472,7 +474,101 @@ public sealed partial class CatalogDatabase : IDisposable
         }
     }
 
-    /// <summary>A kit's tags from every origin, each once, sorted.</summary>
+    /// <summary>
+    /// Saves a model's answer for a kit, stored by the kit's content: copies of the kit and the kit after its folder
+    /// was renamed share it, and it is gone once the kit's parts change. The search index takes it in at once.
+    /// </summary>
+    public void SaveEnrichment(long kitId, string provider, string model, KitEnrichment enrichment, DateTimeOffset createdAt)
+    {
+        lock (_lock)
+        {
+            using SqliteTransaction transaction = _connection.BeginTransaction();
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = """
+                INSERT OR REPLACE INTO kit_enrichments
+                    (content_key, provider, model, faction, unit_type, proxy_for, description, tags, nsfw, confidence, parts, created_at)
+                SELECT content_key, $provider, $model, $faction, $unitType, $proxyFor, $description, $tags, $nsfw, $confidence, $parts, $createdAt
+                FROM kits WHERE id = $kit AND content_key IS NOT NULL
+                """;
+            command.Parameters.AddWithValue("$kit", kitId);
+            command.Parameters.AddWithValue("$provider", provider);
+            command.Parameters.AddWithValue("$model", model);
+            command.Parameters.AddWithValue("$faction", enrichment.Faction);
+            command.Parameters.AddWithValue("$unitType", enrichment.UnitType);
+            command.Parameters.AddWithValue("$proxyFor", enrichment.ProxyFor);
+            command.Parameters.AddWithValue("$description", enrichment.Description);
+            command.Parameters.AddWithValue("$tags", string.Join('\n', enrichment.Tags));
+            command.Parameters.AddWithValue("$nsfw", enrichment.IsNsfw ? 1 : 0);
+            command.Parameters.AddWithValue("$confidence", enrichment.Confidence);
+            command.Parameters.AddWithValue("$parts", JsonSerializer.Serialize([.. enrichment.Parts], CatalogJsonContext.Default.ListPartEnrichment));
+            command.Parameters.AddWithValue("$createdAt", createdAt.UtcTicks);
+            command.ExecuteNonQuery();
+
+            // Copies share the answer, so every kit with the same content gets it in its search row.
+            IndexKits("k.content_key = (SELECT content_key FROM kits WHERE id = $kit)", ("$kit", kitId));
+            transaction.Commit();
+        }
+    }
+
+    /// <summary>The stored answer for a kit's current content; null when it has none.</summary>
+    public StoredEnrichment? GetEnrichment(long kitId)
+    {
+        lock (_lock)
+        {
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = """
+                SELECT e.provider, e.model, e.faction, e.unit_type, e.proxy_for, e.description, e.tags, e.nsfw, e.confidence,
+                       e.parts, e.created_at
+                FROM kits k JOIN kit_enrichments e ON e.content_key = k.content_key
+                WHERE k.id = $kit
+                """;
+            command.Parameters.AddWithValue("$kit", kitId);
+
+            using SqliteDataReader reader = command.ExecuteReader();
+            if (!reader.Read())
+            {
+                return null;
+            }
+
+            string tags = reader.GetString(6);
+            var enrichment = new KitEnrichment(
+                Faction: reader.GetString(2),
+                UnitType: reader.GetString(3),
+                ProxyFor: reader.GetString(4),
+                Description: reader.GetString(5),
+                Tags: tags.Length == 0 ? [] : tags.Split('\n'),
+                IsNsfw: reader.GetInt64(7) != 0,
+                Confidence: reader.GetDouble(8),
+                Parts: JsonSerializer.Deserialize(reader.GetString(9), CatalogJsonContext.Default.ListPartEnrichment) ?? []);
+            return new StoredEnrichment(reader.GetString(0), reader.GetString(1), new DateTimeOffset(reader.GetInt64(10), TimeSpan.Zero), enrichment);
+        }
+    }
+
+    /// <summary>Kits with parts whose content has no answer yet, by title.</summary>
+    public IReadOnlyList<long> GetKitsWithoutEnrichment()
+    {
+        lock (_lock)
+        {
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = """
+                SELECT k.id FROM kits k
+                WHERE k.content_key IS NOT NULL
+                  AND NOT EXISTS (SELECT 1 FROM kit_enrichments e WHERE e.content_key = k.content_key)
+                ORDER BY ifnull(k.user_title, k.title) COLLATE NOCASE, k.id
+                """;
+
+            List<long> kits = [];
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                kits.Add(reader.GetInt64(0));
+            }
+
+            return kits;
+        }
+    }
+
+    /// <summary>The tags the user gave a kit, sorted. The AI's tags are part of its answer (<see cref="GetEnrichment"/>).</summary>
     public IReadOnlyList<string> GetTags(long kitId)
     {
         lock (_lock)
@@ -724,16 +820,18 @@ public sealed partial class CatalogDatabase : IDisposable
         using SqliteCommand command = _connection.CreateCommand();
         command.CommandText = """
             INSERT INTO kits (root_id, path, collection, title, is_loose, site, source_url, source_title, creator, license,
-                              published_on, description, downloaded_on, first_seen_at, generation)
+                              published_on, description, downloaded_on, first_seen_at, generation, content_key)
             VALUES ($root, $path, $collection, $title, $loose, $site, $url, $sourceTitle, $creator, $license,
-                    $published, $description, $downloaded, $seen, $generation)
+                    $published, $description, $downloaded, $seen, $generation, $contentKey)
             ON CONFLICT (root_id, path) DO UPDATE SET
                 collection = excluded.collection, title = excluded.title, is_loose = excluded.is_loose,
                 site = excluded.site, source_url = excluded.source_url, source_title = excluded.source_title,
                 creator = excluded.creator, license = excluded.license, published_on = excluded.published_on,
-                description = excluded.description, downloaded_on = excluded.downloaded_on, generation = excluded.generation
+                description = excluded.description, downloaded_on = excluded.downloaded_on, generation = excluded.generation,
+                content_key = excluded.content_key
             RETURNING id
             """;
+        command.Parameters.AddWithValue("$contentKey", TextValue(ContentKey(kit)));
         command.Parameters.AddWithValue("$root", rootId);
         command.Parameters.AddWithValue("$path", kit.RelativePath);
         command.Parameters.AddWithValue("$collection", kit.Collection);
@@ -841,10 +939,11 @@ public sealed partial class CatalogDatabase : IDisposable
                    concat_ws(' ', k.title, k.user_title, k.source_title),
                    k.collection,
                    ifnull(k.creator, ''),
-                   ifnull((SELECT group_concat(t.tag, ' ') FROM kit_tags t WHERE t.kit_id = k.id), ''),
-                   ifnull(k.description, ''),
+                   concat_ws(' ', (SELECT group_concat(t.tag, ' ') FROM kit_tags t WHERE t.kit_id = k.id),
+                             e.faction, e.unit_type, e.proxy_for, replace(e.tags, char(10), ' ')),
+                   concat_ws(' ', k.description, e.description),
                    ifnull((SELECT group_concat(f.name, ' ') FROM files f WHERE f.kit_id = k.id AND f.kind IN {MeshKinds}), '')
-            FROM kits k
+            FROM kits k LEFT JOIN kit_enrichments e ON e.content_key = k.content_key
             WHERE {condition};
             """;
         command.Parameters.AddWithValue(parameter.Name, parameter.Value);
@@ -946,6 +1045,46 @@ public sealed partial class CatalogDatabase : IDisposable
                 );
                 """);
         }
+
+        if (version < 3)
+        {
+            // A model's answer about a kit, stored by the kit's content (a hash of its parts' fingerprints): a
+            // renamed folder or a copy keeps it, changed parts lose it. Kits get their key at the next scan.
+            MigrateTo(3, """
+                ALTER TABLE kits ADD COLUMN content_key TEXT;
+                CREATE INDEX kits_content_key ON kits (content_key);
+                CREATE TABLE kit_enrichments (
+                    content_key TEXT    PRIMARY KEY,
+                    provider    TEXT    NOT NULL,
+                    model       TEXT    NOT NULL,
+                    faction     TEXT    NOT NULL,
+                    unit_type   TEXT    NOT NULL,
+                    proxy_for   TEXT    NOT NULL,
+                    description TEXT    NOT NULL,
+                    tags        TEXT    NOT NULL,
+                    nsfw        INTEGER NOT NULL,
+                    confidence  REAL    NOT NULL,
+                    parts       TEXT    NOT NULL,
+                    created_at  INTEGER NOT NULL
+                );
+                """);
+        }
+    }
+
+    /// <summary>
+    /// What a kit is made of: a hash of its parts' fingerprints, in a fixed order. Null for a kit without parts,
+    /// which has nothing a model could describe.
+    /// </summary>
+    private static string? ContentKey(Kit kit)
+    {
+        string[] fingerprints = [.. kit.Files.Where(file => file.File.Kind.IsMesh()).Select(file => file.File.Fingerprint).Order(StringComparer.Ordinal)];
+        if (fingerprints.Length == 0)
+        {
+            return null;
+        }
+
+        byte[] hash = System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\n', fingerprints)));
+        return Convert.ToHexStringLower(hash.AsSpan(0, 16));
     }
 
     private void MigrateTo(int version, string sql)
