@@ -100,6 +100,19 @@ public sealed class EnrichmentStorageTests : IDisposable
         Assert.Equal([_catalog.Search("").Single(kit => kit.Title == "Waiting").Id], waiting);
     }
 
+    [Fact]
+    public void Factions_AreOfferedAndFilter()
+    {
+        // Different parts, so each kit has an answer of its own.
+        Save(Kit("cinder/Squad"), Kit("cinder/Devil", extraPart: "files/wing.stl"), Kit("cinder/Unknown", extraPart: "files/bit.stl"));
+        IReadOnlyList<KitSummary> kits = _catalog.Search("");
+        _catalog.SaveEnrichment(kits.Single(kit => kit.Title == "Squad").Id, "ollama", "qwen", s_answer, s_enrichedAt);
+        _catalog.SaveEnrichment(kits.Single(kit => kit.Title == "Devil").Id, "ollama", "qwen", s_answer with { Faction = "Cinder Devils (Kiln)" }, s_enrichedAt);
+
+        Assert.Equal(["Cinder Devils (Kiln)", "Dusk Guard"], _catalog.GetFilterOptions().Factions);
+        Assert.Equal(["Devil"], _catalog.Search(new KitQuery(Faction: "Cinder Devils (Kiln)")).Select(kit => kit.Title));
+    }
+
     private long Save(params Kit[] kits)
     {
         _catalog.SaveScan(_root, kits, s_scannedAt);

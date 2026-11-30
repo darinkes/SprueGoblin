@@ -43,10 +43,16 @@ public sealed record KitQuery(
     ModelFileType? FileType = null,
     SupportFilter Supports = SupportFilter.Any,
     PartRole? Role = null,
-    KitSort Sort = KitSort.BestMatch);
+    KitSort Sort = KitSort.BestMatch,
+    string? Faction = null);
 
 /// <summary>The values the library's filters can offer, as found in the catalog, sorted.</summary>
-public sealed record FilterOptions(IReadOnlyList<string> Collections, IReadOnlyList<string> Creators, IReadOnlyList<string> Sites);
+/// <param name="Factions">The factions the AI named for the kits it described.</param>
+public sealed record FilterOptions(
+    IReadOnlyList<string> Collections,
+    IReadOnlyList<string> Creators,
+    IReadOnlyList<string> Sites,
+    IReadOnlyList<string> Factions);
 
 /// <summary>One kit in a list of search results.</summary>
 /// <param name="Title">The user's title if they gave one, else the scanned one.</param>

@@ -172,7 +172,7 @@ public sealed partial class CatalogDatabase : IDisposable
         }
     }
 
-    /// <summary>The collections, creators and sites the catalog's kits have, for the library's filters.</summary>
+    /// <summary>The collections, creators, sites and factions the catalog's kits have, for the library's filters.</summary>
     public FilterOptions GetFilterOptions()
     {
         lock (_lock)
@@ -180,8 +180,27 @@ public sealed partial class CatalogDatabase : IDisposable
             return new FilterOptions(
                 DistinctValues("collection"),
                 DistinctValues("creator"),
-                DistinctValues("site"));
+                DistinctValues("site"),
+                Factions());
         }
+    }
+
+    /// <summary>The factions of the answers that belong to a kit in the catalog; answers to old content don't count.</summary>
+    private List<string> Factions()
+    {
+        using SqliteCommand command = _connection.CreateCommand();
+        command.CommandText = """
+            SELECT DISTINCT e.faction FROM kits k JOIN kit_enrichments e ON e.content_key = k.content_key
+            WHERE e.faction <> '' ORDER BY e.faction COLLATE NOCASE
+            """;
+        List<string> factions = [];
+        using SqliteDataReader reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            factions.Add(reader.GetString(0));
+        }
+
+        return factions;
     }
 
     public CatalogKit? GetKit(long id)
@@ -749,6 +768,12 @@ public sealed partial class CatalogDatabase : IDisposable
         {
             sql.Append($" AND EXISTS (SELECT 1 FROM files f WHERE f.kit_id = k.id AND f.kind IN {MeshKinds} AND f.role = $role)");
             command.Parameters.AddWithValue("$role", role.ToString());
+        }
+
+        if (query.Faction is { } faction)
+        {
+            sql.Append(" AND EXISTS (SELECT 1 FROM kit_enrichments e WHERE e.content_key = k.content_key AND e.faction = $faction)");
+            command.Parameters.AddWithValue("$faction", faction);
         }
     }
 
