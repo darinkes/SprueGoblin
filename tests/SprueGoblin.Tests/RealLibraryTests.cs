@@ -30,4 +30,36 @@ public sealed class RealLibraryTests(ITestOutputHelper output)
             output.WriteLine($"{count,6}  {key}");
         }
     }
+
+    [Fact(Explicit = true)]
+    public void Analyze_EveryKit()
+    {
+        Assert.NotNull(LibraryFolder);
+        LibraryContents contents = LibraryLayout.Read(LibraryFolder);
+        LibraryFile[] looseFiles = [.. contents.LooseFiles.Select(Describe)];
+        KitLocation[] locations = [.. contents.KitFolders, .. LibraryLayout.LooseKits(looseFiles)];
+
+        foreach (KitLocation location in locations)
+        {
+            LibraryFile[] files = [.. location.Files.Where(path => !FileClassifier.IsJunk(path)).Select(Describe)];
+            Kit kit = KitAnalyzer.Analyze(LibraryFolder, location, files);
+            int linkedPictures = kit.Pictures.Count(picture => picture.PictureOf is not null && picture.IsBestPicture);
+            int kitPictures = kit.Pictures.Count(picture => picture.PictureOf is null && picture.IsBestPicture);
+            string roles = string.Join(" ", kit.Parts.GroupBy(part => part.Role).Select(group => $"{group.Key}:{group.Count()}"));
+            string support = string.Join(" ", kit.Parts.GroupBy(part => part.Support).Select(group => $"{group.Key}:{group.Count()}"));
+            output.WriteLine(
+                $"{kit.Title} | {kit.Source.Site} | {kit.Source.Creator} | {kit.Source.License} | {kit.Source.PublishedOn}{kit.DownloadedOn} | "
+                + $"parts {kit.Parts.Count} | part pictures {linkedPictures} | kit pictures {kitPictures} | attachments {kit.Attachments.Count} | {roles} | {support}");
+        }
+
+        output.WriteLine($"{locations.Length} kits");
+    }
+
+    private static LibraryFile Describe(string relativePath)
+    {
+        string path = Path.Combine(LibraryFolder!, relativePath);
+        var info = new FileInfo(path);
+        FileClassification classification = FileClassifier.Classify(path);
+        return new LibraryFile(relativePath, info.Length, info.LastWriteTimeUtc, classification.Kind, classification.TriangleCount, Fingerprint: "");
+    }
 }
