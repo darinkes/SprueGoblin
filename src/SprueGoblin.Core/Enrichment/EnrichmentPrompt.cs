@@ -18,6 +18,12 @@ public static class EnrichmentPrompt
     private const int MaximumSourceDescription = 1500;
     private const int MaximumTags = 12;
 
+    // A file called "A1_LEGS" is a leg whatever a model says; the first sample called it a whole model. Weapon and
+    // base names mislead ("Templar blade 1" is a whole soldier, "saw drone 2 no base" no base), so there the
+    // model decides.
+    private static readonly HashSet<PartRole> s_rolesNamesTellReliably =
+        [PartRole.Head, PartRole.Torso, PartRole.Arm, PartRole.Leg, PartRole.Backpack, PartRole.Shoulder, PartRole.Wing, PartRole.Shield];
+
     private static readonly string[] s_roles =
         ["head", "torso", "arm", "leg", "backpack", "shoulder", "wing", "shield", "weapon", "base", "model", "other"];
 
@@ -60,14 +66,21 @@ public static class EnrichmentPrompt
             Below are the facts of one downloaded kit and pictures of its main parts, each rendered in plain grey
             from four sides (front, front left, front right, back). Pictures that came with the kit may follow.
             Answer with JSON:
-            - faction: the most specific faction, e.g. "Dusk Guard" rather than "Cinder"; empty if unclear.
-            - unit_type: e.g. Infantry, Character, Monster, Vehicle, Terrain or Bits.
-            - proxy_for: the official unit this kit can stand in for; empty if none.
+            - faction: the most specific faction. For Cinder name the army of the god: Dusk Guard, Tower Sons,
+              Blood Reavers or Silk Revelers for soldiers of Nettle, Tempest, Kiln or Silk; "Cinder Devils
+              (Nettle)" and so on for devils; "Cinder Legion" for soldiers of no single god. Devils of change
+              and sorcery belong to Tempest, of pike and decay to Nettle, of blood and skulls to Kiln, of excess
+              to Silk. Empty if unclear.
+            - unit_type: Infantry, Character, Monster, Vehicle, Terrain or Bits. Bits means mostly loose parts for
+              building and converting rather than ready miniatures.
+            - proxy_for: the official unit of that same faction this kit can stand in for; empty if none fits.
             - description: one or two sentences on what the kit contains.
             - tags: up to 10 short lowercase search words: weapons, pose, god, role, notable features.
             - nsfw: true for nudity or sexual content.
-            - confidence: from 0 to 1, how sure you are about faction and proxy.
-            - parts: for each numbered part, its role and a few words on it. "model" is a complete miniature,
+            - confidence: from 0 to 1, how sure you are about faction and proxy. Above 0.9 only when name or
+              pictures make the unit plain; around 0.5 when you are guessing.
+            - parts: for each numbered part, its role and a few words on it. When the file name says what a part
+              is (arm, leg, head, body, backpack), that is its role. "model" is a complete miniature in one file,
               "other" anything that fits no role.
             """);
 
@@ -192,7 +205,9 @@ public static class EnrichmentPrompt
             bool isKnown = part.Number >= 1 && part.Number <= Math.Min(parts.Count, MaximumListedParts);
             if (isKnown && seen.Add(part.Number))
             {
-                matched.Add(new PartEnrichment(parts[part.Number - 1].Name, ToRole(part.Role), part.Description?.Trim() ?? ""));
+                EnrichmentPart asked = parts[part.Number - 1];
+                PartRole role = s_rolesNamesTellReliably.Contains(asked.GuessedRole) ? asked.GuessedRole : ToRole(part.Role);
+                matched.Add(new PartEnrichment(asked.Name, role, part.Description?.Trim() ?? ""));
             }
         }
 

@@ -88,6 +88,24 @@ public sealed class EnrichmentPromptTests
     }
 
     [Theory]
+    [InlineData(PartRole.Arm, "model", PartRole.Arm)]
+    [InlineData(PartRole.Leg, "other", PartRole.Leg)]
+    [InlineData(PartRole.Backpack, "weapon", PartRole.Backpack)]
+    [InlineData(PartRole.Weapon, "model", PartRole.Model)]
+    [InlineData(PartRole.Base, "model", PartRole.Model)]
+    [InlineData(PartRole.Unknown, "arm", PartRole.Arm)]
+    public void PartRole_FromAClearName_BeatsTheModel(PartRole guessed, string answered, PartRole expected)
+    {
+        // "A1_LEGS" is a leg whatever the model says; "Templar blade 1" is a whole soldier, not a weapon.
+        EnrichmentRequest request = s_request with { Parts = [new EnrichmentPart("part.stl", guessed, SupportStatus.Unknown, null)] };
+        string answer = $$"""{"faction":"","unit_type":"","proxy_for":"","description":"","tags":[],"nsfw":false,"confidence":0.5,"parts":[{"number":1,"role":"{{answered}}","description":""}]}""";
+
+        KitEnrichment enrichment = EnrichmentPrompt.ReadAnswer(answer, request);
+
+        Assert.Equal(expected, Assert.Single(enrichment.Parts).Role);
+    }
+
+    [Theory]
     [InlineData("")]
     [InlineData("not json")]
     [InlineData("[1, 2]")]
