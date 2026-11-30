@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # Native AOT cannot build for another operating system, and code that only works on one of them
+    # shows up nowhere else: so every push builds, tests and publishes on all three.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Build
+        run: dotnet build -c Release
+
+      - name: Test
+        run: dotnet test -c Release --no-build
+
+      - name: Check formatting
+        run: dotnet format --verify-no-changes
+
+      - name: Publish (Native AOT)
+        shell: pwsh
+        run: ./tools/publish.ps1
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: SprueGoblin-${{ matrix.os }}
+          path: publish/
+          retention-days: 14
