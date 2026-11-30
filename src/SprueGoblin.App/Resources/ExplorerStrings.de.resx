@@ -135,4 +135,49 @@
   <data name="OpenSettings" xml:space="preserve">
     <value>Einstellungen öffnen</value>
   </data>
+  <data name="EmptyLibraryTitle" xml:space="preserve">
+    <value>Deine Bibliothek ist leer</value>
+  </data>
+  <data name="EmptyLibraryText" xml:space="preserve">
+    <value>Zieh Ordner oder Modelldateien (STL, OBJ, 3MF) hierher oder füg sie mit den Buttons unten hinzu.</value>
+  </data>
+  <data name="EmptyLibraryPromise" xml:space="preserve">
+    <value>SprueGoblin liest sie nur: Nichts wird je verschoben, umbenannt oder geändert.</value>
+  </data>
+  <data name="AddFolder" xml:space="preserve">
+    <value>Ordner hinzufügen…</value>
+  </data>
+  <data name="AddFiles" xml:space="preserve">
+    <value>Dateien hinzufügen…</value>
+  </data>
+  <data name="AddToLibrary" xml:space="preserve">
+    <value>Zur Bibliothek hinzufügen</value>
+  </data>
+  <data name="DropToAdd" xml:space="preserve">
+    <value>Loslassen, um sie zur Bibliothek hinzuzufügen</value>
+  </data>
+  <data name="DropStaysInPlace" xml:space="preserve">
+    <value>Alles bleibt, wo es ist: SprueGoblin liest nur.</value>
+  </data>
+  <data name="DropRefused" xml:space="preserve">
+    <value>Hinzufügen lassen sich nur Ordner und Modelldateien</value>
+  </data>
+  <data name="DropRefusedDetail" xml:space="preserve">
+    <value>STL-, OBJ- und 3MF-Dateien oder Ordner damit</value>
+  </data>
+  <data name="SourcesTitle" xml:space="preserve">
+    <value>Quellen</value>
+  </data>
+  <data name="SourcesNote" xml:space="preserve">
+    <value>Die Ordner und Dateien, die die Bibliothek zeigt. SprueGoblin liest sie nur. Nimmst du eine raus, verschwinden ihre Kits und deine Änderungen daran aus dem Katalog; die Dateien bleiben, wie sie sind.</value>
+  </data>
+  <data name="SourcesEmpty" xml:space="preserve">
+    <value>Noch nichts hinzugefügt.</value>
+  </data>
+  <data name="RemoveSource" xml:space="preserve">
+    <value>Entfernen</value>
+  </data>
+  <data name="RemoveSourceTooltip" xml:space="preserve">
+    <value>Diese Quelle aus der Bibliothek nehmen; ihre Dateien bleiben, wo sie sind</value>
+  </data>
 </root>

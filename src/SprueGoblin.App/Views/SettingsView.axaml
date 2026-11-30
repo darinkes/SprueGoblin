@@ -3,6 +3,7 @@
              xmlns:vm="using:SprueGoblin.App.ViewModels"
              xmlns:res="using:SprueGoblin.App.Resources"
              xmlns:ic="using:FluentIcons.Avalonia"
+             xmlns:views="using:SprueGoblin.App.Views"
              x:Class="SprueGoblin.App.Views.SettingsView"
              x:DataType="vm:SettingsViewModel"
              Background="{StaticResource WindowBackgroundBrush}">
@@ -61,31 +62,49 @@
               <Border Classes="badge">
                 <ic:SymbolIcon Symbol="Folder" FontSize="18" Foreground="{StaticResource GoblinGreenBrush}" />
               </Border>
-              <TextBlock Classes="section" Text="{x:Static res:SettingsStrings.ModelFolders}" />
+              <TextBlock Classes="section" Text="{x:Static res:ExplorerStrings.SourcesTitle}" />
             </StackPanel>
-            <TextBlock Classes="muted" Text="{x:Static res:SettingsStrings.ModelFoldersNote}" />
+            <TextBlock Classes="muted" Text="{x:Static res:ExplorerStrings.SourcesNote}" />
+            <!-- Each folder or file the library shows: name first, the full path below it. -->
             <ItemsControl ItemsSource="{Binding Sources}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:SourceViewModel">
                   <Border Classes="row">
                     <DockPanel>
-                      <Button DockPanel.Dock="Right" Classes="subtle" Content="{x:Static res:SettingsStrings.Remove}"
+                      <Button DockPanel.Dock="Right" Classes="subtle" Content="{x:Static res:ExplorerStrings.RemoveSource}" VerticalAlignment="Center"
+                              ToolTip.Tip="{x:Static res:ExplorerStrings.RemoveSourceTooltip}"
                               Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).RemoveSourceCommand}"
                               CommandParameter="{Binding}" />
-                      <ic:SymbolIcon DockPanel.Dock="Left" Symbol="Folder" FontSize="16" Margin="0,0,10,0"
-                                     Foreground="{StaticResource MutedTextBrush}" />
-                      <TextBlock Text="{Binding Path}" VerticalAlignment="Center" TextTrimming="PathSegmentEllipsis" ToolTip.Tip="{Binding Path}" />
+                      <ic:SymbolIcon DockPanel.Dock="Left" Symbol="Folder" FontSize="18" Margin="0,0,12,0" VerticalAlignment="Center"
+                                     Foreground="{StaticResource MutedTextBrush}" IsVisible="{Binding !IsFile}" />
+                      <ic:SymbolIcon DockPanel.Dock="Left" Symbol="Document" FontSize="18" Margin="0,0,12,0" VerticalAlignment="Center"
+                                     Foreground="{StaticResource MutedTextBrush}" IsVisible="{Binding IsFile}" />
+                      <StackPanel VerticalAlignment="Center" Spacing="1">
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Classes="muted" Text="{Binding Path}" FontSize="{StaticResource CaptionFontSize}"
+                                   TextTrimming="PathSegmentEllipsis" TextWrapping="NoWrap" ToolTip.Tip="{Binding Path}" />
+                      </StackPanel>
                     </DockPanel>
                   </Border>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <Button Command="{Binding AddFolderCommand}" AutomationProperties.Name="{x:Static res:SettingsStrings.AddFolder}">
-              <StackPanel Orientation="Horizontal" Spacing="6">
-                <ic:SymbolIcon Symbol="Add" FontSize="16" />
-                <TextBlock Text="{x:Static res:SettingsStrings.AddFolder}" VerticalAlignment="Center" />
-              </StackPanel>
-            </Button>
+            <TextBlock Classes="muted" Text="{x:Static res:ExplorerStrings.SourcesEmpty}" FontStyle="Italic"
+                       IsVisible="{Binding Sources.Count, Converter={x:Static views:NumberConverters.IsZero}}" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Command="{Binding AddFolderCommand}" AutomationProperties.Name="{x:Static res:ExplorerStrings.AddFolder}">
+                <StackPanel Classes="iconText">
+                  <ic:SymbolIcon Symbol="FolderAdd" />
+                  <TextBlock Text="{x:Static res:ExplorerStrings.AddFolder}" />
+                </StackPanel>
+              </Button>
+              <Button Command="{Binding AddFilesCommand}" AutomationProperties.Name="{x:Static res:ExplorerStrings.AddFiles}">
+                <StackPanel Classes="iconText">
+                  <ic:SymbolIcon Symbol="DocumentAdd" />
+                  <TextBlock Text="{x:Static res:ExplorerStrings.AddFiles}" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
           </StackPanel>
         </Border>
 

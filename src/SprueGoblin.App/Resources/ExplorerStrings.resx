@@ -135,4 +135,49 @@
   <data name="OpenSettings" xml:space="preserve">
     <value>Open settings</value>
   </data>
+  <data name="EmptyLibraryTitle" xml:space="preserve">
+    <value>Your library is empty</value>
+  </data>
+  <data name="EmptyLibraryText" xml:space="preserve">
+    <value>Drag folders or model files (STL, OBJ, 3MF) here, or add them with the buttons below.</value>
+  </data>
+  <data name="EmptyLibraryPromise" xml:space="preserve">
+    <value>SprueGoblin only reads them: nothing is ever moved, renamed or changed.</value>
+  </data>
+  <data name="AddFolder" xml:space="preserve">
+    <value>Add folder…</value>
+  </data>
+  <data name="AddFiles" xml:space="preserve">
+    <value>Add files…</value>
+  </data>
+  <data name="AddToLibrary" xml:space="preserve">
+    <value>Add to the library</value>
+  </data>
+  <data name="DropToAdd" xml:space="preserve">
+    <value>Drop to add to the library</value>
+  </data>
+  <data name="DropStaysInPlace" xml:space="preserve">
+    <value>Everything stays where it is: SprueGoblin only reads it.</value>
+  </data>
+  <data name="DropRefused" xml:space="preserve">
+    <value>Only folders and model files can be added</value>
+  </data>
+  <data name="DropRefusedDetail" xml:space="preserve">
+    <value>STL, OBJ and 3MF files, or folders with them</value>
+  </data>
+  <data name="SourcesTitle" xml:space="preserve">
+    <value>Sources</value>
+  </data>
+  <data name="SourcesNote" xml:space="preserve">
+    <value>The folders and files the library shows. SprueGoblin only reads them. Removing one takes its kits and your edits to them out of the catalog; the files stay as they are.</value>
+  </data>
+  <data name="SourcesEmpty" xml:space="preserve">
+    <value>Nothing added yet.</value>
+  </data>
+  <data name="RemoveSource" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="RemoveSourceTooltip" xml:space="preserve">
+    <value>Take this source out of the library; its files stay where they are</value>
+  </data>
 </root>

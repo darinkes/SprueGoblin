@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
 using SprueGoblin.App.ViewModels;
 
 namespace SprueGoblin.App.Views;
@@ -29,6 +30,64 @@ public partial class LibraryView : UserControl
         KitList.AddHandler(PointerWheelChangedEvent, OnKitListWheel, RoutingStrategies.Tunnel);
         Header.SizeChanged += (_, e) => Header.Classes.Set("narrow", e.NewSize.Width < NarrowHeaderWidth);
         KitArea.SizeChanged += (_, e) => UpdateColumnClasses(e.NewSize.Width);
+        AddHandler(DragDrop.DragEnterEvent, OnDragOver);
+        AddHandler(DragDrop.DragOverEvent, OnDragOver);
+        AddHandler(DragDrop.DragLeaveEvent, OnDragLeave);
+        AddHandler(DragDrop.DropEvent, OnDrop);
+    }
+
+    /// <summary>Shows what a drop would do: add the folders and model files, or refuse them.</summary>
+    private void OnDragOver(object? sender, DragEventArgs e)
+    {
+        bool canAdd = _viewModel is not null && LibraryViewModel.CanAdd(DraggedPaths(e));
+        e.DragEffects = canAdd ? DragDropEffects.Copy : DragDropEffects.None;
+        ShowDropOverlay(canAdd ? "accept" : "refuse");
+        e.Handled = true;
+    }
+
+    /// <summary>
+    /// Moving from one element to the next raises a leave too, which bubbles up here; only leaving the whole
+    /// view hides the overlay.
+    /// </summary>
+    private void OnDragLeave(object? sender, DragEventArgs e)
+    {
+        Point position = e.GetPosition(this);
+        bool outside = position.X <= 0 || position.Y <= 0 || position.X >= Bounds.Width || position.Y >= Bounds.Height;
+        if (outside)
+        {
+            ShowDropOverlay(null);
+        }
+    }
+
+    private void OnDrop(object? sender, DragEventArgs e)
+    {
+        ShowDropOverlay(null);
+        IReadOnlyList<string> paths = DraggedPaths(e);
+        if (_viewModel is not null && LibraryViewModel.CanAdd(paths))
+        {
+            // The view model reports progress and problems in the status line itself.
+            _ = _viewModel.AddSourcesAsync(paths);
+        }
+
+        e.Handled = true;
+    }
+
+    private void ShowDropOverlay(string? state)
+    {
+        DropOverlay.Classes.Set("accept", state == "accept");
+        DropOverlay.Classes.Set("refuse", state == "refuse");
+    }
+
+    /// <summary>The dragged files and folders as local paths; items without one (e.g. from a browser) are left out.</summary>
+    private static IReadOnlyList<string> DraggedPaths(DragEventArgs e)
+    {
+        IStorageItem[]? items = e.DataTransfer.TryGetFiles();
+        if (items is null)
+        {
+            return [];
+        }
+
+        return [.. items.Select(item => item.TryGetLocalPath()).OfType<string>()];
     }
 
     protected override void OnDataContextChanged(EventArgs e)

@@ -5,7 +5,8 @@
              xmlns:ic="using:FluentIcons.Avalonia"
              xmlns:views="using:SprueGoblin.App.Views"
              x:Class="SprueGoblin.App.Views.LibraryView"
-             x:DataType="vm:LibraryViewModel">
+             x:DataType="vm:LibraryViewModel"
+             DragDrop.AllowDrop="True">
   <UserControl.Resources>
     <!-- Height of a card's cover until the code-behind fits the cards to the window; then it keeps
          the covers square. -->
@@ -342,6 +343,55 @@
       <Setter Property="Foreground" Value="{StaticResource WindowBackgroundBrush}" />
     </Style>
 
+    <!-- The empty library: a dashed frame that says "drop here" before anyone reads the text. -->
+    <Style Selector="Panel.dropZone">
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="MaxWidth" Value="560" />
+      <Setter Property="Margin" Value="24" />
+    </Style>
+    <Style Selector="Rectangle.dropFrame">
+      <Setter Property="Stroke" Value="{StaticResource RaisedBrush}" />
+      <Setter Property="StrokeThickness" Value="2" />
+      <Setter Property="StrokeDashArray" Value="5,4" />
+      <Setter Property="RadiusX" Value="16" />
+      <Setter Property="RadiusY" Value="16" />
+    </Style>
+
+    <!-- While something is dragged over the window: green for what can be added, red for what can't. The
+         code-behind sets "accept" or "refuse" on the overlay. -->
+    <Style Selector="Panel#DropOverlay">
+      <Setter Property="IsVisible" Value="False" />
+      <Setter Property="Background" Value="#eb100c17" />
+      <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
+    <Style Selector="Panel#DropOverlay.accept, Panel#DropOverlay.refuse">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="Panel#DropOverlay Rectangle">
+      <Setter Property="StrokeThickness" Value="3" />
+      <Setter Property="StrokeDashArray" Value="5,4" />
+      <Setter Property="RadiusX" Value="18" />
+      <Setter Property="RadiusY" Value="18" />
+      <Setter Property="Margin" Value="16" />
+      <Setter Property="Stroke" Value="{StaticResource GoblinGreenBrush}" />
+    </Style>
+    <Style Selector="Panel#DropOverlay.refuse Rectangle">
+      <Setter Property="Stroke" Value="{StaticResource DangerBrush}" />
+    </Style>
+    <Style Selector="Panel#DropOverlay StackPanel.accept">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Panel#DropOverlay.accept StackPanel.accept">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="Panel#DropOverlay StackPanel.refuse">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Panel#DropOverlay.refuse StackPanel.refuse">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+
     <!-- Empty states: centred, short, with one next step. -->
     <Style Selector="StackPanel.emptyState">
       <Setter Property="HorizontalAlignment" Value="Center" />
@@ -365,6 +415,8 @@
     </Style>
   </UserControl.Styles>
 
+  <!-- Folders and model files can be dropped anywhere in the window; the overlay on top says what will happen. -->
+  <Panel>
   <DockPanel>
     <!-- Sidebar: the folders, the AI queue and the tags; settings stay at the bottom. -->
     <Border DockPanel.Dock="Left" Width="{StaticResource SidebarWidth}" Background="{StaticResource PanelBrush}">
@@ -391,15 +443,46 @@
 
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
           <StackPanel Margin="12,0,12,12">
-            <TextBlock Classes="label" Text="{x:Static res:ExplorerStrings.LibraryHeading}" Margin="8,4,8,6" />
+            <!-- The heading, with a quiet "+" to add folders or model files at any time. -->
+            <DockPanel Margin="8,0,0,2">
+              <Button DockPanel.Dock="Right" Classes="subtle" Width="28" Height="28" Padding="0" HorizontalContentAlignment="Center"
+                      ToolTip.Tip="{x:Static res:ExplorerStrings.AddToLibrary}" AutomationProperties.Name="{x:Static res:ExplorerStrings.AddToLibrary}">
+                <ic:SymbolIcon Symbol="Add" FontSize="16" Foreground="{StaticResource MutedTextBrush}" />
+                <Button.Flyout>
+                  <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                    <MenuItem Header="{x:Static res:ExplorerStrings.AddFolder}" Command="{Binding AddFolderCommand}">
+                      <MenuItem.Icon>
+                        <ic:SymbolIcon Symbol="FolderAdd" FontSize="16" />
+                      </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="{x:Static res:ExplorerStrings.AddFiles}" Command="{Binding AddFilesCommand}">
+                      <MenuItem.Icon>
+                        <ic:SymbolIcon Symbol="DocumentAdd" FontSize="16" />
+                      </MenuItem.Icon>
+                    </MenuItem>
+                  </MenuFlyout>
+                </Button.Flyout>
+              </Button>
+              <TextBlock Classes="label" Text="{x:Static res:ExplorerStrings.LibraryHeading}" VerticalAlignment="Center" />
+            </DockPanel>
             <ListBox x:Name="CollectionList" ItemsSource="{Binding Collections}" SelectedItem="{Binding SelectedCollection}"
                      Background="Transparent">
               <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:CollectionViewModel">
                   <DockPanel>
                     <TextBlock DockPanel.Dock="Right" Classes="muted" Text="{Binding Count}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                    <!-- Folders get a folder, single kits and files a stack of documents, "All kits" the grid. -->
                     <ic:SymbolIcon DockPanel.Dock="Left" FontSize="16" Margin="0,0,10,0" VerticalAlignment="Center"
-                                   Symbol="Folder" Foreground="{StaticResource MutedTextBrush}" IsVisible="{Binding !IsAll}" />
+                                   Symbol="Folder" Foreground="{StaticResource MutedTextBrush}">
+                      <ic:SymbolIcon.IsVisible>
+                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                          <Binding Path="!IsAll" />
+                          <Binding Path="!IsSingleKits" />
+                        </MultiBinding>
+                      </ic:SymbolIcon.IsVisible>
+                    </ic:SymbolIcon>
+                    <ic:SymbolIcon DockPanel.Dock="Left" FontSize="16" Margin="0,0,10,0" VerticalAlignment="Center"
+                                   Symbol="DocumentMultiple" Foreground="{StaticResource MutedTextBrush}" IsVisible="{Binding IsSingleKits}" />
                     <ic:SymbolIcon DockPanel.Dock="Left" FontSize="16" Margin="0,0,10,0" VerticalAlignment="Center"
                                    Symbol="Grid" Foreground="{StaticResource MutedTextBrush}" IsVisible="{Binding IsAll}" />
                     <TextBlock Classes="name" Text="{Binding Label}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
@@ -423,6 +506,8 @@
               </DockPanel>
             </Button>
 
+            <!-- An empty library has no tags; the heading alone would only point at nothing. -->
+            <StackPanel IsVisible="{Binding !IsLibraryEmpty}">
             <TextBlock Classes="label" Text="{x:Static res:ExplorerStrings.TagsHeading}" Margin="8,20,8,2" />
             <ItemsControl ItemsSource="{Binding TagGroups}">
               <ItemsControl.ItemTemplate>
@@ -454,6 +539,7 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
+            </StackPanel>
           </StackPanel>
         </ScrollViewer>
       </DockPanel>
@@ -483,8 +569,13 @@
       <DockPanel IsVisible="{Binding CurrentKit, Converter={x:Static ObjectConverters.IsNull}}">
         <!-- Page header: what is shown and how much, then search, sort, size, view and refresh. -->
         <DockPanel x:Name="Header" DockPanel.Dock="Top" Margin="28,20,28,8">
-          <StackPanel Classes="headerTools" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"
-                      IsVisible="{Binding !IsQueueShown}">
+          <StackPanel Classes="headerTools" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <StackPanel.IsVisible>
+              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="!IsQueueShown" />
+                <Binding Path="!IsLibraryEmpty" />
+              </MultiBinding>
+            </StackPanel.IsVisible>
             <TextBox Classes="search clearButton" Text="{Binding SearchText}" VerticalAlignment="Center"
                      PlaceholderText="{x:Static res:LibraryStrings.SearchPlaceholder}"
                      AutomationProperties.Name="{x:Static res:ExplorerStrings.Search}">
@@ -746,13 +837,46 @@
               </Panel>
             </DockPanel>
 
-            <!-- Nothing to show, before the first scan or for filters without a match. -->
-            <StackPanel Classes="emptyState" IsVisible="{Binding EmptyText, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <!-- Nothing to show for filters or a search without a match, or while the first scan runs. -->
+            <StackPanel Classes="emptyState">
+              <StackPanel.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                  <Binding Path="EmptyText" Converter="{x:Static ObjectConverters.IsNotNull}" />
+                  <Binding Path="!IsLibraryEmpty" />
+                </MultiBinding>
+              </StackPanel.IsVisible>
               <Image Source="avares://SprueGoblin/Assets/mascot-512.png" Width="150" Height="150" Opacity="0.85" />
               <TextBlock Classes="emptyText" Text="{Binding EmptyText}" FontSize="{StaticResource SubtitleFontSize}" />
               <Button Content="{x:Static res:ExplorerStrings.ClearAll}" Command="{Binding ClearTagsCommand}" HorizontalAlignment="Center"
                       IsVisible="{Binding ActiveTags.Count, Converter={x:Static views:NumberConverters.IsNotZero}}" />
             </StackPanel>
+
+            <!-- Nothing added yet: the goblin invites a drop, with buttons for those who'd rather pick. -->
+            <Panel Classes="dropZone" IsVisible="{Binding IsLibraryEmpty}">
+              <Rectangle Classes="dropFrame" />
+              <StackPanel Classes="emptyState" Margin="40,32">
+                <Image Source="avares://SprueGoblin/Assets/mascot-512.png" Width="180" Height="180" />
+                <TextBlock Classes="emptyTitle" Text="{x:Static res:ExplorerStrings.EmptyLibraryTitle}" FontSize="{StaticResource TitleFontSize}" />
+                <TextBlock Classes="emptyText" Text="{x:Static res:ExplorerStrings.EmptyLibraryText}" FontSize="{StaticResource SubtitleFontSize}" />
+                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" Margin="0,6,0,0">
+                  <Button Classes="accent" Command="{Binding AddFolderCommand}" Padding="18,8"
+                          AutomationProperties.Name="{x:Static res:ExplorerStrings.AddFolder}">
+                    <StackPanel Classes="iconText">
+                      <ic:SymbolIcon Symbol="FolderAdd" />
+                      <TextBlock Text="{x:Static res:ExplorerStrings.AddFolder}" FontWeight="SemiBold" />
+                    </StackPanel>
+                  </Button>
+                  <Button Command="{Binding AddFilesCommand}" Padding="18,8" AutomationProperties.Name="{x:Static res:ExplorerStrings.AddFiles}">
+                    <StackPanel Classes="iconText">
+                      <ic:SymbolIcon Symbol="DocumentAdd" />
+                      <TextBlock Text="{x:Static res:ExplorerStrings.AddFiles}" />
+                    </StackPanel>
+                  </Button>
+                </StackPanel>
+                <TextBlock Classes="muted" Text="{x:Static res:ExplorerStrings.EmptyLibraryPromise}" HorizontalAlignment="Center"
+                           TextWrapping="Wrap" TextAlignment="Center" Margin="0,6,0,0" />
+              </StackPanel>
+            </Panel>
 
             <!-- With nothing selected, a quiet hint says how to start. -->
             <Border Classes="floating" Padding="16,9" Background="{StaticResource PanelBrush}" IsHitTestVisible="False">
@@ -760,6 +884,7 @@
                 <MultiBinding Converter="{x:Static BoolConverters.And}">
                   <Binding Path="!HasSelection" />
                   <Binding Path="EmptyText" Converter="{x:Static ObjectConverters.IsNull}" />
+                  <Binding Path="!IsLibraryEmpty" />
                 </MultiBinding>
               </Border.IsVisible>
               <TextBlock Classes="muted" Text="{x:Static res:ExplorerStrings.SelectionHint}" />
@@ -926,4 +1051,21 @@
       </Panel>
     </Panel>
   </DockPanel>
+
+  <Panel x:Name="DropOverlay">
+    <Rectangle />
+    <StackPanel Classes="accept" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10">
+      <ic:SymbolIcon Symbol="FolderAdd" FontSize="56" Foreground="{StaticResource GoblinGreenBrush}" HorizontalAlignment="Center" />
+      <TextBlock Classes="title" Text="{x:Static res:ExplorerStrings.DropToAdd}" HorizontalAlignment="Center" />
+      <TextBlock Text="{x:Static res:ExplorerStrings.DropStaysInPlace}" Foreground="{StaticResource MutedTextBrush}"
+                 FontSize="{StaticResource SubtitleFontSize}" HorizontalAlignment="Center" />
+    </StackPanel>
+    <StackPanel Classes="refuse" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10">
+      <ic:SymbolIcon Symbol="Prohibited" FontSize="56" Foreground="{StaticResource DangerBrush}" HorizontalAlignment="Center" />
+      <TextBlock Classes="title" Text="{x:Static res:ExplorerStrings.DropRefused}" HorizontalAlignment="Center" />
+      <TextBlock Text="{x:Static res:ExplorerStrings.DropRefusedDetail}" Foreground="{StaticResource MutedTextBrush}"
+                 FontSize="{StaticResource SubtitleFontSize}" HorizontalAlignment="Center" />
+    </StackPanel>
+  </Panel>
+  </Panel>
 </UserControl>

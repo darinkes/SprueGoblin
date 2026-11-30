@@ -2,7 +2,6 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:SprueGoblin.App.ViewModels"
         xmlns:views="using:SprueGoblin.App.Views"
-        xmlns:res="using:SprueGoblin.App.Resources"
         x:Class="SprueGoblin.App.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="SprueGoblin"
@@ -10,31 +9,8 @@
         Width="1400" Height="860" MinWidth="800" MinHeight="500"
         Background="{StaticResource WindowBackgroundBrush}">
   <Panel>
-    <!-- Visibility on a wrapper: on the view itself it would bind against the view's own data context. -->
-    <Panel IsVisible="{Binding HasLibraryFolders}">
-      <views:LibraryView DataContext="{Binding Library}" />
-    </Panel>
-
-    <!-- First run: what the app does with the folder, and the one thing to do. -->
-    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="14" MaxWidth="520"
-                IsVisible="{Binding !HasLibraryFolders}">
-      <Image Source="avares://SprueGoblin/Assets/mascot-512.png"
-             Width="240" Height="240" HorizontalAlignment="Center" />
-      <!-- The wordmark: the product name is not translated. -->
-      <TextBlock FontSize="{StaticResource DisplayFontSize}" FontWeight="Bold"
-                 HorizontalAlignment="Center">
-        <!-- Both runs on one line: a line break between them would show as a space. -->
-        <Run Text="Sprue" Foreground="{StaticResource TextBrush}" /><Run Text="Goblin" Foreground="{StaticResource GoblinGreenBrush}" />
-      </TextBlock>
-      <TextBlock Text="{x:Static res:CommonStrings.Welcome}"
-                 FontSize="{StaticResource SubtitleFontSize}" LineHeight="24"
-                 Foreground="{StaticResource MutedTextBrush}"
-                 TextWrapping="Wrap" TextAlignment="Center" />
-      <Button Classes="accent" HorizontalAlignment="Center" Margin="0,10,0,0"
-              Padding="24,10" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"
-              Content="{x:Static res:CommonStrings.ChooseLibraryFolder}"
-              Command="{Binding ChooseLibraryFolderCommand}" />
-    </StackPanel>
+    <!-- The library is always there; an empty one invites the first folders and files itself. -->
+    <views:LibraryView DataContext="{Binding Library}" />
 
     <Panel IsVisible="{Binding CurrentSettings, Converter={x:Static ObjectConverters.IsNotNull}}">
       <views:SettingsView DataContext="{Binding CurrentSettings}" />
