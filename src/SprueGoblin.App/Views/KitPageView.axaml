@@ -149,7 +149,7 @@
               ToolTip.Tip="{x:Static res:KitStrings.Back}" AutomationProperties.Name="{x:Static res:KitStrings.Back}">
         <ic:SymbolIcon Symbol="ArrowLeft" FontSize="22" />
       </Button>
-      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top" Margin="16,0,0,0">
         <Button Command="{Binding OpenSourceCommand}" IsVisible="{Binding HasSource}"
                 AutomationProperties.Name="{Binding SourceText}">
           <StackPanel Orientation="Horizontal" Spacing="6">
@@ -166,20 +166,25 @@
       </StackPanel>
       <StackPanel Spacing="4">
         <!-- The title, or while renaming a box to type it in: Enter saves, Escape keeps the old one. -->
-        <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding !IsEditingTitle}">
-          <TextBlock Text="{Binding Title}" FontSize="{StaticResource HeroFontSize}" FontWeight="SemiBold"
-                     TextWrapping="Wrap" VerticalAlignment="Center" />
-          <Border Classes="badge ai" IsVisible="{Binding HasEnrichment}" Margin="4,0,0,0">
+        <!-- A dock panel, not a horizontal stack: a stack gives the title unlimited width, so a long one never
+             wrapped and ran under the buttons on the right. Badge and pencil follow the title; a very long title
+             wraps onto a second line and ends with "…", the whole of it in the tooltip. -->
+        <DockPanel HorizontalAlignment="Left" IsVisible="{Binding !IsEditingTitle}">
+          <Button DockPanel.Dock="Right" Classes="subtle" Padding="8" Margin="6,0,0,0" VerticalAlignment="Center"
+                  Command="{Binding EditTitleCommand}"
+                  ToolTip.Tip="{x:Static res:KitStrings.Rename}" AutomationProperties.Name="{x:Static res:KitStrings.Rename}">
+            <ic:SymbolIcon Symbol="Edit" FontSize="18" Foreground="{StaticResource MutedTextBrush}" />
+          </Button>
+          <Border DockPanel.Dock="Right" Classes="badge ai" IsVisible="{Binding HasEnrichment}" Margin="10,0,0,0">
             <StackPanel Orientation="Horizontal" Spacing="3">
               <ic:SymbolIcon Symbol="Sparkle" IconVariant="Filled" />
               <TextBlock Text="{x:Static res:ExplorerStrings.BadgeAi}" />
             </StackPanel>
           </Border>
-          <Button Classes="subtle" Padding="8" VerticalAlignment="Center" Command="{Binding EditTitleCommand}"
-                  ToolTip.Tip="{x:Static res:KitStrings.Rename}" AutomationProperties.Name="{x:Static res:KitStrings.Rename}">
-            <ic:SymbolIcon Symbol="Edit" FontSize="18" Foreground="{StaticResource MutedTextBrush}" />
-          </Button>
-        </StackPanel>
+          <TextBlock Text="{Binding Title}" FontSize="{StaticResource HeroFontSize}" FontWeight="SemiBold"
+                     TextWrapping="Wrap" MaxLines="2" TextTrimming="WordEllipsis" VerticalAlignment="Center"
+                     ToolTip.Tip="{Binding Title}" />
+        </DockPanel>
         <TextBox x:Name="TitleBox" Text="{Binding TitleDraft}" IsVisible="{Binding IsEditingTitle}" MaxWidth="700" HorizontalAlignment="Left"
                  MinWidth="360" FontSize="{StaticResource TitleFontSize}">
           <TextBox.KeyBindings>
