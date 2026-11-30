@@ -20,6 +20,7 @@ public partial class LibraryView : UserControl
     private const double NarrowHeaderWidth = 900;
     private const double HideUnitTypeWidth = 1000;
     private const double HideCollectionWidth = 820;
+    private const double NarrowFactionWidth = 640;
 
     private LibraryViewModel? _viewModel;
 
@@ -172,5 +173,6 @@ public partial class LibraryView : UserControl
     {
         KitArea.Classes.Set("hideUnitType", width < HideUnitTypeWidth);
         KitArea.Classes.Set("hideCollection", width < HideCollectionWidth);
+        KitArea.Classes.Set("narrowFaction", width < NarrowFactionWidth);
     }
 }
