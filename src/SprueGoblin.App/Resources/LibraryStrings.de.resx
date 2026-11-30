@@ -222,4 +222,7 @@
   <data name="TagOutdated" xml:space="preserve">
     <value>Ältere Antwort</value>
   </data>
+  <data name="QueueStartingAi" xml:space="preserve">
+    <value>{0} wird gestartet. Der erste Start nach dem Download kann ein paar Minuten dauern.</value>
+  </data>
 </root>

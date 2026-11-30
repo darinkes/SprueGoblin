@@ -1,3 +1,4 @@
+using SprueGoblin.App.Resources;
 using SprueGoblin.App.Services;
 using SprueGoblin.App.ViewModels;
 using SprueGoblin.Core.Catalog;
@@ -142,6 +143,34 @@ public sealed class QueueViewModelTests : IDisposable
         viewModel.ResumeCommand.Execute(null);
         await queue.Idle;
         Assert.False(viewModel.HasItems);
+    }
+
+    [Fact]
+    public async Task AnAiThatStartsFirst_SaysSo_UntilTheFirstKitIsDone()
+    {
+        // The built-in AI's very first start took 137 s; without a word the first kit looks stuck.
+        var asked = new TaskCompletionSource();
+        var hold = new TaskCompletionSource();
+        var enricher = new FakeEnricher
+        {
+            IsReady = false,
+            BeforeAnswer = (_, token) =>
+            {
+                asked.TrySetResult();
+                return hold.Task.WaitAsync(token);
+            },
+        };
+        (QueueViewModel viewModel, EnrichmentQueue queue) = Create(enricher);
+
+        viewModel.Add([_kits[0], _kits[1]]);
+        await asked.Task;
+
+        Assert.Equal(Texts.Format(App.Resources.LibraryStrings.QueueStartingAi, "fake-model"), viewModel.ProgressText);
+
+        enricher.IsReady = true;
+        hold.SetResult();
+        await queue.Idle;
+        Assert.DoesNotContain("first start", viewModel.ProgressText, StringComparison.Ordinal);
     }
 
     private (QueueViewModel ViewModel, EnrichmentQueue Queue) Create(FakeEnricher? enricher)

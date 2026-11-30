@@ -14,6 +14,9 @@ public sealed class BuiltInEnricher(LlamaServerHost host, HttpClient http) : IKi
 
     public string ModelName => BuiltInDownloads.ModelName;
 
+    /// <summary>The server runs; otherwise the next kit starts it first, which can take minutes.</summary>
+    public bool IsReady => host.IsRunning;
+
     public async Task<KitEnrichment> EnrichAsync(EnrichmentRequest request, CancellationToken cancellationToken)
     {
         Uri endpoint = await host.EnsureStartedAsync(cancellationToken);

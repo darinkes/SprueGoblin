@@ -57,6 +57,12 @@ public interface IKitEnricher
     /// <summary>The model's name as stored with each answer, e.g. "qwen3.5:35b-a3b".</summary>
     string ModelName { get; }
 
+    /// <summary>
+    /// False while the model still has to be started, which can take minutes (the built-in AI's first start took
+    /// 137 s); the queue says so meanwhile. A server someone else runs is ready.
+    /// </summary>
+    bool IsReady => true;
+
     /// <exception cref="EnrichmentException">The model could not be reached or gave no usable answer.</exception>
     Task<KitEnrichment> EnrichAsync(EnrichmentRequest request, CancellationToken cancellationToken);
 }

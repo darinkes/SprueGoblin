@@ -73,6 +73,11 @@ public sealed partial class QueueViewModel : ObservableObject
 
             if (IsRunning && ModelName is { } model)
             {
+                if (_queue.IsStartingAi)
+                {
+                    return Texts.Format(LibraryStrings.QueueStartingAi, model);
+                }
+
                 return ProgressTextFor(model, Done + _queue.Failed, Total, _queue.TimeLeft);
             }
 

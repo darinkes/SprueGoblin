@@ -20,12 +20,14 @@ public sealed class BuiltInEnricherTests
         var http = new HttpClient(server);
         await using var host = new LlamaServerHost(new LlamaServerFiles("llama-server.exe", "model.gguf", "mmproj.gguf"), http, _ => process, TimeSpan.FromMilliseconds(1));
         var enricher = new BuiltInEnricher(host, http);
+        Assert.False(enricher.IsReady);
 
         KitEnrichment answer = await enricher.EnrichAsync(s_request, CancellationToken.None);
 
         Assert.Equal("Dusk Guard", answer.Faction);
         Assert.Equal("gemma-4-12B-it-Q4_0", enricher.ModelName);
         Assert.True(host.IsRunning);
+        Assert.True(enricher.IsReady);
         Assert.Contains("/v1/chat/completions", server.Asked);
         Assert.Equal($"Bearer {host.ApiKey}", server.Authorization);
         Assert.Equal(32, host.ApiKey!.Length);

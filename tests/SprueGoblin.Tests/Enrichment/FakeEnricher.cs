@@ -7,6 +7,9 @@ internal sealed class FakeEnricher : IKitEnricher
 {
     public string ModelName => "fake-model";
 
+    /// <summary>False makes the queue say the AI is still starting.</summary>
+    public bool IsReady { get; set; } = true;
+
     public string[] FailFor { get; init; } = [];
 
     /// <summary>The answer for a request; by default one that names the kit's title as faction.</summary>

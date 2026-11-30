@@ -35,6 +35,9 @@ public sealed class EnrichmentQueue(CatalogDatabase catalog, Func<EnrichmentRunn
     /// <summary>The kit the AI is asked about right now; null while nothing runs.</summary>
     public long? CurrentKitId { get; private set; }
 
+    /// <summary>The AI is being started for the current kit; see <see cref="IKitEnricher.IsReady"/>.</summary>
+    public bool IsStartingAi { get; private set; }
+
     /// <summary>Why the queue paused itself, e.g. the server could not be reached; null otherwise.</summary>
     public string? Problem { get; private set; }
 
@@ -165,6 +168,7 @@ public sealed class EnrichmentQueue(CatalogDatabase catalog, Func<EnrichmentRunn
         using var current = new CancellationTokenSource();
         _current = current;
         CurrentKitId = kitId;
+        IsStartingAi = !runner.IsReady;
         OnChanged();
         try
         {
@@ -192,6 +196,7 @@ public sealed class EnrichmentQueue(CatalogDatabase catalog, Func<EnrichmentRunn
         {
             _current = null;
             CurrentKitId = null;
+            IsStartingAi = false;
         }
     }
 

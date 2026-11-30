@@ -17,6 +17,9 @@ public sealed class EnrichmentRunner(
     /// <summary>The model's name, shown while it works.</summary>
     public string ModelName => enricher.ModelName;
 
+    /// <summary>See <see cref="IKitEnricher.IsReady"/>.</summary>
+    public bool IsReady => enricher.IsReady;
+
     /// <summary>Asks about one kit and saves the answer.</summary>
     /// <exception cref="EnrichmentException">The model could not be reached or gave no usable answer.</exception>
     public async Task EnrichOneAsync(long kitId, CancellationToken cancellationToken)
