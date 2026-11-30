@@ -91,11 +91,21 @@ public partial class App : Application
                     Restart,
                     services.Catalog,
                     new ConfirmDialog(() => window),
-                    services.AiProbe);
+                    services.AiProbe,
+                    services.BuiltInAi);
             }
 
             var viewModel = new MainWindowViewModel(services.EffectiveSources, CreateLibrary, CreateSettings, services.ApplySettings);
             window.DataContext = viewModel;
+
+            // A download of the built-in AI may end after the settings closed: the queue then has an AI to ask.
+            services.BuiltInAi.Changed += () =>
+            {
+                if (!services.BuiltInAi.IsInstalling)
+                {
+                    viewModel.Library?.Queue.SettingsChanged();
+                }
+            };
 
             // Scanning starts once the window shows, so the kits the catalog already knows appear at once.
             window.Opened += (_, _) => viewModel.Library?.RefreshCommand.Execute(null);

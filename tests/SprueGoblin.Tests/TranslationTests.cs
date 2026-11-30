@@ -20,6 +20,7 @@ public sealed partial class TranslationTests
         "Creator",
         "Monster",
         "Name",
+        "{0} · {1} GB",
         "Ollama {0}",
         "Slicer",
         "Status",

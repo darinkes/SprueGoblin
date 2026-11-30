@@ -24,6 +24,9 @@ public sealed class AppSettings
     /// <summary>The model on that server, e.g. "qwen3.5:35b-a3b".</summary>
     public string? AiModel { get; set; }
 
+    /// <summary>Describe kits with the built-in AI, once downloaded, instead of the server above.</summary>
+    public bool UseBuiltInAi { get; set; }
+
     /// <summary>The language of the user interface, "en" or "de"; null follows the system's language.</summary>
     public string? Language { get; set; }
 

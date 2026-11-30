@@ -150,4 +150,49 @@
   <data name="AiModelNotOnServer" xml:space="preserve">
     <value>{0} gibt es auf diesem Server nicht.</value>
   </data>
+  <data name="AiChoiceBuiltIn" xml:space="preserve">
+    <value>Eingebaute KI</value>
+  </data>
+  <data name="AiChoiceServer" xml:space="preserve">
+    <value>Eigener KI-Server</value>
+  </data>
+  <data name="BuiltInCard" xml:space="preserve">
+    <value>{0} · {1} GB</value>
+  </data>
+  <data name="BuiltInNoCard" xml:space="preserve">
+    <value>Keine Grafikkarte gefunden</value>
+  </data>
+  <data name="BuiltInCardSmall" xml:space="preserve">
+    <value>Das Modell braucht eine Grafikkarte mit {0} GB oder mehr. Auf dieser läuft ein Teil auf dem Prozessor, das ist deutlich langsamer.</value>
+  </data>
+  <data name="BuiltInSize" xml:space="preserve">
+    <value>Download: {0:0.0} GB, in SprueGoblins eigenen Ordner. Im System wird nichts installiert.</value>
+  </data>
+  <data name="BuiltInNotHere" xml:space="preserve">
+    <value>Die eingebaute KI gibt es für dieses System noch nicht. Nimm bis dahin Ollama oder LM Studio mit einem gemma-Modell.</value>
+  </data>
+  <data name="BuiltInProgress" xml:space="preserve">
+    <value>{0:0.0} von {1:0.0} GB · {2}</value>
+  </data>
+  <data name="BuiltInDownload" xml:space="preserve">
+    <value>Herunterladen</value>
+  </data>
+  <data name="BuiltInCancel" xml:space="preserve">
+    <value>Stoppen</value>
+  </data>
+  <data name="BuiltInRemove" xml:space="preserve">
+    <value>Entfernen</value>
+  </data>
+  <data name="BuiltInReady" xml:space="preserve">
+    <value>Bereit. Die KI startet, wenn ein Kit beschrieben wird, und beendet sich nach fünf Minuten ohne Arbeit.</value>
+  </data>
+  <data name="BuiltInRemoveTitle" xml:space="preserve">
+    <value>Eingebaute KI entfernen?</value>
+  </data>
+  <data name="BuiltInRemoveMessage" xml:space="preserve">
+    <value>Modell und llama.cpp werden gelöscht, {0:0.0} GB werden frei. Die Beschreibungen bleiben.</value>
+  </data>
+  <data name="BuiltInLicense" xml:space="preserve">
+    <value>gemma 4 12B von Google (Apache 2.0) läuft in llama.cpp (MIT).</value>
+  </data>
 </root>

@@ -151,4 +151,49 @@
   <data name="AiModelNotOnServer" xml:space="preserve">
     <value>{0} is not on this server.</value>
   </data>
+  <data name="AiChoiceBuiltIn" xml:space="preserve">
+    <value>Built-in AI</value>
+  </data>
+  <data name="AiChoiceServer" xml:space="preserve">
+    <value>My own AI server</value>
+  </data>
+  <data name="BuiltInCard" xml:space="preserve">
+    <value>{0} · {1} GB</value>
+  </data>
+  <data name="BuiltInNoCard" xml:space="preserve">
+    <value>No graphics card found</value>
+  </data>
+  <data name="BuiltInCardSmall" xml:space="preserve">
+    <value>The model wants a graphics card with {0} GB or more. On this one, part of it runs on the processor, which is much slower.</value>
+  </data>
+  <data name="BuiltInSize" xml:space="preserve">
+    <value>Download: {0:0.0} GB, into SprueGoblin's own folder. Nothing is installed in the system.</value>
+  </data>
+  <data name="BuiltInNotHere" xml:space="preserve">
+    <value>The built-in AI is not ready for this system yet. Use Ollama or LM Studio with a gemma model meanwhile.</value>
+  </data>
+  <data name="BuiltInProgress" xml:space="preserve">
+    <value>{0:0.0} of {1:0.0} GB · {2}</value>
+  </data>
+  <data name="BuiltInDownload" xml:space="preserve">
+    <value>Download</value>
+  </data>
+  <data name="BuiltInCancel" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="BuiltInRemove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="BuiltInReady" xml:space="preserve">
+    <value>Ready. The AI starts when a kit is described and stops after five idle minutes.</value>
+  </data>
+  <data name="BuiltInRemoveTitle" xml:space="preserve">
+    <value>Remove the built-in AI?</value>
+  </data>
+  <data name="BuiltInRemoveMessage" xml:space="preserve">
+    <value>The model and llama.cpp are deleted; {0:0.0} GB are freed. The descriptions stay.</value>
+  </data>
+  <data name="BuiltInLicense" xml:space="preserve">
+    <value>gemma 4 12B by Google (Apache 2.0) runs in llama.cpp (MIT).</value>
+  </data>
 </root>

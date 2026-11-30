@@ -15,6 +15,8 @@ public sealed class AppServices : IDisposable
     /// <summary>Stored with each answer, to tell local answers from Claude's later.</summary>
     private const string OpenAiCompatibleProvider = "openai-compatible";
 
+    private const string BuiltInProvider = "built-in";
+
     /// <summary>Downloads ship photos of several megapixels; this is plenty for a model to see what a kit is.</summary>
     private const int MaximumPictureSide = 1024;
 
@@ -27,6 +29,7 @@ public sealed class AppServices : IDisposable
         Settings = SettingsStore.Load(paths.SettingsPath);
         Catalog = new CatalogDatabase(paths.DatabasePath);
         Previews = new PreviewStore(paths.ThumbnailDirectory);
+        BuiltInAi = BuiltInAiService.Create(Path.Combine(paths.DataDirectory, "ai"), _http.Value);
         Queue = new EnrichmentQueue(Catalog, CreateEnrichmentRunner);
     }
 
@@ -37,6 +40,9 @@ public sealed class AppServices : IDisposable
     public CatalogDatabase Catalog { get; }
 
     public PreviewStore Previews { get; }
+
+    /// <summary>The built-in AI: llama.cpp and gemma in the data folder, once downloaded.</summary>
+    public BuiltInAiService BuiltInAi { get; }
 
     /// <summary>Finds AI servers for the settings, over the same client as the requests.</summary>
     public IAiServerProbe AiProbe => new AiServerProbe(_http.Value);
@@ -85,6 +91,13 @@ public sealed class AppServices : IDisposable
     /// </summary>
     public EnrichmentRunner? CreateEnrichmentRunner()
     {
+        if (Settings.UseBuiltInAi)
+        {
+            return BuiltInAi.CreateEnricher() is { } builtIn
+                ? new EnrichmentRunner(Catalog, builtIn, BuiltInProvider, BuildEnrichmentRequest)
+                : null;
+        }
+
         if (OpenAiCompatibleOptions.ParseEndpoint(Settings.AiEndpoint) is not { } endpoint || string.IsNullOrWhiteSpace(Settings.AiModel))
         {
             return null;
@@ -143,6 +156,7 @@ public sealed class AppServices : IDisposable
         Settings.SlicerPath = result.SlicerPath;
         Settings.AiEndpoint = result.AiEndpoint;
         Settings.AiModel = result.AiModel;
+        Settings.UseBuiltInAi = result.UseBuiltInAi;
         Settings.Language = result.Language;
 
         // The page edits the saved sources, also while --folder stands in for them in this session.
@@ -158,6 +172,8 @@ public sealed class AppServices : IDisposable
 
     public void Dispose()
     {
+        // The built-in AI's server must not outlive the app, or it keeps the graphics card's memory.
+        BuiltInAi.DisposeAsync().AsTask().GetAwaiter().GetResult();
         if (_http.IsValueCreated)
         {
             _http.Value.Dispose();

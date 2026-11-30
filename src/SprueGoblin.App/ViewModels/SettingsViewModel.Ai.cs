@@ -26,6 +26,20 @@ public sealed partial class SettingsViewModel
     // The server whose answer is shown; null when none is.
     private Uri? _askedEndpoint;
 
+    /// <summary>The built-in AI: its download and state; null where the app has none (tests).</summary>
+    public BuiltInAiViewModel? BuiltInAi { get; }
+
+    /// <summary>Describe with the built-in AI; the server fields below apply otherwise.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UseOwnServer))]
+    public partial bool UseBuiltInAi { get; set; }
+
+    public bool UseOwnServer
+    {
+        get => !UseBuiltInAi;
+        set => UseBuiltInAi = !value;
+    }
+
     /// <summary>Servers found on this computer; empty until searched or when none answered.</summary>
     public ObservableCollection<AiServerChoiceViewModel> FoundServers { get; } = [];
 

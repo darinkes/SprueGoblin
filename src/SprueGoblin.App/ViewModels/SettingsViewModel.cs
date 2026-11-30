@@ -16,13 +16,15 @@ namespace SprueGoblin.App.ViewModels;
 /// <param name="AiEndpoint">The AI server's address as typed, trimmed; null for none.</param>
 /// <param name="AiModel">The model on that server, trimmed; null for none.</param>
 /// <param name="Language">The language of the user interface ("en", "de"); null follows the system.</param>
+/// <param name="UseBuiltInAi">Describe with the built-in AI instead of the server.</param>
 /// <param name="Sources">The folders and model files the library is made of.</param>
 public sealed record SettingsResult(
     IReadOnlyList<string> Sources,
     string? SlicerPath,
     string? AiEndpoint = null,
     string? AiModel = null,
-    string? Language = null);
+    string? Language = null,
+    bool UseBuiltInAi = false);
 
 /// <summary>A folder or model file the library is made of.</summary>
 public sealed class SourceViewModel(string path)
@@ -69,11 +71,14 @@ public sealed partial class SettingsViewModel : ObservableObject
         Action? restart = null,
         CatalogDatabase? catalog = null,
         IConfirmDialog? confirm = null,
-        IAiServerProbe? aiProbe = null)
+        IAiServerProbe? aiProbe = null,
+        BuiltInAiService? builtInAi = null)
     {
         _catalog = catalog;
         _confirm = confirm;
         _aiProbe = aiProbe;
+        BuiltInAi = builtInAi is null ? null : new BuiltInAiViewModel(builtInAi, confirm);
+        UseBuiltInAi = settings.UseBuiltInAi && builtInAi is { IsAvailable: true };
         Sections =
         [
             new SettingsSectionViewModel(SettingsSection.General, SettingsStrings.SectionGeneral),
@@ -259,7 +264,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private void Close()
     {
-        _close(new SettingsResult([.. Sources.Select(source => source.Path)], SlicerPath, NullIfEmpty(AiEndpoint), NullIfEmpty(AiModel), SelectedLanguage.Code));
+        BuiltInAi?.Dispose();
+        _close(new SettingsResult([.. Sources.Select(source => source.Path)], SlicerPath, NullIfEmpty(AiEndpoint), NullIfEmpty(AiModel), SelectedLanguage.Code, UseBuiltInAi));
     }
 
     private static string? NullIfEmpty(string text)
