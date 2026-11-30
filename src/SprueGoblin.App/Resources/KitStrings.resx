@@ -163,7 +163,7 @@
     <value>The slicer takes one file type at a time: sent {0} {1} file.</value>
   </data>
   <data name="LeftOverOne" xml:space="preserve">
-    <value>Open the other {0} part separately.</value>
+    <value>{0} part is left; open it separately.</value>
   </data>
   <data name="LeftOver" xml:space="preserve">
     <value>Open the other {0} parts separately.</value>
