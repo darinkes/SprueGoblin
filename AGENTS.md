@@ -34,7 +34,7 @@ update the status here and there when a step is finished.
 | 1 | Scanner, kit grouping, SQLite catalog with full-text search, metadata from names and README files | done |
 | 2 | Mesh readers (STL, OBJ, 3MF) and the thumbnail renderer | done |
 | 3 | UI: library grid, filters, kit page; open parts in the slicer | done |
-| 4 | Claude enrichment with the Anthropic SDK: dry-run cost estimate, sample, batch run | next |
+| 4 | AI enrichment: local model through an OpenAI-compatible API, then Claude; dry run, sample, full run | next |
 | 5 | Extras: turntable preview, ZIP browsing, duplicate report, favourites, print log | open |
 
 What a real library looks like (measured on the maintainer's, 54 GB):

@@ -330,11 +330,36 @@ work everywhere; dragging is an extra.
 - Known weak spot: the part role guess from names, e.g. "saw drone 2
   no base" counts as a base; step 4 lets Claude correct roles.
 
-## Step 4 — Claude enrichment (next)
+## Step 4 — AI enrichment, local model first, then Claude (next)
 
-New project `SprueGoblin.Enrichment` with the `Anthropic` package behind
-an interface from Core. Load the `claude-api` skill first and follow its
-C# reference.
+New project `SprueGoblin.Enrichment` behind an interface from Core
+(`IKitEnricher`: kit facts and pictures in, the structured answer out),
+with two providers the user picks in the settings:
+
+- **OpenAI-compatible endpoint** (endpoint URL, model name, optional
+  key): one `HttpClient` client for Ollama, LM Studio, vLLM, llama.cpp's
+  server and OpenAI itself. Pictures go in as images, the answer is held
+  to a JSON schema. Built first: the maintainer runs Ollama with vision
+  models on a laptop in the same network, so the prompt can be tuned at
+  no cost.
+- **Claude** through the official `Anthropic` package, as below; the only
+  project that references it. Load the `claude-api` skill first and
+  follow its C# reference.
+
+Measured before building anything (2026-11-30, `qwen3.5:35b-a3b` on an
+RTX Spark N1X laptop, through Ollama's API with a JSON schema): about
+4 s per kit for a contact sheet plus the kit's facts, so the whole
+library takes under 10 minutes and costs nothing. WebP pictures are
+accepted. Quality from two samples: a clean unsupported part with a
+neutral title was recognised well ("kneeling Cinder Legionnaire with a
+blade"); the faction was too coarse ("Cinder" for Peat Walkers, which are
+Dusk Guard), and a picture of a supported part was misread, so only
+unsupported parts are sent where there is a choice. The ten-kit sample
+is run through both providers and compared before deciding which one
+does the whole library.
+
+The rest applies to both providers; costs and the Batch API only to
+Claude, and a local run shows the expected time instead of a price.
 
 - **One request per kit:** the title, the folder path, the file list with
   the roles guessed in step 1, the README and license text, and pictures:
@@ -375,5 +400,6 @@ texts, an installer with auto-update (Velopack).
 
 - **Model and budget** for step 4: Opus 5.5 is the default above. Haiku
   5.5 would cost well under a dollar but will know fewer obscure proxies.
+  The local model runs first; decide after comparing the ten-kit sample.
 - **GitHub:** the CI workflow has never run. It needs the repository
   pushed, which waits for the maintainer's go-ahead.
