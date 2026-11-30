@@ -12,22 +12,4 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="NoLibraryFolder" xml:space="preserve">
-    <value>No model folder chosen yet.</value>
-  </data>
-  <data name="Welcome" xml:space="preserve">
-    <value>Choose the folder with your downloaded miniatures. SprueGoblin only reads it: nothing in it is ever moved, renamed or changed.</value>
-  </data>
-  <data name="ChooseLibraryFolder" xml:space="preserve">
-    <value>Choose model folder</value>
-  </data>
-  <data name="ChooseLibraryFolderTitle" xml:space="preserve">
-    <value>The folder with your models</value>
-  </data>
-  <data name="LibraryFolder" xml:space="preserve">
-    <value>Model folder: {1}</value>
-  </data>
-  <data name="LibraryFolders" xml:space="preserve">
-    <value>{0} model folders: {1}</value>
-  </data>
 </root>

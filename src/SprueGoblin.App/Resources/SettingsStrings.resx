@@ -18,20 +18,8 @@
   <data name="Done" xml:space="preserve">
     <value>Done</value>
   </data>
-  <data name="ModelFolders" xml:space="preserve">
-    <value>Model folders</value>
-  </data>
-  <data name="ModelFoldersNote" xml:space="preserve">
-    <value>SprueGoblin only reads these folders. Removing one takes its kits and your edits to them out of the catalog; the files stay as they are.</value>
-  </data>
-  <data name="AddFolder" xml:space="preserve">
-    <value>Add folder</value>
-  </data>
   <data name="AddFolderTitle" xml:space="preserve">
     <value>A folder with models</value>
-  </data>
-  <data name="Remove" xml:space="preserve">
-    <value>Remove</value>
   </data>
   <data name="Slicer" xml:space="preserve">
     <value>Slicer</value>

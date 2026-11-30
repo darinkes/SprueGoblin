@@ -30,30 +30,16 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     /// <summary>The library, also while it is empty.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasLibraryFolders))]
     public partial LibraryViewModel? Library { get; set; }
 
     /// <summary>The settings page shown over the window; null while it is closed.</summary>
     [ObservableProperty]
     public partial SettingsViewModel? CurrentSettings { get; set; }
 
-    /// <summary>
-    /// True: there is no first-run screen any more, the library shows from the start. Only until the window's view
-    /// no longer asks.
-    /// </summary>
-    public bool HasLibraryFolders => Library is not null;
-
     [RelayCommand]
     private void OpenSettings()
     {
         CurrentSettings = _createSettings?.Invoke(CloseSettings);
-    }
-
-    /// <summary>Only until the window's view no longer offers it; adds a folder to the library.</summary>
-    [RelayCommand]
-    private Task ChooseLibraryFolderAsync()
-    {
-        return Library?.AddFolderCommand.ExecuteAsync(null) ?? Task.CompletedTask;
     }
 
     /// <summary>Saves the settings; when the sources changed, the library starts over with the new ones.</summary>

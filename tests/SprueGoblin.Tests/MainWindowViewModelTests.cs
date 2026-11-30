@@ -32,7 +32,6 @@ public sealed class MainWindowViewModelTests : IDisposable
 
         Assert.NotNull(viewModel.Library);
         Assert.True(viewModel.Library.IsLibraryEmpty);
-        Assert.True(viewModel.HasLibraryFolders);
     }
 
     [Fact]

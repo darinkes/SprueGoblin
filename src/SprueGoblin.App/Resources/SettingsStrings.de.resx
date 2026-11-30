@@ -18,20 +18,8 @@
   <data name="Done" xml:space="preserve">
     <value>Fertig</value>
   </data>
-  <data name="ModelFolders" xml:space="preserve">
-    <value>Modellordner</value>
-  </data>
-  <data name="ModelFoldersNote" xml:space="preserve">
-    <value>SprueGoblin liest diese Ordner nur. Nimmst du einen raus, verschwinden seine Kits und deine Änderungen daran aus dem Katalog; die Dateien bleiben, wie sie sind.</value>
-  </data>
-  <data name="AddFolder" xml:space="preserve">
-    <value>Ordner hinzufügen</value>
-  </data>
   <data name="AddFolderTitle" xml:space="preserve">
     <value>Ein Ordner mit Modellen</value>
-  </data>
-  <data name="Remove" xml:space="preserve">
-    <value>Entfernen</value>
   </data>
   <data name="Slicer" xml:space="preserve">
     <value>Slicer</value>
