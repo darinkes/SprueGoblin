@@ -55,6 +55,37 @@ public sealed class CatalogDatabaseTests : IDisposable
         Assert.Equal(2, kits[0].PartCount);
     }
 
+    [Fact]
+    public void Summary_PrefersAPictureOfTheWholeKitAsCover()
+    {
+        Kit kit = PikeGoblins() with
+        {
+            Files =
+            [
+                .. PikeGoblins().Files,
+                new KitFile(File("dusk_guard/Pike goblins/images/0123_preview_featured.jpg", FileKind.Image), IsBestPicture: true),
+                new KitFile(File("dusk_guard/Pike goblins/images/0123_preview_tiny.jpg", FileKind.Image)),
+            ],
+        };
+        _catalog.SaveScan(_root, [kit], s_firstScan);
+
+        KitSummary summary = Assert.Single(_catalog.Search(""));
+
+        Assert.Equal(Path.Combine(Path.GetFullPath(_root), "dusk_guard/Pike goblins/images/0123_preview_featured.jpg"), summary.CoverPicturePath);
+    }
+
+    [Fact]
+    public void Summary_WithoutPictures_NamesTheLargestUnsupportedPartForARender()
+    {
+        // Supports hide the model, so the unsupported version makes the better cover.
+        _catalog.SaveScan(_root, [BrassBehemoth()], s_firstScan);
+
+        KitSummary summary = Assert.Single(_catalog.Search(""));
+
+        Assert.Null(summary.CoverPicturePath);
+        Assert.Equal("fp-BB1_Wing_Left.stl", summary.CoverFingerprint);
+    }
+
     [Theory]
     [InlineData("\"")]
     [InlineData("blood*")]

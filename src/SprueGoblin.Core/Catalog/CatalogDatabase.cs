@@ -115,10 +115,20 @@ public sealed partial class CatalogDatabase : IDisposable
         lock (_lock)
         {
             using SqliteCommand command = _connection.CreateCommand();
-            string select = """
+
+            // Cover: a picture of the whole kit before one of a part, the bigger file the bigger picture. For a
+            // render, the largest part, unsupported first, since supports hide the model.
+            string select = $"""
                 SELECT k.id, ifnull(k.user_title, k.title), k.collection, k.creator, k.site,
-                       (SELECT count(*) FROM files f WHERE f.kit_id = k.id AND f.kind IN
-                """ + MeshKinds + ")";
+                       (SELECT count(*) FROM files f WHERE f.kit_id = k.id AND f.kind IN {MeshKinds}),
+                       (SELECT r.path FROM roots r WHERE r.id = k.root_id),
+                       (SELECT f.path FROM files f
+                        WHERE f.kit_id = k.id AND f.kind = 'Image' AND f.is_best_picture = 1
+                        ORDER BY f.picture_of IS NULL DESC, f.size DESC, f.path LIMIT 1),
+                       (SELECT f.fingerprint FROM files f
+                        WHERE f.kit_id = k.id AND f.kind IN {MeshKinds}
+                        ORDER BY f.support IN ('Supported', 'Presupported'), f.size DESC, f.path LIMIT 1)
+                """;
             if (match is null)
             {
                 command.CommandText = select + " FROM kits k ORDER BY ifnull(k.user_title, k.title) COLLATE NOCASE, k.id";
@@ -133,13 +143,16 @@ public sealed partial class CatalogDatabase : IDisposable
             using SqliteDataReader reader = command.ExecuteReader();
             while (reader.Read())
             {
+                string? coverPicture = NullableString(reader, 7);
                 kits.Add(new KitSummary(
                     Id: reader.GetInt64(0),
                     Title: reader.GetString(1),
                     Collection: reader.GetString(2),
                     Creator: NullableString(reader, 3),
                     Site: NullableString(reader, 4),
-                    PartCount: reader.GetInt32(5)));
+                    PartCount: reader.GetInt32(5),
+                    CoverPicturePath: coverPicture is null ? null : Path.Combine(reader.GetString(6), coverPicture),
+                    CoverFingerprint: NullableString(reader, 8)));
             }
 
             return kits;

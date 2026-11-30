@@ -4,7 +4,21 @@ namespace SprueGoblin.Core.Catalog;
 
 /// <summary>One kit in a list of search results.</summary>
 /// <param name="Title">The user's title if they gave one, else the scanned one.</param>
-public sealed record KitSummary(long Id, string Title, string Collection, string? Creator, string? Site, int PartCount);
+/// <param name="CoverPicturePath">
+/// The full path of the best picture that came with the kit, preferring one of the whole kit; null when none did.
+/// </param>
+/// <param name="CoverFingerprint">
+/// The largest part, unsupported if there is a choice, whose rendered preview can stand in for a picture.
+/// </param>
+public sealed record KitSummary(
+    long Id,
+    string Title,
+    string Collection,
+    string? Creator,
+    string? Site,
+    int PartCount,
+    string? CoverPicturePath = null,
+    string? CoverFingerprint = null);
 
 /// <summary>A kit as stored in the catalog.</summary>
 /// <param name="Title">The title the scan made from the folder name.</param>
