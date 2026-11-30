@@ -395,6 +395,34 @@ checks the ten-kit sample only; the maintainer runs the whole library
 as a beta tester. Then the same sample through Claude for comparison
 (costs money: estimate and go-ahead first).
 
+Later the same day, after the explorer rework: Claude is parked (no
+API key yet), and the local side was made ready for users without a
+laptop full of models:
+
+- **Measured on a gaming card** (RTX 2080 Ti, 11 GB, Ollama, German):
+  gemma4:12b about 13 s a kit with 10 of 10 factions; gemma4:26b about
+  30 s a kit and no better. gemma4:12b is the suggestion for cards
+  below 16 GB. Ollama's default context of 4,096 tokens cut most
+  prompts without a word, so Ollama is asked through its own API with
+  16,384.
+- **Fixed lists:** the answer's faction comes from a list of the
+  armies (devils per god), the unit type from the
+  six; anything else is dropped. Free text had split Kiln's devils
+  over three filters. The kit's folder path goes into the prompt.
+- **Corrections:** the user can correct faction, unit type, proxy and
+  description and take off the AI's tags, on any kit; corrections are
+  stored apart from the answers and win over every later answer.
+- **Finding a server:** Settings › AI looks for Ollama, LM Studio and
+  llama.cpp's server on this computer, lists their models, marks those
+  that can see pictures and picks a gemma model.
+- **Prompt versions:** each answer records `EnrichmentPrompt.Version`;
+  older answers get the status "Older answer", so they can be found and
+  described again.
+- **Open:** a built-in model (llama.cpp's server started by SprueGoblin,
+  gemma downloaded on first use) for users without Ollama. It needs the
+  maintainer's go-ahead for the test downloads, and the sample run of
+  all this in the app.
+
 The rest applies to both providers; costs and the Batch API only to
 Claude, and a local run shows the expected time instead of a price.
 

@@ -282,6 +282,13 @@ Match the maintainer's style:
   timeout of 100 seconds; take clients from
   `OpenAiCompatibleEnricher.CreateHttpClient`, which leaves the waiting
   to the enricher.
+- **Changing the AI's question:** raise `EnrichmentPrompt.Version` when
+  a change to the prompt or the answer schema makes earlier answers
+  worth redoing; the library then marks those kits "Older answer". Keep
+  the prompt's examples away from the kits of the ten-kit sample, or
+  the models copy them and the sample looks better than it is. Read
+  answers only through the `kit_answers` and `kit_answer_tags` views,
+  which lay the user's corrections over them.
 - **CI is untested until the repository is on GitHub:** the workflow
   builds on Windows, Linux and macOS, but has never run. Expect to fix
   small things on its first run.
