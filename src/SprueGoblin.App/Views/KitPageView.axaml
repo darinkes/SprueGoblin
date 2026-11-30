@@ -145,6 +145,27 @@
     <Style Selector="Border.badge.failed">
       <Setter Property="Background" Value="{StaticResource DangerBrush}" />
     </Style>
+    <!-- The AI card's buttons sit beside the answer, and above it when the card is narrow (see the code-behind),
+         so the answer never shrinks to a column of three words. -->
+    <Style Selector="StackPanel.aiActions">
+      <Setter Property="DockPanel.Dock" Value="Right" />
+      <Setter Property="Margin" Value="16,0,0,0" />
+    </Style>
+    <Style Selector="Border.aiCard.narrow StackPanel.aiActions">
+      <Setter Property="DockPanel.Dock" Value="Top" />
+      <Setter Property="Margin" Value="0,0,0,10" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <!-- The action bar's selection buttons sit in line, and under the selection count when the bar is narrow. -->
+    <Style Selector="StackPanel.selectButtons">
+      <Setter Property="DockPanel.Dock" Value="Right" />
+      <Setter Property="Margin" Value="0,0,16,0" />
+    </Style>
+    <Style Selector="Border.actionBar.narrow StackPanel.selectButtons">
+      <Setter Property="DockPanel.Dock" Value="Bottom" />
+      <Setter Property="Margin" Value="-8,4,16,0" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
     <!-- "Corrected by you": quieter than the AI's green badge, since it marks a note, not a state. -->
     <Style Selector="Border.badge.corrected">
       <Setter Property="Background" Value="{StaticResource RaisedBrush}" />
@@ -324,23 +345,24 @@
     </DockPanel>
 
     <!-- Action bar: what is selected and what to do with it. -->
-    <Border DockPanel.Dock="Bottom" Background="{StaticResource PanelBrush}" Padding="26,10">
+    <Border DockPanel.Dock="Bottom" Background="{StaticResource PanelBrush}" Padding="26,10" x:Name="ActionBar" Classes="actionBar">
       <DockPanel>
         <Button DockPanel.Dock="Right" Classes="accent" Command="{Binding OpenInSlicerCommand}" Padding="16,6"
-                AutomationProperties.Name="{x:Static res:KitStrings.OpenInSlicer}">
+                VerticalAlignment="Center" AutomationProperties.Name="{x:Static res:KitStrings.OpenInSlicer}">
           <StackPanel Orientation="Horizontal" Spacing="8">
             <ic:SymbolIcon Symbol="Print" FontSize="16" />
             <TextBlock Text="{x:Static res:KitStrings.OpenInSlicer}" FontWeight="SemiBold" VerticalAlignment="Center" />
           </StackPanel>
         </Button>
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" Margin="0,0,16,0">
+        <StackPanel Classes="selectButtons" Orientation="Horizontal" Spacing="6">
           <Button Classes="subtle" Content="{x:Static res:KitStrings.SelectUnsupported}" Command="{Binding SelectUnsupportedPartsCommand}" />
           <Button Classes="subtle" Content="{x:Static res:KitStrings.SelectAll}" Command="{Binding SelectAllCommand}" />
           <Button Classes="subtle" Content="{x:Static res:KitStrings.SelectNone}" Command="{Binding SelectNoneCommand}" />
         </StackPanel>
         <StackPanel VerticalAlignment="Center" Spacing="2">
-          <TextBlock Text="{Binding SelectionText}" />
-          <TextBlock Classes="muted" Text="{Binding Message}" IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <TextBlock Text="{Binding SelectionText}" TextWrapping="Wrap" />
+          <TextBlock Classes="muted" Text="{Binding Message}" IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}"
+                     TextWrapping="Wrap" />
         </StackPanel>
       </DockPanel>
     </Border>
@@ -352,7 +374,7 @@
                    IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
         <!-- What the AI said, and the button to ask it (again). An answer from earlier shows without a server. -->
-        <StackPanel IsVisible="{Binding ShowsAi}">
+        <StackPanel IsVisible="{Binding ShowsAi}" x:Name="AiSection">
           <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,18,0,10">
             <ic:SymbolIcon Symbol="Sparkle" FontSize="18" Foreground="{StaticResource GoblinGreenBrush}" />
             <TextBlock Text="{x:Static res:KitStrings.AiSection}" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"
@@ -361,12 +383,12 @@
           <!-- The card's thin border sets the AI's words apart from what the creator wrote. -->
           <Border Background="{StaticResource PanelBrush}" CornerRadius="{StaticResource CardCornerRadius}" Padding="16,12"
                   BorderBrush="{StaticResource RaisedBrush}" BorderThickness="1" ClipToBounds="True"
-                  MaxWidth="900" HorizontalAlignment="Left">
+                  MaxWidth="900" HorizontalAlignment="Left" x:Name="AiCard" Classes="aiCard">
             <DockPanel>
               <ProgressBar DockPanel.Dock="Bottom" IsIndeterminate="True" Height="3" MinHeight="3" Margin="-16,10,-16,-12"
                            CornerRadius="0" Background="Transparent" Foreground="{StaticResource TagGoldBrush}"
                            IsVisible="{Binding IsDescribing}" />
-              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" Margin="16,0,0,0" VerticalAlignment="Top"
+              <StackPanel Classes="aiActions" Orientation="Horizontal" Spacing="6" VerticalAlignment="Top"
                           IsVisible="{Binding !IsEditingAnswer}">
                 <!-- Correcting works with or without an AI answer: the user may know the kit better. -->
                 <Button Classes="subtle" Command="{Binding EditAnswerCommand}" AutomationProperties.Name="{x:Static res:KitStrings.CorrectAnswer}">
