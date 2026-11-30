@@ -44,8 +44,14 @@ public static class FileClassifier
 
     private static readonly string[] s_junkFileNames = [".DS_Store", "Thumbs.db", "desktop.ini"];
 
-    // macOS archive leftovers, Windows and Synology recycle bins, Windows' own volume folder.
-    private static readonly string[] s_junkFolderNames = ["__MACOSX", "$RECYCLE.BIN", "System Volume Information", "@eaDir", "#recycle"];
+    // macOS archive leftovers and volume folders, recycle bins of Windows, Synology and Linux desktops, Windows'
+    // own volume folder, version control. Not every folder starting with a dot: the maintainer's library keeps
+    // a 188 MB Blender rig in one called ".blend".
+    private static readonly string[] s_junkFolderNames =
+    [
+        "__MACOSX", ".Spotlight-V100", ".fseventsd", ".TemporaryItems", ".DocumentRevisions-V100", ".Trashes",
+        "$RECYCLE.BIN", "System Volume Information", "@eaDir", "#recycle", ".git", ".svn", ".hg",
+    ];
 
     /// <summary>
     /// True for files that only exist because an archive was packed on a Mac or a folder was opened on Windows, and
@@ -68,13 +74,12 @@ public static class FileClassifier
         return segments[..^1].Any(IsJunkFolder);
     }
 
-    /// <summary>
-    /// Folders that are never part of a download: system and recycle-bin folders and hidden folders such as
-    /// ".git" or ".Trash-1000" (hidden by their leading dot on Linux and macOS).
-    /// </summary>
+    /// <summary>Folders that are never part of a download: system, recycle-bin and version-control folders.</summary>
     public static bool IsJunkFolder(string name)
     {
-        return name.StartsWith('.') || s_junkFolderNames.Contains(name, StringComparer.OrdinalIgnoreCase);
+        // Linux desktops name their recycle bins ".Trash" or ".Trash-<user id>".
+        bool isTrash = name.StartsWith(".Trash", StringComparison.OrdinalIgnoreCase);
+        return isTrash || s_junkFolderNames.Contains(name, StringComparer.OrdinalIgnoreCase);
     }
 
     public static FileClassification Classify(string path)

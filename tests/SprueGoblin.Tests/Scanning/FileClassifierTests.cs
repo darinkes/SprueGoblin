@@ -202,6 +202,7 @@ public sealed class FileClassifierTests
     [InlineData("__macosx")]
     [InlineData(".git")]
     [InlineData(".Trashes")]
+    [InlineData(".Trash-1000")]
     [InlineData("$RECYCLE.BIN")]
     [InlineData("System Volume Information")]
     [InlineData("@eaDir")]
@@ -215,6 +216,7 @@ public sealed class FileClassifierTests
     [InlineData("files")]
     [InlineData("MACOSX")]
     [InlineData("Supported")]
+    [InlineData(".blend")]
     public void OrdinaryFolders_AreNotJunk(string name)
     {
         Assert.False(FileClassifier.IsJunkFolder(name));
