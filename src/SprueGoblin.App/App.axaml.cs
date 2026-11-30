@@ -31,28 +31,41 @@ public partial class App : Application
             };
 
             var window = new MainWindow();
-            IReadOnlyList<string> folders = services.EffectiveLibraryFolders;
-            LibraryViewModel? library = null;
-            if (folders.Count > 0)
+            var previewWorker = new PreviewWorker(services.Catalog, services.Previews);
+            var covers = new CoverLoader(services.Previews, new AvaloniaUiDispatcher());
+            var images = new ImageLoader();
+            var system = new SystemActions(services, () => window);
+            LibraryViewModel CreateLibrary(IReadOnlyList<string> folders)
             {
-                var previewWorker = new PreviewWorker(services.Catalog, services.Previews);
-                var covers = new CoverLoader(services.Previews, new AvaloniaUiDispatcher());
-                var images = new ImageLoader();
-                var system = new SystemActions(services, () => window);
-                library = new LibraryViewModel(services.Catalog, folders, previewWorker, covers, (kitId, close) =>
+                return new LibraryViewModel(services.Catalog, folders, previewWorker, covers, (kitId, close) =>
                     new KitPageViewModel(services.Catalog, kitId, services.Previews, images, system, close));
             }
 
-            window.DataContext = new MainWindowViewModel(folders, library);
+            void SaveFolders(IReadOnlyList<string> folders)
+            {
+                services.Settings.LibraryFolders = [.. folders];
+                services.SaveSettings();
+            }
+
+            var viewModel = new MainWindowViewModel(services.EffectiveLibraryFolders, CreateLibrary, new FolderPicker(() => window), SaveFolders);
+            window.DataContext = viewModel;
 
             // Scanning starts once the window shows, so the kits the catalog already knows appear at once.
-            window.Opened += (_, _) => library?.RefreshCommand.Execute(null);
-            desktop.MainWindow = window;
-            desktop.Exit += (_, _) =>
+            window.Opened += (_, _) => viewModel.Library?.RefreshCommand.Execute(null);
+            window.Closing += async (_, e) =>
             {
-                library?.RefreshCancelCommand.Execute(null);
-                services.Dispose();
+                // A scan or render still running would use the catalog after it is closed: stop it, wait for
+                // it, then close for real.
+                if (viewModel.Library?.RefreshCommand.ExecutionTask is { IsCompleted: false } running)
+                {
+                    e.Cancel = true;
+                    viewModel.Library.RefreshCancelCommand.Execute(null);
+                    await Task.WhenAny(running);
+                    window.Close();
+                }
             };
+            desktop.MainWindow = window;
+            desktop.Exit += (_, _) => services.Dispose();
         }
 
         base.OnFrameworkInitializationCompleted();

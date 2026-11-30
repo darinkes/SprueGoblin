@@ -101,7 +101,7 @@ public sealed class PreviewWorker(
         cancellationToken.ThrowIfCancellationRequested();
         try
         {
-            Preview preview = PreviewRenderer.Render(MeshFile.Open(candidate.Path, candidate.Kind), mainSize, sheetCellSize);
+            Preview preview = PreviewRenderer.Render(MeshFile.Open(candidate.Path, candidate.Kind), mainSize, sheetCellSize, cancellationToken);
             if (preview.Main is { } main && preview.Sheet is { } sheet)
             {
                 store.Save(candidate.Fingerprint, ImageCodec.EncodeWebP(main), ImageCodec.EncodeWebP(sheet));

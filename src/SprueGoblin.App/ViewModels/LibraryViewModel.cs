@@ -94,6 +94,19 @@ public sealed partial class LibraryViewModel : ObservableObject
     [RelayCommand(IncludeCancelCommand = true)]
     private async Task RefreshAsync(CancellationToken cancellationToken)
     {
+        try
+        {
+            await RefreshCoreAsync(cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // Cancelled, e.g. by closing the window. The command would rethrow this on the UI thread and end the
+            // app; the catalog already holds whatever was finished.
+        }
+    }
+
+    private async Task RefreshCoreAsync(CancellationToken cancellationToken)
+    {
         ShowKits();
         string? problem = null;
         foreach (string folder in _libraryFolders)

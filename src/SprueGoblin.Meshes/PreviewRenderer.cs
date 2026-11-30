@@ -22,10 +22,10 @@ public static class PreviewRenderer
     // The sheet, row by row: front, front left, front right, back.
     private static readonly ViewAngle[] s_sheet = [new(0, 10), new(-45, 20), new(45, 20), new(180, 10)];
 
-    public static Preview Render(ITriangleSource mesh, int mainSize = 512, int sheetCellSize = 384)
+    public static Preview Render(ITriangleSource mesh, int mainSize = 512, int sheetCellSize = 384, CancellationToken cancellationToken = default)
     {
         Camera[] cameras = [new Camera(s_main), .. s_sheet.Select(angle => new Camera(angle))];
-        MeasureResult measure = Measure(mesh, cameras);
+        MeasureResult measure = Measure(mesh, cameras, cancellationToken);
         if (measure.Facts.TriangleCount == 0)
         {
             return new Preview(measure.Facts, null, null);
@@ -38,8 +38,10 @@ public static class PreviewRenderer
             canvases[index] = new Canvas(size, cameras[index], measure.Extents[index], measure.Facts.Size.Length());
         }
 
+        long drawn = 0;
         foreach (Triangle triangle in mesh.Triangles())
         {
+            ThrowIfCancelledNow(++drawn, cancellationToken);
             var normal = Vector3.Cross(triangle.B - triangle.A, triangle.C - triangle.A);
             float length = normal.Length();
             Vector3 unitNormal = length > 1e-12f ? normal / length : Vector3.Zero;
@@ -56,7 +58,16 @@ public static class PreviewRenderer
 
     private sealed record MeasureResult(MeshFacts Facts, ViewExtent[] Extents);
 
-    private static MeasureResult Measure(ITriangleSource mesh, Camera[] cameras)
+    /// <summary>Checks for cancellation every 65,536 triangles: often enough to stop within a moment, rarely enough to cost nothing.</summary>
+    private static void ThrowIfCancelledNow(long triangle, CancellationToken cancellationToken)
+    {
+        if ((triangle & 0xFFFF) == 0)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+    }
+
+    private static MeasureResult Measure(ITriangleSource mesh, Camera[] cameras, CancellationToken cancellationToken)
     {
         long count = 0;
         double signedVolume = 0;
@@ -67,6 +78,7 @@ public static class PreviewRenderer
         foreach (Triangle triangle in mesh.Triangles())
         {
             count++;
+            ThrowIfCancelledNow(count, cancellationToken);
 
             // The signed volumes of the tetrahedra from the origin to each triangle add up to the mesh's volume.
             signedVolume += Vector3.Dot(triangle.A, Vector3.Cross(triangle.B, triangle.C)) / 6.0;

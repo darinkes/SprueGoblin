@@ -74,6 +74,20 @@ public sealed class LibraryViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task CancelledRefresh_EndsQuietly()
+    {
+        // The command rethrows exceptions on the UI thread, where they end the app: closing the window during
+        // a scan must not do that.
+        LibraryViewModel viewModel = Create();
+
+        viewModel.RefreshCommand.Execute(null);
+        viewModel.RefreshCancelCommand.Execute(null);
+        await viewModel.RefreshCommand.ExecutionTask!;
+
+        Assert.False(viewModel.RefreshCommand.IsRunning);
+    }
+
+    [Fact]
     public async Task Search_FiltersTheKits()
     {
         LibraryViewModel viewModel = Create();
