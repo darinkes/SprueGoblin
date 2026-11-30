@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SprueGoblin.App.Resources;
@@ -20,6 +21,7 @@ public sealed partial class KitPageViewModel : ObservableObject
     private const int PictureWidth = 480;
 
     private readonly ISystemActions _system;
+    private readonly CatalogDatabase _catalog;
     private readonly PreviewStore _previews;
     private readonly IImageLoader _images;
     private readonly Action _close;
@@ -35,9 +37,12 @@ public sealed partial class KitPageViewModel : ObservableObject
         Action close)
     {
         _system = system;
+        _catalog = catalog;
         _close = close;
         CatalogKit kit = catalog.GetKit(kitId) ?? throw new ArgumentException($"There is no kit {kitId}.", nameof(kitId));
         Kit = kit;
+        Title = kit.DisplayTitle;
+        Tags = [.. catalog.GetTags(kitId)];
         _kitFolder = LibraryLayout.FullPath(kit.RootPath, kit.RelativePath);
 
         IReadOnlyList<CatalogFile> files = catalog.GetFiles(kitId);
@@ -59,7 +64,21 @@ public sealed partial class KitPageViewModel : ObservableObject
 
     public CatalogKit Kit { get; }
 
-    public string Title => Kit.DisplayTitle;
+    /// <summary>The user's title if they gave one, else the scanned one.</summary>
+    [ObservableProperty]
+    public partial string Title { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsEditingTitle { get; set; }
+
+    [ObservableProperty]
+    public partial string TitleDraft { get; set; } = "";
+
+    /// <summary>The kit's tags, each saved as soon as it is added or removed.</summary>
+    public ObservableCollection<string> Tags { get; }
+
+    [ObservableProperty]
+    public partial string NewTag { get; set; } = "";
 
     /// <summary>"by MakerSun · dusk_guard · CC BY-NC-SA · published 30/11/2017", what is known of it.</summary>
     public string Info
@@ -177,6 +196,53 @@ public sealed partial class KitPageViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private void EditTitle()
+    {
+        TitleDraft = Title;
+        IsEditingTitle = true;
+    }
+
+    /// <summary>Saves the edited title; an empty one, or the scanned one, goes back to the scanned title.</summary>
+    [RelayCommand]
+    private void SaveTitle()
+    {
+        string draft = TitleDraft.Trim();
+        string? userTitle = draft.Length == 0 || draft == Kit.Title ? null : draft;
+        _catalog.SetUserTitle(Kit.Id, userTitle);
+        Title = userTitle ?? Kit.Title;
+        IsEditingTitle = false;
+    }
+
+    [RelayCommand]
+    private void CancelTitle()
+    {
+        IsEditingTitle = false;
+    }
+
+    [RelayCommand]
+    private void AddTag()
+    {
+        string tag = NewTag.Trim();
+        NewTag = "";
+        if (tag.Length == 0 || Tags.Contains(tag, StringComparer.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        Tags.Add(tag);
+        SaveTags();
+    }
+
+    [RelayCommand]
+    private void RemoveTag(string? tag)
+    {
+        if (tag is not null && Tags.Remove(tag))
+        {
+            SaveTags();
+        }
+    }
+
+    [RelayCommand]
     private void SelectAll()
     {
         SetSelection(_ => true);
@@ -225,6 +291,12 @@ public sealed partial class KitPageViewModel : ObservableObject
         {
             part.IsSelected = isSelected(part);
         }
+    }
+
+    /// <summary>All tags are the user's for now; once Claude adds some, removing one of those needs its own call.</summary>
+    private void SaveTags()
+    {
+        _catalog.SetUserTags(Kit.Id, [.. Tags]);
     }
 
     private void OnSelectionChanged()

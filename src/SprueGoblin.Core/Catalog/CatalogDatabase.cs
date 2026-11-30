@@ -472,6 +472,50 @@ public sealed partial class CatalogDatabase : IDisposable
         }
     }
 
+    /// <summary>A kit's tags from every origin, each once, sorted.</summary>
+    public IReadOnlyList<string> GetTags(long kitId)
+    {
+        lock (_lock)
+        {
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = "SELECT DISTINCT tag FROM kit_tags WHERE kit_id = $kit ORDER BY tag COLLATE NOCASE";
+            command.Parameters.AddWithValue("$kit", kitId);
+
+            List<string> tags = [];
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                tags.Add(reader.GetString(0));
+            }
+
+            return tags;
+        }
+    }
+
+    /// <summary>Replaces the tags the user gave a kit; tags from other origins (Claude, later) stay.</summary>
+    public void SetUserTags(long kitId, IReadOnlyList<string> tags)
+    {
+        lock (_lock)
+        {
+            using SqliteTransaction transaction = _connection.BeginTransaction();
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = "DELETE FROM kit_tags WHERE kit_id = $kit AND origin = 'user'";
+            command.Parameters.AddWithValue("$kit", kitId);
+            command.ExecuteNonQuery();
+
+            command.CommandText = "INSERT OR IGNORE INTO kit_tags (kit_id, tag, origin) VALUES ($kit, $tag, 'user')";
+            SqliteParameter tagParameter = command.Parameters.Add("$tag", SqliteType.Text);
+            foreach (string tag in tags.Select(tag => tag.Trim()).Where(tag => tag.Length > 0))
+            {
+                tagParameter.Value = tag;
+                command.ExecuteNonQuery();
+            }
+
+            IndexKits("k.id = $kit", ("$kit", kitId));
+            transaction.Commit();
+        }
+    }
+
     /// <summary>Gives a kit the user's own title; null goes back to the scanned one.</summary>
     public void SetUserTitle(long kitId, string? title)
     {

@@ -52,8 +52,15 @@ public sealed partial class LibraryViewModel : ObservableObject
     {
         if (card is not null && _openKit is not null)
         {
-            CurrentKit = _openKit(card.Id, () => CurrentKit = null);
+            CurrentKit = _openKit(card.Id, CloseKit);
         }
+    }
+
+    /// <summary>Back to the grid, shown again in case the page changed a title or tags.</summary>
+    private void CloseKit()
+    {
+        CurrentKit = null;
+        ShowKits();
     }
 
     [ObservableProperty]

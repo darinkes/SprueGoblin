@@ -15,6 +15,15 @@
   <data name="Back" xml:space="preserve">
     <value>Back to the library</value>
   </data>
+  <data name="Rename" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="AddTag" xml:space="preserve">
+    <value>Add a tag</value>
+  </data>
+  <data name="RemoveTag" xml:space="preserve">
+    <value>Remove tag</value>
+  </data>
   <data name="Parts" xml:space="preserve">
     <value>Parts</value>
   </data>

@@ -146,6 +146,48 @@ public sealed class KitPageViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Title_CanBeRenamedAndReset()
+    {
+        _library.Add("cinder/Kit/a.stl", Cube());
+        KitPageViewModel page = await Open("Kit");
+
+        page.EditTitleCommand.Execute(null);
+        page.TitleDraft = "  My kit ";
+        page.SaveTitleCommand.Execute(null);
+
+        Assert.Equal("My kit", page.Title);
+        Assert.False(page.IsEditingTitle);
+        Assert.Equal("My kit", _catalog.GetKit(page.Kit.Id)!.DisplayTitle);
+
+        page.EditTitleCommand.Execute(null);
+        page.TitleDraft = "";
+        page.SaveTitleCommand.Execute(null);
+
+        Assert.Equal("Kit", page.Title);
+        Assert.Null(_catalog.GetKit(page.Kit.Id)!.UserTitle);
+    }
+
+    [Fact]
+    public async Task Tags_AreAddedOnceAndRemoved()
+    {
+        _library.Add("cinder/Kit/a.stl", Cube());
+        KitPageViewModel page = await Open("Kit");
+
+        page.NewTag = " Kiln ";
+        page.AddTagCommand.Execute(null);
+        page.NewTag = "kiln";
+        page.AddTagCommand.Execute(null);
+
+        Assert.Equal(["Kiln"], page.Tags);
+        Assert.Equal("", page.NewTag);
+        Assert.Equal(["Kiln"], _catalog.GetTags(page.Kit.Id));
+
+        page.RemoveTagCommand.Execute("Kiln");
+
+        Assert.Empty(_catalog.GetTags(page.Kit.Id));
+    }
+
+    [Fact]
     public async Task Close_GoesBackToTheLibrary()
     {
         _library.Add("cinder/Kit/a.stl", Cube());

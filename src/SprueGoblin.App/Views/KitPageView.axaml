@@ -76,9 +76,51 @@
         <Button Content="{x:Static res:KitStrings.ShowInFolder}" Command="{Binding ShowInFolderCommand}" />
       </StackPanel>
       <StackPanel Spacing="4">
-        <TextBlock Text="{Binding Title}" FontSize="{StaticResource HeroFontSize}" FontWeight="SemiBold"
-                   TextWrapping="Wrap" />
+        <!-- The title, or while renaming a box to type it in: Enter saves, Escape keeps the old one. -->
+        <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding !IsEditingTitle}">
+          <TextBlock Text="{Binding Title}" FontSize="{StaticResource HeroFontSize}" FontWeight="SemiBold"
+                     TextWrapping="Wrap" VerticalAlignment="Center" />
+          <Button Classes="subtle" Content="✎" Padding="8,2" VerticalAlignment="Center" Command="{Binding EditTitleCommand}"
+                  ToolTip.Tip="{x:Static res:KitStrings.Rename}" AutomationProperties.Name="{x:Static res:KitStrings.Rename}" />
+        </StackPanel>
+        <TextBox Text="{Binding TitleDraft}" IsVisible="{Binding IsEditingTitle}" MaxWidth="700" HorizontalAlignment="Left"
+                 MinWidth="360" FontSize="{StaticResource TitleFontSize}">
+          <TextBox.KeyBindings>
+            <KeyBinding Gesture="Enter" Command="{Binding SaveTitleCommand}" />
+            <KeyBinding Gesture="Escape" Command="{Binding CancelTitleCommand}" />
+          </TextBox.KeyBindings>
+        </TextBox>
         <TextBlock Classes="muted" Text="{Binding Info}" FontSize="{StaticResource BodyFontSize}" TextWrapping="Wrap" />
+
+        <!-- Tags: chips with a remove button, and a box to add one with Enter. -->
+        <WrapPanel ItemSpacing="6" LineSpacing="6" Margin="0,4,0,0">
+          <ItemsControl ItemsSource="{Binding Tags}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel ItemSpacing="6" LineSpacing="6" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <Border Background="{StaticResource RaisedBrush}" CornerRadius="{StaticResource SmallCornerRadius}" Padding="10,2,2,2">
+                  <StackPanel Orientation="Horizontal" Spacing="2">
+                    <TextBlock Text="{Binding}" VerticalAlignment="Center" />
+                    <Button Classes="subtle" Content="×" Padding="6,0" VerticalAlignment="Center"
+                            ToolTip.Tip="{x:Static res:KitStrings.RemoveTag}" AutomationProperties.Name="{x:Static res:KitStrings.RemoveTag}"
+                            Command="{Binding $parent[ItemsControl].((vm:KitPageViewModel)DataContext).RemoveTagCommand}"
+                            CommandParameter="{Binding}" />
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBox Text="{Binding NewTag}" Width="160" PlaceholderText="{x:Static res:KitStrings.AddTag}"
+                   AutomationProperties.Name="{x:Static res:KitStrings.AddTag}">
+            <TextBox.KeyBindings>
+              <KeyBinding Gesture="Enter" Command="{Binding AddTagCommand}" />
+            </TextBox.KeyBindings>
+          </TextBox>
+        </WrapPanel>
       </StackPanel>
     </DockPanel>
 

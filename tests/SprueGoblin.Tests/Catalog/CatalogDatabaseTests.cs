@@ -179,6 +179,32 @@ public sealed class CatalogDatabaseTests : IDisposable
     }
 
     [Fact]
+    public void UserTags_AreSearchableAndSurviveRescan()
+    {
+        _catalog.SaveScan(_root, [BrassBehemoth()], s_firstScan);
+        long id = Assert.Single(_catalog.Search("")).Id;
+
+        _catalog.SetUserTags(id, ["kiln", "big guy", "kiln"]);
+        _catalog.SaveScan(_root, [BrassBehemoth()], s_secondScan);
+
+        Assert.Equal(["big guy", "kiln"], _catalog.GetTags(id));
+        Assert.Single(_catalog.Search("kiln"));
+    }
+
+    [Fact]
+    public void UserTags_CanBeRemoved()
+    {
+        _catalog.SaveScan(_root, [BrassBehemoth()], s_firstScan);
+        long id = Assert.Single(_catalog.Search("")).Id;
+        _catalog.SetUserTags(id, ["kiln"]);
+
+        _catalog.SetUserTags(id, []);
+
+        Assert.Empty(_catalog.GetTags(id));
+        Assert.Empty(_catalog.Search("kiln"));
+    }
+
+    [Fact]
     public void Kit_RoundTrips()
     {
         _catalog.SaveScan(_root, [PikeGoblins()], s_firstScan);
