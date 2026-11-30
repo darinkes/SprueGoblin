@@ -14,6 +14,7 @@
   <!-- Runs the tests in English whatever the system language, so they can check the English texts. -->
   <ItemGroup>
     <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Meshes\Expected\*.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

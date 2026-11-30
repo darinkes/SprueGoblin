@@ -1,5 +1,6 @@
 using SprueGoblin.Core.Catalog;
 using SprueGoblin.Core.Scanning;
+using SprueGoblin.Meshes;
 
 namespace SprueGoblin.Tests;
 
@@ -12,6 +13,69 @@ namespace SprueGoblin.Tests;
 public sealed class RealLibraryTests(ITestOutputHelper output)
 {
     private static string? LibraryFolder => Environment.GetEnvironmentVariable("SPRUEGOBLIN_LIBRARY");
+
+    /// <summary>
+    /// Renders about twenty parts (the largest mesh, OBJ, 3MF and ASCII STL files, and a spread of the rest) into
+    /// SPRUEGOBLIN_RENDER_OUTPUT: each part's pictures and one gallery of all main views, to be looked at.
+    /// </summary>
+    [Fact(Explicit = true)]
+    public void Render_Samples()
+    {
+        Assert.NotNull(LibraryFolder);
+        string outputFolder = Environment.GetEnvironmentVariable("SPRUEGOBLIN_RENDER_OUTPUT") ?? Path.Combine(Path.GetTempPath(), "SprueGoblin.Renders");
+        Directory.CreateDirectory(outputFolder);
+        List<(string Path, FileKind Kind, long Size)> meshes = [];
+        foreach (string path in Directory.EnumerateFiles(LibraryFolder, "*", SearchOption.AllDirectories))
+        {
+            string relativePath = LibraryLayout.RelativePath(LibraryFolder, path);
+            FileKind kind = FileClassifier.IsJunk(relativePath) ? FileKind.Junk : FileClassifier.Classify(path).Kind;
+            if (kind.IsMesh())
+            {
+                meshes.Add((path, kind, new FileInfo(path).Length));
+            }
+        }
+
+        meshes.Sort((first, second) => string.CompareOrdinal(first.Path, second.Path));
+        List<(string Path, FileKind Kind, long Size)> samples = [meshes.MaxBy(mesh => mesh.Size)];
+        foreach (FileKind kind in new[] { FileKind.ThreeMf, FileKind.Obj, FileKind.AsciiStl })
+        {
+            samples.AddRange(meshes.Where(mesh => mesh.Kind == kind).Take(2));
+        }
+
+        int step = meshes.Count / (20 - samples.Count);
+        samples.AddRange(meshes.Where((_, index) => index % step == step / 2).Take(20 - samples.Count));
+
+        const int GalleryCell = 256;
+        var gallery = new RgbaImage(5 * GalleryCell, 4 * GalleryCell);
+        for (int index = 0; index < samples.Count; index++)
+        {
+            (string path, FileKind kind, long size) = samples[index];
+            var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+            Preview preview = PreviewRenderer.Render(MeshFile.Open(path, kind));
+            stopwatch.Stop();
+            string name = $"{index:00}-{Path.GetFileNameWithoutExtension(path)}";
+            if (preview.Main is { } main && preview.Sheet is { } sheet)
+            {
+                File.WriteAllBytes(Path.Combine(outputFolder, name + ".webp"), ImageCodec.EncodeWebP(main));
+                File.WriteAllBytes(Path.Combine(outputFolder, name + "-sheet.webp"), ImageCodec.EncodeWebP(sheet));
+                Paste(gallery, PreviewRenderer.Render(MeshFile.Open(path, kind), GalleryCell, 64).Main!, index % 5 * GalleryCell, index / 5 * GalleryCell);
+            }
+
+            MeshFacts facts = preview.Facts;
+            output.WriteLine($"{name}: {kind}, {size / 1024 / 1024} MB, {facts.TriangleCount:N0} triangles, {facts.Size.X:F1} x {facts.Size.Y:F1} x {facts.Size.Z:F1} mm, {stopwatch.ElapsedMilliseconds} ms");
+        }
+
+        File.WriteAllBytes(Path.Combine(outputFolder, "gallery.png"), ImageCodec.EncodePng(gallery));
+        output.WriteLine($"written to {outputFolder}");
+    }
+
+    private static void Paste(RgbaImage target, RgbaImage source, int left, int top)
+    {
+        for (int y = 0; y < source.Height; y++)
+        {
+            Array.Copy(source.Pixels, y * source.Width * 4, target.Pixels, (((top + y) * target.Width) + left) * 4, source.Width * 4);
+        }
+    }
 
     [Fact(Explicit = true)]
     public void Classify_EveryFile()
