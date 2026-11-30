@@ -16,7 +16,9 @@ public sealed partial class TranslationTests
     [
         "Arm",
         "Base",
+        "Bits",
         "Creator",
+        "Monster",
         "Name",
         "Slicer",
         "Status",

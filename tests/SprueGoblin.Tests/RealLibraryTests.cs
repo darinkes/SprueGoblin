@@ -99,6 +99,7 @@ public sealed class RealLibraryTests(ITestOutputHelper output)
     /// Asks a model about ten varied kits and writes the answers to
     /// SPRUEGOBLIN_RENDER_OUTPUT/enrichment-sample-&lt;model&gt;.md.
     /// SPRUEGOBLIN_DATA is an app data folder whose previews are rendered; the answers are saved in its catalog.
+    /// SPRUEGOBLIN_ANSWER_LANGUAGE (e.g. "German") is the language of descriptions and tags, English by default.
     /// SPRUEGOBLIN_ENDPOINT and SPRUEGOBLIN_MODEL choose the OpenAI-compatible server, by default Ollama through a
     /// tunnel on this machine.
     /// </summary>
@@ -110,6 +111,7 @@ public sealed class RealLibraryTests(ITestOutputHelper output)
         string outputFolder = Environment.GetEnvironmentVariable("SPRUEGOBLIN_RENDER_OUTPUT") ?? Path.GetTempPath();
         var endpoint = new Uri(Environment.GetEnvironmentVariable("SPRUEGOBLIN_ENDPOINT") ?? "http://127.0.0.1:11434/v1/");
         string model = Environment.GetEnvironmentVariable("SPRUEGOBLIN_MODEL") ?? "qwen3.5:35b-a3b";
+        string language = Environment.GetEnvironmentVariable("SPRUEGOBLIN_ANSWER_LANGUAGE") ?? "English";
         string[] titles =
         [
             "Peat Walkers", "Brass Behemoth", "Bogbloats", "Grimy Remix Squad", "angry cutthroats", "nether files",
@@ -131,7 +133,8 @@ public sealed class RealLibraryTests(ITestOutputHelper output)
                 catalog,
                 kit.Id,
                 fingerprint => File.Exists(store.SheetPath(fingerprint)) ? File.ReadAllBytes(store.SheetPath(fingerprint)) : null,
-                path => ImageCodec.ShrinkToWebP(path, 1024));
+                path => ImageCodec.ShrinkToWebP(path, 1024),
+                language);
             var stopwatch = System.Diagnostics.Stopwatch.StartNew();
             try
             {
@@ -163,7 +166,7 @@ public sealed class RealLibraryTests(ITestOutputHelper output)
 
         // One report per model, so the answers of two models can be laid side by side.
         string modelInFileName = string.Join("-", model.Split([.. Path.GetInvalidFileNameChars(), ':']));
-        string reportPath = Path.Combine(outputFolder, $"enrichment-sample-{modelInFileName}.md");
+        string reportPath = Path.Combine(outputFolder, $"enrichment-sample-{modelInFileName}-{language.ToLowerInvariant()}.md");
         File.WriteAllText(reportPath, report.ToString());
         output.WriteLine($"written to {reportPath}");
     }

@@ -202,7 +202,7 @@ public sealed partial class KitPageViewModel : ObservableObject
                 return null;
             }
 
-            string?[] facts = [answer.Faction, answer.UnitType, answer.ProxyFor.Length > 0 ? Texts.Format(KitStrings.StandsInFor, answer.ProxyFor) : null];
+            string?[] facts = [answer.Faction, TagViewModel.UnitTypeName(answer.UnitType), answer.ProxyFor.Length > 0 ? Texts.Format(KitStrings.StandsInFor, answer.ProxyFor) : null];
             return string.Join(" · ", facts.Where(fact => !string.IsNullOrEmpty(fact)));
         }
     }

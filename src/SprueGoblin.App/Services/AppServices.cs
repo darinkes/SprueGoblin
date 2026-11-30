@@ -1,3 +1,4 @@
+using System.Globalization;
 using SprueGoblin.App.ViewModels;
 using SprueGoblin.Core;
 using SprueGoblin.Core.Catalog;
@@ -74,10 +75,24 @@ public sealed class AppServices : IDisposable
         return new EnrichmentRunner(Catalog, enricher, OpenAiCompatibleProvider, BuildEnrichmentRequest);
     }
 
-    /// <summary>The contact sheets rendered for the parts, and the kit's own pictures made small enough to send.</summary>
+    /// <summary>
+    /// The contact sheets rendered for the parts, and the kit's own pictures made small enough to send. The model
+    /// answers in the interface's language.
+    /// </summary>
     private EnrichmentRequest BuildEnrichmentRequest(long kitId)
     {
-        return EnrichmentRequestBuilder.Build(Catalog, kitId, ReadContactSheet, path => ImageCodec.ShrinkToWebP(path, MaximumPictureSide));
+        return EnrichmentRequestBuilder.Build(
+            Catalog,
+            kitId,
+            ReadContactSheet,
+            path => ImageCodec.ShrinkToWebP(path, MaximumPictureSide),
+            AnswerLanguage(CultureInfo.CurrentUICulture));
+    }
+
+    /// <summary>The language's English name ("German"), as the prompt names it; a region is left out.</summary>
+    public static string AnswerLanguage(CultureInfo culture)
+    {
+        return CultureInfo.GetCultureInfo(culture.TwoLetterISOLanguageName).EnglishName;
     }
 
     private byte[]? ReadContactSheet(string fingerprint)

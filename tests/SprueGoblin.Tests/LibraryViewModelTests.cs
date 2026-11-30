@@ -1,3 +1,4 @@
+using System.Globalization;
 using SprueGoblin.App.Services;
 using SprueGoblin.App.ViewModels;
 using SprueGoblin.Core.Catalog;
@@ -262,6 +263,35 @@ public sealed class LibraryViewModelTests : IDisposable
         Assert.Equal(LibraryViewModel.MaxCardWidth, viewModel.CardWidth);
         Assert.Equal(LibraryViewModel.MaxCardWidth, settings.CardWidth);
         Assert.False(settings.LibraryShowsDetails);
+    }
+
+    [Theory]
+    [InlineData("en", "Infantry", "Infantry")]
+    [InlineData("de", "Infantry", "Infanterie")]
+    [InlineData("de", "vehicle", "Fahrzeug")]
+    [InlineData("de", "Squad", "Squad")]
+    public void UnitTypes_ShowInTheUsersLanguage(string language, string unitType, string expected)
+    {
+        // The AI answers with English unit types, so the filters work whatever the language.
+        CultureInfo before = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(language);
+
+            Assert.Equal(expected, TagViewModel.UnitTypeName(unitType));
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = before;
+        }
+    }
+
+    [Theory]
+    [InlineData("de-DE", "German")]
+    [InlineData("en-GB", "English")]
+    public void TheAiAnswers_InTheInterfacesLanguage(string culture, string expected)
+    {
+        Assert.Equal(expected, AppServices.AnswerLanguage(CultureInfo.GetCultureInfo(culture)));
     }
 
     [Fact]

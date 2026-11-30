@@ -64,7 +64,26 @@ public sealed partial class TagViewModel(KitTag tag, int count, bool isActive, A
             (TagKind.Support, KitTags.Supported) => KitStrings.Supported,
             (TagKind.Support, KitTags.Unsupported) => KitStrings.Unsupported,
             (TagKind.Part, string role) => RoleName(role),
+            (TagKind.UnitType, string unitType) => UnitTypeName(unitType),
             _ => tag.Name,
+        };
+    }
+
+    /// <summary>
+    /// A unit type in the user's language. The AI answers with one of a fixed list in English, so filters work in
+    /// every language; anything else it says is shown as it came.
+    /// </summary>
+    public static string UnitTypeName(string unitType)
+    {
+        return unitType.ToUpperInvariant() switch
+        {
+            "INFANTRY" => LibraryStrings.UnitInfantry,
+            "CHARACTER" => LibraryStrings.UnitCharacter,
+            "MONSTER" => LibraryStrings.UnitMonster,
+            "VEHICLE" => LibraryStrings.UnitVehicle,
+            "TERRAIN" => LibraryStrings.UnitTerrain,
+            "BITS" => LibraryStrings.UnitBits,
+            _ => unitType,
         };
     }
 

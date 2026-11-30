@@ -20,7 +20,14 @@ public sealed record EnrichmentRequest(
     string? License,
     string? SourceDescription,
     IReadOnlyList<EnrichmentPart> Parts,
-    IReadOnlyList<EnrichmentPicture> Pictures);
+    IReadOnlyList<EnrichmentPicture> Pictures)
+{
+    /// <summary>
+    /// The language for the description, tags and the parts' descriptions, by its English name, e.g. "German".
+    /// Faction, unit type and proxy stay official English names, so filters work in every language.
+    /// </summary>
+    public string AnswerLanguage { get; init; } = "English";
+}
 
 /// <param name="Name">The part's path inside the kit, as in the request.</param>
 public sealed record PartEnrichment(string Name, PartRole Role, string Description);

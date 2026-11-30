@@ -17,11 +17,13 @@ public static class EnrichmentRequestBuilder
 
     /// <param name="contactSheet">The 2×2 preview of a part by fingerprint, as WebP; null when there is none.</param>
     /// <param name="kitPicture">A picture of the kit by full path, made small enough to send, as WebP; null if unreadable.</param>
+    /// <param name="answerLanguage">See <see cref="EnrichmentRequest.AnswerLanguage"/>.</param>
     public static EnrichmentRequest Build(
         CatalogDatabase catalog,
         long kitId,
         Func<string, byte[]?> contactSheet,
-        Func<string, byte[]?> kitPicture)
+        Func<string, byte[]?> kitPicture,
+        string answerLanguage = "English")
     {
         CatalogKit kit = catalog.GetKit(kitId) ?? throw new ArgumentException($"There is no kit {kitId}.", nameof(kitId));
         IReadOnlyList<CatalogFile> files = catalog.GetFiles(kitId);
@@ -45,7 +47,10 @@ public static class EnrichmentRequestBuilder
             kit.Source.License,
             kit.Source.Description,
             parts,
-            pictures);
+            pictures)
+        {
+            AnswerLanguage = answerLanguage,
+        };
     }
 
     /// <summary>

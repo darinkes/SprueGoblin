@@ -34,6 +34,17 @@ public sealed class EnrichmentPromptTests
     }
 
     [Fact]
+    public void Prompt_AsksForTheAnswerInTheUsersLanguage_ButKeepsOfficialNames()
+    {
+        string german = EnrichmentPrompt.Build(s_request with { AnswerLanguage = "German" });
+        string english = EnrichmentPrompt.Build(s_request);
+
+        Assert.Contains("Write description, tags and the parts' descriptions in German.", german, StringComparison.Ordinal);
+        Assert.Contains("faction, unit_type and proxy_for in English", german, StringComparison.Ordinal);
+        Assert.DoesNotContain("Write description", english, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Prompt_LeavesOutWhatIsUnknown()
     {
         EnrichmentRequest bare = s_request with { Creator = null, Site = null, License = null, SourceDescription = null };

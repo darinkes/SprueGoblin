@@ -85,6 +85,14 @@ public static class EnrichmentPrompt
               "other" anything that fits no role.
             """);
 
+        if (request.AnswerLanguage != "English")
+        {
+            prompt.AppendLine(CultureInfo.InvariantCulture, $"""
+                Write description, tags and the parts' descriptions in {request.AnswerLanguage}.
+                Keep faction, unit_type and proxy_for in English, as the official names.
+                """);
+        }
+
         prompt.AppendLine("Facts:");
         AppendFact(prompt, "Title", request.Title);
         AppendFact(prompt, "Collection folder", request.Collection);

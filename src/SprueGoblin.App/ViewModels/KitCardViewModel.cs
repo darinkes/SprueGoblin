@@ -44,7 +44,8 @@ public sealed partial class KitCardViewModel : ObservableObject
 
     public string? Faction => Summary.Faction;
 
-    public string? UnitType => Summary.UnitType;
+    /// <summary>The AI's unit type in the user's language.</summary>
+    public string? UnitType => Summary.UnitType is { } unitType ? TagViewModel.UnitTypeName(unitType) : null;
 
     public int PartCount => Summary.PartCount;
 

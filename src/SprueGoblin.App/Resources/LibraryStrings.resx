@@ -180,4 +180,22 @@
   <data name="SortAiState" xml:space="preserve">
     <value>AI status</value>
   </data>
+  <data name="UnitInfantry" xml:space="preserve">
+    <value>Infantry</value>
+  </data>
+  <data name="UnitCharacter" xml:space="preserve">
+    <value>Character</value>
+  </data>
+  <data name="UnitMonster" xml:space="preserve">
+    <value>Monster</value>
+  </data>
+  <data name="UnitVehicle" xml:space="preserve">
+    <value>Vehicle</value>
+  </data>
+  <data name="UnitTerrain" xml:space="preserve">
+    <value>Terrain</value>
+  </data>
+  <data name="UnitBits" xml:space="preserve">
+    <value>Bits</value>
+  </data>
 </root>
