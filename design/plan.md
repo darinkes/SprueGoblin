@@ -378,6 +378,12 @@ prompt learnt the gods' armies and devils:
 | Unit type | "Bits" for three complete kits | right everywhere |
 | Confidence | 0.85–0.95, also when wrong | 0.85–1.0, also when wrong |
 
+The maintainer's first look at this UI asked for an explorer-like
+library: a sidebar with folders and tags, tags instead of drop-downs,
+an "AI" mark on described kits, and a queue to send chosen kits to the
+AI. That rework is planned in [explorer.md](explorer.md) and comes
+before the whole-library run.
+
 Neither model gives a usable confidence. gemma is clearly better and
 four to five times slower; qwen also called a Cinder Spawn a Kiln
 Brass Behemoth, 95 % sure. Next: the maintainer looks at both reports and
