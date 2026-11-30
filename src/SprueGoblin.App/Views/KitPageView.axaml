@@ -3,6 +3,7 @@
              xmlns:vm="using:SprueGoblin.App.ViewModels"
              xmlns:res="using:SprueGoblin.App.Resources"
              xmlns:ic="using:FluentIcons.Avalonia"
+             xmlns:views="using:SprueGoblin.App.Views"
              x:Class="SprueGoblin.App.Views.KitPageView"
              x:DataType="vm:KitPageViewModel"
              Background="{StaticResource WindowBackgroundBrush}">
@@ -62,6 +63,21 @@
       <Setter Property="Padding" Value="12,0,2,0" />
       <Setter Property="Height" Value="28" />
     </Style>
+    <!-- Suggested tags: quiet pills that lighten under the mouse. -->
+    <Style Selector="Button.suggestion">
+      <Setter Property="Height" Value="28" />
+      <Setter Property="Padding" Value="10,0" />
+      <Setter Property="CornerRadius" Value="{StaticResource PillCornerRadius}" />
+      <Setter Property="Background" Value="{StaticResource CardBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource RaisedBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.suggestion:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource CardHoverBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource GoblinGreenBrush}" />
+    </Style>
+
     <!-- The AI's tags in the colour the library gives that kind of tag. -->
     <Style Selector="Border.aiTag">
       <Setter Property="Background" Value="{StaticResource TagLilacBrush}" />
@@ -194,31 +210,33 @@
         </TextBox>
         <TextBlock Classes="muted" Text="{Binding Info}" FontSize="{StaticResource BodyFontSize}" TextWrapping="Wrap" />
 
-        <!-- Tags: chips with a remove button, and a box to add one with Enter. -->
+        <!-- Tags: chips in the user's colours with a remove button, and a box to add one with Enter. -->
         <WrapPanel ItemSpacing="6" LineSpacing="6" Margin="0,6,0,0">
-          <ItemsControl ItemsSource="{Binding Tags}" IsVisible="{Binding HasTags}" VerticalAlignment="Center">
+          <ItemsControl ItemsSource="{Binding TagChips}" IsVisible="{Binding HasTags}" VerticalAlignment="Center">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
                 <WrapPanel ItemSpacing="6" LineSpacing="6" />
               </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="x:String">
-                <Border Classes="userTag">
+              <DataTemplate x:DataType="vm:TagViewModel">
+                <Border Classes="userTag" Background="{Binding Tone, Converter={x:Static views:TagBrushes.Fill}}"
+                        BorderBrush="{Binding Tone, Converter={x:Static views:TagBrushes.Outline}}">
                   <StackPanel Orientation="Horizontal" Spacing="2">
-                    <TextBlock Text="{Binding}" VerticalAlignment="Center" FontSize="{StaticResource CaptionFontSize}" />
+                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" FontSize="{StaticResource CaptionFontSize}"
+                               Foreground="{Binding Tone, Converter={x:Static views:TagBrushes.Foreground}}" />
                     <Button Classes="subtle" Padding="5" CornerRadius="{StaticResource PillCornerRadius}" VerticalAlignment="Center"
                             ToolTip.Tip="{x:Static res:KitStrings.RemoveTag}" AutomationProperties.Name="{x:Static res:KitStrings.RemoveTag}"
                             Command="{Binding $parent[ItemsControl].((vm:KitPageViewModel)DataContext).RemoveTagCommand}"
-                            CommandParameter="{Binding}">
-                      <ic:SymbolIcon Symbol="Dismiss" FontSize="12" />
+                            CommandParameter="{Binding Name}">
+                      <ic:SymbolIcon Symbol="Dismiss" FontSize="12" Foreground="{Binding Tone, Converter={x:Static views:TagBrushes.Foreground}}" />
                     </Button>
                   </StackPanel>
                 </Border>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-          <TextBox Classes="tagInput" Text="{Binding NewTag}" Width="150" PlaceholderText="{x:Static res:KitStrings.AddTag}"
+          <TextBox x:Name="NewTagBox" Classes="tagInput" Text="{Binding NewTag}" Width="170" PlaceholderText="{x:Static res:KitStrings.AddTag}"
                    AutomationProperties.Name="{x:Static res:KitStrings.AddTag}" VerticalAlignment="Center">
             <TextBox.InnerLeftContent>
               <ic:SymbolIcon Symbol="Tag" FontSize="14" Margin="10,0,0,0" Foreground="{StaticResource MutedTextBrush}" />
@@ -228,6 +246,44 @@
             </TextBox.KeyBindings>
           </TextBox>
         </WrapPanel>
+
+        <!-- The user's other tags, while the box has focus or text: one click adds one. The buttons don't take
+             focus, so the box keeps it and typing goes on filtering. Two rows at most. -->
+        <Panel IsVisible="{Binding HasSuggestedTags}">
+          <DockPanel Margin="0,8,0,0" MaxHeight="64" ClipToBounds="True">
+            <DockPanel.IsVisible>
+              <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                <Binding ElementName="NewTagBox" Path="IsKeyboardFocusWithin" />
+                <Binding Path="NewTag" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" />
+              </MultiBinding>
+            </DockPanel.IsVisible>
+            <TextBlock DockPanel.Dock="Left" Classes="muted" Text="{x:Static res:ExplorerStrings.SuggestedTags}"
+                       VerticalAlignment="Top" Margin="0,6,10,0" />
+            <ItemsControl ItemsSource="{Binding SuggestedTags}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <WrapPanel ItemSpacing="6" LineSpacing="6" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:TagViewModel">
+                  <Button Classes="suggestion" Focusable="False"
+                          Command="{Binding $parent[ItemsControl].((vm:KitPageViewModel)DataContext).AddSuggestedTagCommand}"
+                          CommandParameter="{Binding Name}" AutomationProperties.Name="{Binding Name}"
+                          ToolTip.Tip="{x:Static res:ExplorerStrings.AddSuggestedTag}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <ic:SymbolIcon Symbol="Add" FontSize="11" Foreground="{StaticResource MutedTextBrush}" VerticalAlignment="Center" />
+                      <Ellipse Width="8" Height="8" StrokeThickness="1.5" VerticalAlignment="Center"
+                               Fill="{Binding Tone, Converter={x:Static views:TagBrushes.Fill}}"
+                               Stroke="{Binding Tone, Converter={x:Static views:TagBrushes.Outline}}" />
+                      <TextBlock Text="{Binding Name}" FontSize="{StaticResource CaptionFontSize}" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </DockPanel>
+        </Panel>
       </StackPanel>
     </DockPanel>
 

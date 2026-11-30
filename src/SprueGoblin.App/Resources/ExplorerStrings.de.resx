@@ -234,4 +234,10 @@
   <data name="NewTagPlaceholder" xml:space="preserve">
     <value>Neuer Tag, Enter fügt ihn hinzu</value>
   </data>
+  <data name="SuggestedTags" xml:space="preserve">
+    <value>Deine Tags:</value>
+  </data>
+  <data name="AddSuggestedTag" xml:space="preserve">
+    <value>Diesen Tag zum Kit hinzufügen</value>
+  </data>
 </root>
