@@ -39,12 +39,27 @@ public sealed class QueueViewModelTests : IDisposable
     [Fact]
     public async Task Items_ShowWhatWaitsAndWhatFailed()
     {
+        // Once "b" is asked about, the rows are refreshed and stay as they are while "b" is held.
         var hold = new TaskCompletionSource();
-        var enricher = new FakeEnricher { FailFor = ["a"], BeforeAnswer = (title, token) => title == "b" ? hold.Task.WaitAsync(token) : Task.CompletedTask };
+        var askedAboutB = new TaskCompletionSource();
+        var enricher = new FakeEnricher
+        {
+            FailFor = ["a"],
+            BeforeAnswer = (title, token) =>
+            {
+                if (title != "b")
+                {
+                    return Task.CompletedTask;
+                }
+
+                askedAboutB.SetResult();
+                return hold.Task.WaitAsync(token);
+            },
+        };
         (QueueViewModel viewModel, EnrichmentQueue queue) = Create(enricher);
 
         viewModel.Add([.. _kits]);
-        await WaitUntil(() => queue.CurrentKitId == _kits[1]);
+        await askedAboutB.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
 
         Assert.Equal(["a", "b", "c"], viewModel.Items.Select(item => item.Title));
         QueueItemViewModel failed = viewModel.Items[0];
@@ -147,15 +162,6 @@ public sealed class QueueViewModelTests : IDisposable
         }
 
         return card;
-    }
-
-    private static async Task WaitUntil(Func<bool> condition)
-    {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        while (!condition())
-        {
-            await Task.Delay(10, timeout.Token);
-        }
     }
 
     private sealed class NoCovers : ICoverLoader
