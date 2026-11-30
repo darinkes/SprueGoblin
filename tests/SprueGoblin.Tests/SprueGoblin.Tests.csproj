@@ -19,5 +19,6 @@
   <ItemGroup>
     <Using Include="Xunit" />
     <ProjectReference Include="..\..\src\SprueGoblin.Core\SprueGoblin.Core.csproj" />
+    <ProjectReference Include="..\..\src\SprueGoblin.App\SprueGoblin.App.csproj" />
   </ItemGroup>
 </Project>

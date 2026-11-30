@@ -1,0 +1,47 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    SprueGoblin design tokens: the only place colours, sizes and spacing are defined.
+    The palette is a sibling app's, so the two apps read as one family: deep purple surfaces and goblin green
+    as the single accent. Views use these keys instead of literal values.
+  -->
+
+  <!-- Surfaces, from back to front: near-black with a purple tint, so previews and the green accent
+       carry the colour. Each level is a step lighter; shadows barely show on dark backgrounds. -->
+  <Color x:Key="WindowBackgroundColor">#100c17</Color>
+  <Color x:Key="PanelColor">#171221</Color>
+  <Color x:Key="CardColor">#201a2d</Color>
+  <Color x:Key="CardHoverColor">#2a2239</Color>
+  <Color x:Key="RaisedColor">#352b47</Color>
+
+  <!-- Brand and semantic colours. -->
+  <Color x:Key="GoblinGreenColor">#9be15d</Color>
+  <Color x:Key="GoblinGreenPressedColor">#7fc744</Color>
+  <Color x:Key="DangerColor">#ff7b7b</Color>
+
+  <!-- Text. Muted text keeps WCAG AA contrast (about 7:1) on the panel colour. -->
+  <Color x:Key="TextColor">#f3eefa</Color>
+  <Color x:Key="MutedTextColor">#a99cbc</Color>
+
+  <SolidColorBrush x:Key="WindowBackgroundBrush" Color="{StaticResource WindowBackgroundColor}" />
+  <SolidColorBrush x:Key="PanelBrush" Color="{StaticResource PanelColor}" />
+  <SolidColorBrush x:Key="CardBrush" Color="{StaticResource CardColor}" />
+  <SolidColorBrush x:Key="CardHoverBrush" Color="{StaticResource CardHoverColor}" />
+  <SolidColorBrush x:Key="RaisedBrush" Color="{StaticResource RaisedColor}" />
+  <SolidColorBrush x:Key="GoblinGreenBrush" Color="{StaticResource GoblinGreenColor}" />
+  <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource DangerColor}" />
+  <SolidColorBrush x:Key="TextBrush" Color="{StaticResource TextColor}" />
+  <SolidColorBrush x:Key="MutedTextBrush" Color="{StaticResource MutedTextColor}" />
+
+  <!-- Type scale. -->
+  <x:Double x:Key="CaptionFontSize">12</x:Double>
+  <x:Double x:Key="BodyFontSize">14</x:Double>
+  <x:Double x:Key="SubtitleFontSize">16</x:Double>
+  <x:Double x:Key="TitleFontSize">20</x:Double>
+  <x:Double x:Key="HeroFontSize">24</x:Double>
+
+  <!-- Shapes. -->
+  <CornerRadius x:Key="SmallCornerRadius">6</CornerRadius>
+  <CornerRadius x:Key="CardCornerRadius">12</CornerRadius>
+  <CornerRadius x:Key="FloatingCornerRadius">16</CornerRadius>
+</ResourceDictionary>

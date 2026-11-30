@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/SprueGoblin.App/SprueGoblin.App.csproj" />
     <Project Path="src/SprueGoblin.Core/SprueGoblin.Core.csproj" />
   </Folder>
   <Folder Name="/tests/">

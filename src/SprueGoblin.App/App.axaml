@@ -1,0 +1,46 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="SprueGoblin.App.App"
+             RequestedThemeVariant="Dark">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://SprueGoblin/Styles/Tokens.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+
+      <!-- Overrides of Fluent theme resources. -->
+      <!-- Dark text on goblin-green buttons: white on light green fails contrast. -->
+      <SolidColorBrush x:Key="AccentButtonForeground" Color="#100c17" />
+      <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="#100c17" />
+      <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#100c17" />
+      <!-- Rounder controls and pop-ups than Fluent's 4 px, for a softer, more current look. -->
+      <CornerRadius x:Key="ControlCornerRadius">8</CornerRadius>
+      <CornerRadius x:Key="OverlayCornerRadius">12</CornerRadius>
+    </ResourceDictionary>
+  </Application.Resources>
+
+  <Application.Styles>
+    <!-- Fluent's dark palette, retinted as in a sibling app: goblin green replaces the system blue as the one
+         accent, and regions use the app's purple. -->
+    <FluentTheme>
+      <FluentTheme.Palettes>
+        <ColorPaletteResources x:Key="Dark"
+                               Accent="#9be15d"
+                               RegionColor="#100c17"
+                               AltHigh="#100c17"
+                               ChromeMediumLow="#171221"
+                               ChromeMedium="#201a2d"
+                               ChromeHigh="#352b47"
+                               ChromeAltLow="#f3eefa"
+                               BaseHigh="#f3eefa"
+                               ListLow="#201a2d"
+                               ListMedium="#2a2239" />
+      </FluentTheme.Palettes>
+    </FluentTheme>
+
+    <!-- Selected text sits on the green accent, so it needs dark text like green buttons. -->
+    <Style Selector="TextBox">
+      <Setter Property="SelectionForegroundBrush" Value="{StaticResource WindowBackgroundBrush}" />
+    </Style>
+  </Application.Styles>
+</Application>
