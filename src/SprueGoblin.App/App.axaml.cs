@@ -78,12 +78,12 @@ public partial class App : Application
 
             SettingsViewModel CreateSettings(Action<SettingsResult> close)
             {
-                bool slicerFound = SlicerCommands.Open(new SystemEnvironment(), slicerPath: null, []) is not null;
+                string? defaultSlicer = SlicerCommands.DefaultLocation(new SystemEnvironment());
                 return new SettingsViewModel(
                     services.Settings,
                     folderPicker,
                     filePicker,
-                    slicerFound,
+                    defaultSlicer,
                     services.SessionLibraryFolder,
                     close,
                     UiLanguage.SystemLanguage,

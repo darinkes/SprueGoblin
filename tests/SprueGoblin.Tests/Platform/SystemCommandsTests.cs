@@ -18,6 +18,22 @@ public sealed class SystemCommandsTests
     }
 
     [Fact]
+    public void DefaultSlicer_SaysWhereItWasFound()
+    {
+        var windows = new FakeEnvironment(HostSystem.Windows) { ProgramFiles = @"C:\Program Files" };
+        windows.Existing.Add(@"C:\Program Files\Bambu Studio\bambu-studio.exe");
+        var mac = new FakeEnvironment(HostSystem.MacOS);
+        mac.Existing.Add("/Applications/BambuStudio.app");
+        var linux = new FakeEnvironment(HostSystem.Linux) { InstalledFlatpaks = [SlicerCommands.BambuStudioFlatpak] };
+        linux.OnPath.Add("flatpak");
+
+        Assert.Equal(@"C:\Program Files\Bambu Studio\bambu-studio.exe", SlicerCommands.DefaultLocation(windows));
+        Assert.Equal("/Applications/BambuStudio.app", SlicerCommands.DefaultLocation(mac));
+        Assert.Equal("flatpak com.bambulab.BambuStudio", SlicerCommands.DefaultLocation(linux));
+        Assert.Null(SlicerCommands.DefaultLocation(new FakeEnvironment(HostSystem.Windows) { ProgramFiles = @"C:\Program Files" }));
+    }
+
+    [Fact]
     public void Slicer_OnWindows_WhenNotInstalled_IsUnavailable()
     {
         var environment = new FakeEnvironment(HostSystem.Windows) { ProgramFiles = @"C:\Program Files" };

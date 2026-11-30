@@ -34,7 +34,7 @@
     <value>Use Bambu Studio</value>
   </data>
   <data name="DefaultSlicerFound" xml:space="preserve">
-    <value>Bambu Studio, found where it is usually installed</value>
+    <value>Bambu Studio, found at {0}</value>
   </data>
   <data name="NoSlicerFound" xml:space="preserve">
     <value>No slicer found. Install Bambu Studio, or choose your slicer.</value>

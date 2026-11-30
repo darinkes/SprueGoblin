@@ -24,7 +24,7 @@ public sealed class SettingsViewModelTests
     [Fact]
     public async Task AddFiles_AddsThePickedModels()
     {
-        var viewModel = new SettingsViewModel(new AppSettings(), new QueuedPicker(), new QueuedFilePicker("/downloads/mutant.stl"), slicerFound: true, sessionFolder: null, _ => { });
+        var viewModel = new SettingsViewModel(new AppSettings(), new QueuedPicker(), new QueuedFilePicker("/downloads/mutant.stl"), defaultSlicer: @"C:\Program Files\Bambu Studio\bambu-studio.exe", sessionFolder: null, _ => { });
 
         await viewModel.AddFilesCommand.ExecuteAsync(null);
 
@@ -46,7 +46,7 @@ public sealed class SettingsViewModelTests
     {
         SettingsResult? result = null;
         var settings = new AppSettings { Sources = ["/models/cinder"] };
-        var viewModel = new SettingsViewModel(settings, new QueuedPicker("/models/devils"), new QueuedFilePicker("/opt/orca/orca-slicer"), slicerFound: true, sessionFolder: null, closed => result = closed);
+        var viewModel = new SettingsViewModel(settings, new QueuedPicker("/models/devils"), new QueuedFilePicker("/opt/orca/orca-slicer"), defaultSlicer: @"C:\Program Files\Bambu Studio\bambu-studio.exe", sessionFolder: null, closed => result = closed);
         await viewModel.AddFolderCommand.ExecuteAsync(null);
         await viewModel.ChooseSlicerCommand.ExecuteAsync(null);
 
@@ -61,7 +61,7 @@ public sealed class SettingsViewModelTests
     public void Close_HandsOverTheAiServer_Trimmed()
     {
         SettingsResult? result = null;
-        var viewModel = new SettingsViewModel(new AppSettings(), new QueuedPicker(), new QueuedFilePicker(), slicerFound: true, sessionFolder: null, closed => result = closed)
+        var viewModel = new SettingsViewModel(new AppSettings(), new QueuedPicker(), new QueuedFilePicker(), defaultSlicer: @"C:\Program Files\Bambu Studio\bambu-studio.exe", sessionFolder: null, closed => result = closed)
         {
             AiEndpoint = " http://laptop:11434/v1 ",
             AiModel = " qwen3.5:35b-a3b ",
@@ -78,7 +78,7 @@ public sealed class SettingsViewModelTests
     {
         SettingsResult? result = null;
         var settings = new AppSettings { AiEndpoint = "http://laptop:11434/v1", AiModel = "qwen3.5:35b-a3b" };
-        var viewModel = new SettingsViewModel(settings, new QueuedPicker(), new QueuedFilePicker(), slicerFound: true, sessionFolder: null, closed => result = closed);
+        var viewModel = new SettingsViewModel(settings, new QueuedPicker(), new QueuedFilePicker(), defaultSlicer: @"C:\Program Files\Bambu Studio\bambu-studio.exe", sessionFolder: null, closed => result = closed);
 
         viewModel.AiEndpoint = "";
         viewModel.AiModel = "  ";
@@ -111,13 +111,13 @@ public sealed class SettingsViewModelTests
         viewModel.UseDefaultSlicerCommand.Execute(null);
 
         Assert.Null(viewModel.SlicerPath);
-        Assert.Equal("Bambu Studio, found where it is usually installed", viewModel.SlicerText);
+        Assert.Equal(@"Bambu Studio, found at C:\Program Files\Bambu Studio\bambu-studio.exe", viewModel.SlicerText);
     }
 
     [Fact]
     public void WithoutAnySlicer_SaysSo()
     {
-        var viewModel = new SettingsViewModel(new AppSettings(), new QueuedPicker(), new QueuedFilePicker(), slicerFound: false, sessionFolder: null, _ => { });
+        var viewModel = new SettingsViewModel(new AppSettings(), new QueuedPicker(), new QueuedFilePicker(), defaultSlicer: null, sessionFolder: null, _ => { });
 
         Assert.StartsWith("No slicer found", viewModel.SlicerText, StringComparison.Ordinal);
     }
@@ -125,7 +125,7 @@ public sealed class SettingsViewModelTests
     [Fact]
     public void SessionFolder_IsMentioned()
     {
-        var viewModel = new SettingsViewModel(new AppSettings(), new QueuedPicker(), new QueuedFilePicker(), slicerFound: true, "/tmp/test", _ => { });
+        var viewModel = new SettingsViewModel(new AppSettings(), new QueuedPicker(), new QueuedFilePicker(), defaultSlicer: @"C:\Program Files\Bambu Studio\bambu-studio.exe", "/tmp/test", _ => { });
 
         Assert.Contains("/tmp/test", viewModel.SessionNote, StringComparison.Ordinal);
     }
@@ -169,7 +169,7 @@ public sealed class SettingsViewModelTests
             new AppSettings(),
             new QueuedPicker(),
             new QueuedFilePicker(),
-            slicerFound: true,
+            defaultSlicer: @"C:\Program Files\Bambu Studio\bambu-studio.exe",
             sessionFolder: null,
             result => steps.Add("close " + result.Language),
             CultureInfo.GetCultureInfo("en-GB"),
@@ -188,7 +188,7 @@ public sealed class SettingsViewModelTests
             settings,
             new QueuedPicker(),
             new QueuedFilePicker(),
-            slicerFound: true,
+            defaultSlicer: @"C:\Program Files\Bambu Studio\bambu-studio.exe",
             sessionFolder: null,
             _ => { },
             CultureInfo.GetCultureInfo(system),
@@ -198,7 +198,7 @@ public sealed class SettingsViewModelTests
 
     private static SettingsViewModel Create(AppSettings settings, QueuedPicker? picker = null)
     {
-        return new SettingsViewModel(settings, picker ?? new QueuedPicker(), new QueuedFilePicker(), slicerFound: true, sessionFolder: null, _ => { });
+        return new SettingsViewModel(settings, picker ?? new QueuedPicker(), new QueuedFilePicker(), defaultSlicer: @"C:\Program Files\Bambu Studio\bambu-studio.exe", sessionFolder: null, _ => { });
     }
 
     private sealed class QueuedPicker(params string?[] folders) : IFolderPicker

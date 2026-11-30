@@ -86,6 +86,25 @@ public static class SlicerCommands
         };
     }
 
+    /// <summary>
+    /// Where Bambu Studio was found, for the settings to show: its path, the command on the PATH, or the flatpak's
+    /// name. Null when it was not found.
+    /// </summary>
+    public static string? DefaultLocation(ISystemEnvironment environment)
+    {
+        if (Open(environment, slicerPath: null, []) is not { } command)
+        {
+            return null;
+        }
+
+        return command.FileName switch
+        {
+            "open" => command.Arguments[1],
+            "flatpak" => $"flatpak {BambuStudioFlatpak}",
+            _ => command.FileName,
+        };
+    }
+
     private static SystemCommand? FindOnWindows(ISystemEnvironment environment, IReadOnlyList<string> files)
     {
         // Joined by hand: this is always a Windows path, also when the command is worked out in a test elsewhere.

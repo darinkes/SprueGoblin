@@ -43,13 +43,13 @@ public sealed partial class SettingsViewModel : ObservableObject
 {
     private readonly IFolderPicker _folderPicker;
     private readonly IFilePicker _filePicker;
-    private readonly bool _defaultSlicerFound;
+    private readonly string? _defaultSlicer;
     private readonly Action<SettingsResult> _close;
     private readonly CultureInfo _systemLanguage;
     private readonly CultureInfo _currentLanguage;
     private readonly Action? _restart;
 
-    /// <param name="slicerFound">Whether Bambu Studio is installed where it usually is.</param>
+    /// <param name="defaultSlicer">Where Bambu Studio was found in its usual place; null when it was not.</param>
     /// <param name="sessionFolder">The model folder given with --folder for this session, if any.</param>
     /// <param name="systemLanguage">The system's display language; English when not given.</param>
     /// <param name="currentLanguage">The language the interface runs in now; English when not given.</param>
@@ -58,7 +58,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         AppSettings settings,
         IFolderPicker folderPicker,
         IFilePicker filePicker,
-        bool slicerFound,
+        string? defaultSlicer,
         string? sessionFolder,
         Action<SettingsResult> close,
         CultureInfo? systemLanguage = null,
@@ -67,7 +67,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         _folderPicker = folderPicker;
         _filePicker = filePicker;
-        _defaultSlicerFound = slicerFound;
+        _defaultSlicer = defaultSlicer;
         _close = close;
         _systemLanguage = systemLanguage ?? UiLanguage.Supported[0];
         _currentLanguage = currentLanguage ?? UiLanguage.Supported[0];
@@ -105,7 +105,7 @@ public sealed partial class SettingsViewModel : ObservableObject
                 return path;
             }
 
-            return _defaultSlicerFound ? SettingsStrings.DefaultSlicerFound : SettingsStrings.NoSlicerFound;
+            return _defaultSlicer is { } found ? Texts.Format(SettingsStrings.DefaultSlicerFound, found) : SettingsStrings.NoSlicerFound;
         }
     }
 

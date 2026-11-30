@@ -44,7 +44,7 @@ public sealed class MainWindowViewModelTests : IDisposable
         viewModel = new MainWindowViewModel(
             [],
             CreateLibrary,
-            close => new SettingsViewModel(settings, new NoPicker(), new NoPicker(), slicerFound: true, sessionFolder: null, close),
+            close => new SettingsViewModel(settings, new NoPicker(), new NoPicker(), defaultSlicer: @"C:\Program Files\Bambu Studio\bambu-studio.exe", sessionFolder: null, close),
             result => result.Sources);
         LibraryViewModel before = viewModel.Library!;
         viewModel.OpenSettingsCommand.Execute(null);
