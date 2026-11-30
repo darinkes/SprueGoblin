@@ -103,6 +103,21 @@ public sealed record CatalogFile(
 /// <param name="Provider">"ollama", "openai", "claude": the kind of service that answered.</param>
 public sealed record StoredEnrichment(string Provider, string Model, DateTimeOffset CreatedAt, Enrichment.KitEnrichment Enrichment);
 
+/// <summary>
+/// What the user corrected in the AI's answer about a kit. They win over every answer, also the next one, and need
+/// no answer at all: the user may know a kit's faction before the AI is asked.
+/// </summary>
+/// <param name="Faction">Null keeps the AI's faction; an empty text says there is none.</param>
+/// <param name="HiddenTags">The AI's tags the user removed, in lower case like the AI's tags.</param>
+public sealed record AnswerEdits(string? Faction, string? UnitType, string? ProxyFor, string? Description, IReadOnlyList<string> HiddenTags)
+{
+    public static AnswerEdits None { get; } = new(null, null, null, null, []);
+
+    public bool HasTextEdits => Faction is not null || UnitType is not null || ProxyFor is not null || Description is not null;
+
+    public bool IsEmpty => !HasTextEdits && HiddenTags.Count == 0;
+}
+
 /// <summary>Source-generated JSON for what the catalog stores as text.</summary>
 [System.Text.Json.Serialization.JsonSerializable(typeof(List<Enrichment.PartEnrichment>))]
 internal sealed partial class CatalogJsonContext : System.Text.Json.Serialization.JsonSerializerContext;

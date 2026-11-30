@@ -16,7 +16,7 @@ namespace SprueGoblin.Core.Catalog;
 /// </summary>
 public sealed partial class CatalogDatabase : IDisposable
 {
-    private const int SchemaVersion = 5;
+    private const int SchemaVersion = 6;
     private const string DateFormat = "yyyy-MM-dd";
     private const string MeshKinds = "('BinaryStl', 'AsciiStl', 'Obj', 'ThreeMf')";
 
@@ -32,11 +32,11 @@ public sealed partial class CatalogDatabase : IDisposable
             UNION ALL
             SELECT k.id, 'Status', 'Queued' FROM kits k JOIN enrichment_queue q ON q.content_key = k.content_key
             UNION ALL
-            SELECT k.id, 'Faction', e.faction FROM kits k JOIN kit_enrichments e ON e.content_key = k.content_key WHERE e.faction <> ''
+            SELECT k.id, 'Faction', a.faction FROM kits k JOIN kit_answers a ON a.content_key = k.content_key WHERE a.faction <> ''
             UNION ALL
-            SELECT k.id, 'UnitType', e.unit_type FROM kits k JOIN kit_enrichments e ON e.content_key = k.content_key WHERE e.unit_type <> ''
+            SELECT k.id, 'UnitType', a.unit_type FROM kits k JOIN kit_answers a ON a.content_key = k.content_key WHERE a.unit_type <> ''
             UNION ALL
-            SELECT k.id, 'AiTag', t.tag FROM kits k JOIN kit_enrichment_tags t ON t.content_key = k.content_key
+            SELECT k.id, 'AiTag', t.tag FROM kits k JOIN kit_answer_tags t ON t.content_key = k.content_key
             UNION ALL
             SELECT DISTINCT t.kit_id, 'UserTag', t.tag FROM kit_tags t
             UNION ALL
@@ -172,13 +172,13 @@ public sealed partial class CatalogDatabase : IDisposable
                        (SELECT f.fingerprint FROM files f
                         WHERE f.kit_id = k.id AND f.kind IN {MeshKinds}
                         ORDER BY f.support IN ('Supported', 'Presupported'), f.size DESC, f.path LIMIT 1),
-                       (SELECT nullif(e.faction, '') FROM kit_enrichments e WHERE e.content_key = k.content_key) AS faction,
-                       (SELECT nullif(e.unit_type, '') FROM kit_enrichments e WHERE e.content_key = k.content_key) AS unit_type,
+                       (SELECT nullif(a.faction, '') FROM kit_answers a WHERE a.content_key = k.content_key) AS faction,
+                       (SELECT nullif(a.unit_type, '') FROM kit_answers a WHERE a.content_key = k.content_key) AS unit_type,
                        EXISTS (SELECT 1 FROM kit_enrichments e WHERE e.content_key = k.content_key) AS described,
                        (SELECT group_concat(tag, char(10)) FROM
                            (SELECT DISTINCT t.tag FROM kit_tags t WHERE t.kit_id = k.id ORDER BY t.tag COLLATE NOCASE)),
                        (SELECT group_concat(tag, char(10)) FROM
-                           (SELECT t.tag FROM kit_enrichment_tags t WHERE t.content_key = k.content_key ORDER BY t.tag)),
+                           (SELECT t.tag FROM kit_answer_tags t WHERE t.content_key = k.content_key ORDER BY t.tag)),
                        EXISTS (SELECT 1 FROM enrichment_queue q WHERE q.content_key = k.content_key) AS queued
                 """);
             AppendKitsMatching(sql, command, query, match);
@@ -758,6 +758,90 @@ public sealed partial class CatalogDatabase : IDisposable
         }
     }
 
+    /// <summary>What the user corrected in the answer about a kit's current content; <see cref="AnswerEdits.None"/> if nothing.</summary>
+    public AnswerEdits GetAnswerEdits(long kitId)
+    {
+        lock (_lock)
+        {
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = """
+                SELECT h.tag FROM kits k JOIN kit_hidden_ai_tags h ON h.content_key = k.content_key
+                WHERE k.id = $kit ORDER BY h.tag
+                """;
+            command.Parameters.AddWithValue("$kit", kitId);
+            List<string> hiddenTags = [];
+            using (SqliteDataReader tags = command.ExecuteReader())
+            {
+                while (tags.Read())
+                {
+                    hiddenTags.Add(tags.GetString(0));
+                }
+            }
+
+            command.CommandText = """
+                SELECT x.faction, x.unit_type, x.proxy_for, x.description
+                FROM kits k JOIN kit_answer_edits x ON x.content_key = k.content_key
+                WHERE k.id = $kit
+                """;
+            using SqliteDataReader reader = command.ExecuteReader();
+            return reader.Read()
+                ? new AnswerEdits(NullableString(reader, 0), NullableString(reader, 1), NullableString(reader, 2), NullableString(reader, 3), hiddenTags)
+                : AnswerEdits.None with { HiddenTags = hiddenTags };
+        }
+    }
+
+    /// <summary>
+    /// Replaces the user's corrections of the answer about a kit's content, for every copy of the kit; the search
+    /// index takes them in at once. A kit without parts has no content to hang them on, so nothing is saved.
+    /// </summary>
+    public void SaveAnswerEdits(long kitId, AnswerEdits edits)
+    {
+        lock (_lock)
+        {
+            using SqliteTransaction transaction = _connection.BeginTransaction();
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = """
+                DELETE FROM kit_answer_edits WHERE content_key = (SELECT content_key FROM kits WHERE id = $kit);
+                DELETE FROM kit_hidden_ai_tags WHERE content_key = (SELECT content_key FROM kits WHERE id = $kit);
+                """;
+            command.Parameters.AddWithValue("$kit", kitId);
+            command.ExecuteNonQuery();
+
+            if (edits.HasTextEdits)
+            {
+                command.CommandText = """
+                    INSERT INTO kit_answer_edits (content_key, faction, unit_type, proxy_for, description)
+                    SELECT content_key, $faction, $unitType, $proxyFor, $description
+                    FROM kits WHERE id = $kit AND content_key IS NOT NULL
+                    """;
+                command.Parameters.AddWithValue("$faction", EditValue(edits.Faction));
+                command.Parameters.AddWithValue("$unitType", EditValue(edits.UnitType));
+                command.Parameters.AddWithValue("$proxyFor", EditValue(edits.ProxyFor));
+                command.Parameters.AddWithValue("$description", EditValue(edits.Description));
+                command.ExecuteNonQuery();
+            }
+
+            command.CommandText = """
+                INSERT OR IGNORE INTO kit_hidden_ai_tags (content_key, tag)
+                SELECT content_key, $tag FROM kits WHERE id = $kit AND content_key IS NOT NULL
+                """;
+            SqliteParameter tagParameter = command.Parameters.Add("$tag", SqliteType.Text);
+            foreach (string tag in edits.HiddenTags.Select(tag => tag.Trim().ToLowerInvariant()).Where(tag => tag.Length > 0))
+            {
+                tagParameter.Value = tag;
+                command.ExecuteNonQuery();
+            }
+
+            IndexKits("k.content_key = (SELECT content_key FROM kits WHERE id = $kit)", ("$kit", kitId));
+            transaction.Commit();
+        }
+    }
+
+    private static object EditValue(string? text)
+    {
+        return text is null ? DBNull.Value : text.Trim();
+    }
+
     /// <summary>Kits with parts whose content has no answer yet, by title.</summary>
     public IReadOnlyList<long> GetKitsWithoutEnrichment()
     {
@@ -1270,10 +1354,11 @@ public sealed partial class CatalogDatabase : IDisposable
                    k.collection,
                    ifnull(k.creator, ''),
                    concat_ws(' ', (SELECT group_concat(t.tag, ' ') FROM kit_tags t WHERE t.kit_id = k.id),
-                             e.faction, e.unit_type, e.proxy_for, replace(e.tags, char(10), ' ')),
-                   concat_ws(' ', k.description, e.description),
+                             a.faction, a.unit_type, a.proxy_for,
+                             (SELECT group_concat(t.tag, ' ') FROM kit_answer_tags t WHERE t.content_key = k.content_key)),
+                   concat_ws(' ', k.description, a.description),
                    ifnull((SELECT group_concat(f.name, ' ') FROM files f WHERE f.kit_id = k.id AND f.kind IN {MeshKinds}), '')
-            FROM kits k LEFT JOIN kit_enrichments e ON e.content_key = k.content_key
+            FROM kits k LEFT JOIN kit_answers a ON a.content_key = k.content_key
             WHERE {condition};
             """;
         command.Parameters.AddWithValue(parameter.Name, parameter.Value);
@@ -1435,6 +1520,39 @@ public sealed partial class CatalogDatabase : IDisposable
                     tag  TEXT PRIMARY KEY,
                     tone TEXT NOT NULL
                 ) WITHOUT ROWID;
+                """);
+        }
+
+        if (version < 6)
+        {
+            // The user's corrections of the AI's answers, by content like the answers, kept apart from them so a new
+            // answer can't overwrite a correction. A null column keeps the AI's value. The views put the corrections
+            // over the answers; everything that shows or searches an answer reads them.
+            MigrateTo(6, """
+                CREATE TABLE kit_answer_edits (
+                    content_key TEXT PRIMARY KEY,
+                    faction     TEXT,
+                    unit_type   TEXT,
+                    proxy_for   TEXT,
+                    description TEXT
+                ) WITHOUT ROWID;
+                CREATE TABLE kit_hidden_ai_tags (
+                    content_key TEXT NOT NULL,
+                    tag         TEXT NOT NULL,
+                    PRIMARY KEY (content_key, tag)
+                ) WITHOUT ROWID;
+                CREATE VIEW kit_answers (content_key, faction, unit_type, proxy_for, description) AS
+                    SELECT e.content_key, ifnull(x.faction, e.faction), ifnull(x.unit_type, e.unit_type),
+                           ifnull(x.proxy_for, e.proxy_for), ifnull(x.description, e.description)
+                    FROM kit_enrichments e LEFT JOIN kit_answer_edits x ON x.content_key = e.content_key
+                    UNION ALL
+                    SELECT x.content_key, ifnull(x.faction, ''), ifnull(x.unit_type, ''), ifnull(x.proxy_for, ''),
+                           ifnull(x.description, '')
+                    FROM kit_answer_edits x
+                    WHERE NOT EXISTS (SELECT 1 FROM kit_enrichments e WHERE e.content_key = x.content_key);
+                CREATE VIEW kit_answer_tags (content_key, tag) AS
+                    SELECT t.content_key, t.tag FROM kit_enrichment_tags t
+                    WHERE NOT EXISTS (SELECT 1 FROM kit_hidden_ai_tags h WHERE h.content_key = t.content_key AND h.tag = t.tag);
                 """);
         }
     }
