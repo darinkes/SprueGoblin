@@ -488,6 +488,19 @@
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
                 <TextBlock Classes="muted" Text="{Binding AiNote}" IsVisible="{Binding HasEnrichment}" TextWrapping="Wrap" />
+                <!-- An answer to an older question suggests asking again, in the hint's gold, until the kit is queued for it. -->
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                  <Grid.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                      <Binding Path="IsAnswerOutdated" />
+                      <Binding Path="!IsInQueue" />
+                    </MultiBinding>
+                  </Grid.IsVisible>
+                  <ic:SymbolIcon Symbol="ArrowSync" FontSize="14" Foreground="{StaticResource TagGoldBrush}" VerticalAlignment="Top"
+                                 Margin="0,1,0,0" />
+                  <TextBlock Grid.Column="1" Text="{x:Static res:KitStrings.AnswerOutdated}" Foreground="{StaticResource TagGoldBrush}"
+                             FontSize="{StaticResource CaptionFontSize}" TextWrapping="Wrap" />
+                </Grid>
                 <!-- A corrected answer says so, with the way back to what the AI said. -->
                 <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding IsCorrected}">
                   <Border Classes="badge corrected">
