@@ -281,25 +281,26 @@ public sealed class LibraryViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task Filters_KeepTheirSelection_WhenTheLibraryIsScannedAgain()
+    public async Task ActiveTags_StayActive_WhenTheLibraryIsScannedAgain()
     {
         LibraryViewModel viewModel = Create();
         await viewModel.RefreshCommand.ExecuteAsync(null);
-        viewModel.SelectedCreator = viewModel.CreatorChoices.Single(choice => choice.Label == "MakerMoss");
+        viewModel.TagGroups.Single(group => group.Kind == TagKind.Creator).Tags.Single(tag => tag.Name == "MakerMoss").ToggleCommand.Execute(null);
 
         await viewModel.RefreshCommand.ExecuteAsync(null);
 
-        Assert.Equal("MakerMoss", viewModel.SelectedCreator?.Value);
+        Assert.Equal("MakerMoss", Assert.Single(viewModel.ActiveTags).Name);
         Assert.Equal(["Pike goblins"], viewModel.Kits.Select(kit => kit.Title));
     }
 
     [Fact]
-    public async Task Filters_WithoutMatches_SaySo()
+    public async Task TagsWithoutMatches_SaySo()
     {
         LibraryViewModel viewModel = Create();
         await viewModel.RefreshCommand.ExecuteAsync(null);
+        viewModel.TagGroups.Single(group => group.Kind == TagKind.Part).Tags.Single(tag => tag.Name == "Head").ToggleCommand.Execute(null);
 
-        viewModel.SelectedFileType = viewModel.FileTypeChoices.Single(choice => choice.Label == "3MF");
+        viewModel.SelectedCollection = viewModel.Collections.Single(collection => collection.Name == "devils");
 
         Assert.Empty(viewModel.Kits);
         Assert.Equal("No kit matches these filters.", viewModel.EmptyText);
@@ -365,67 +366,26 @@ public sealed class LibraryViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task DescribeAll_AsksAboutEveryKitWithoutAnAnswer()
+    public async Task DescribingEverything_FillsTheAiTags()
     {
         var enricher = new FakeEnricher();
         LibraryViewModel viewModel = Create(enricher: enricher);
         await viewModel.RefreshCommand.ExecuteAsync(null);
-        Assert.Equal(3, viewModel.UndescribedCount);
-        Assert.True(viewModel.DescribeAllCommand.CanExecute(null));
 
-        await viewModel.DescribeAllCommand.ExecuteAsync(null);
+        viewModel.Queue.AddAllUndescribedCommand.Execute(null);
+        await viewModel.Queue.WhenIdle();
 
         Assert.Equal(["Brass Behemoth", "Mutant", "Pike goblins"], enricher.Asked);
-        Assert.Empty(_catalog.GetKitsWithoutEnrichment());
-        Assert.Equal(0, viewModel.UndescribedCount);
-        Assert.False(viewModel.DescribeAllCommand.CanExecute(null));
+        Assert.Equal("3 kits", viewModel.PageSubtitle);
 
-        // The answers are in the search index and the faction filter at once.
+        // The answers are searchable and offered as tags at once.
         viewModel.SearchText = "Faction of Mutant";
         Assert.Equal(["Mutant"], viewModel.Kits.Select(kit => kit.Title));
         viewModel.SearchText = "";
-        viewModel.SelectedFaction = viewModel.FactionChoices.Single(choice => choice.Label == "Faction of Brass Behemoth");
+        TagViewModel faction = viewModel.TagGroups.Single(group => group.Kind == TagKind.Faction).Tags.Single(tag => tag.Name == "Faction of Brass Behemoth");
+        faction.ToggleCommand.Execute(null);
         Assert.Equal(["Brass Behemoth"], viewModel.Kits.Select(kit => kit.Title));
     }
-
-    [Fact]
-    public async Task DescribeAll_CountsForAProgressBar()
-    {
-        List<int> totals = [];
-        LibraryViewModel? viewModel = null;
-        viewModel = Create(enricher: new FakeEnricher { AfterAnswer = () => totals.Add(viewModel!.DescribeTotal) });
-        await viewModel.RefreshCommand.ExecuteAsync(null);
-
-        await viewModel.DescribeAllCommand.ExecuteAsync(null);
-
-        Assert.Equal([3, 3, 3], totals);
-        Assert.Equal(0, viewModel.DescribeTotal);
-        Assert.Equal(0, viewModel.DescribeDone);
-    }
-
-    [Fact]
-    public async Task WithoutAi_ThereIsNothingToDescribe()
-    {
-        LibraryViewModel viewModel = Create();
-
-        await viewModel.RefreshCommand.ExecuteAsync(null);
-
-        Assert.False(viewModel.CanDescribeAll);
-        Assert.False(viewModel.DescribeAllCommand.CanExecute(null));
-    }
-
-    [Fact]
-    public async Task DescribeAll_WhenTheServerIsDown_SaysWhy()
-    {
-        LibraryViewModel viewModel = Create(enricher: new FakeEnricher { FailFor = ["Brass Behemoth", "Mutant", "Pike goblins"] });
-        await viewModel.RefreshCommand.ExecuteAsync(null);
-
-        await viewModel.DescribeAllCommand.ExecuteAsync(null);
-
-        Assert.Contains("No answer for Pike goblins.", viewModel.DescribeProblem, StringComparison.Ordinal);
-        Assert.Equal(3, viewModel.UndescribedCount);
-    }
-
     private static string LibraryStringsNoKits => App.Resources.LibraryStrings.NoKits;
 
     private LibraryViewModel Create(string? folder = null, FakeEnricher? enricher = null, ISystemActions? system = null, Core.AppSettings? settings = null)

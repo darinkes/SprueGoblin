@@ -378,37 +378,6 @@ public sealed partial class CatalogDatabase : IDisposable
         }
     }
 
-    /// <summary>The collections, creators, sites and factions the catalog's kits have, for the library's filters.</summary>
-    public FilterOptions GetFilterOptions()
-    {
-        lock (_lock)
-        {
-            return new FilterOptions(
-                DistinctValues("collection"),
-                DistinctValues("creator"),
-                DistinctValues("site"),
-                Factions());
-        }
-    }
-
-    /// <summary>The factions of the answers that belong to a kit in the catalog; answers to old content don't count.</summary>
-    private List<string> Factions()
-    {
-        using SqliteCommand command = _connection.CreateCommand();
-        command.CommandText = """
-            SELECT DISTINCT e.faction FROM kits k JOIN kit_enrichments e ON e.content_key = k.content_key
-            WHERE e.faction <> '' ORDER BY e.faction COLLATE NOCASE
-            """;
-        List<string> factions = [];
-        using SqliteDataReader reader = command.ExecuteReader();
-        while (reader.Read())
-        {
-            factions.Add(reader.GetString(0));
-        }
-
-        return factions;
-    }
-
     public CatalogKit? GetKit(long id)
     {
         lock (_lock)
@@ -965,7 +934,11 @@ public sealed partial class CatalogDatabase : IDisposable
             command.Parameters.AddWithValue("$match", match);
         }
 
-        AppendFilters(sql, command, query);
+        if (query.Collection is { } collection)
+        {
+            sql.Append(" AND k.collection = $collection");
+            command.Parameters.AddWithValue("$collection", collection);
+        }
 
         // Tags of one kind widen the view (Dusk Guard or Tower Sons), different kinds narrow it.
         int index = 0;
@@ -982,60 +955,6 @@ public sealed partial class CatalogDatabase : IDisposable
             string kindParameter = $"$tagKind{index++}";
             command.Parameters.AddWithValue(kindParameter, kind.Key.ToString());
             sql.Append(CultureInfo.InvariantCulture, $" AND k.id IN (SELECT kit_id FROM tag_rows WHERE kind = {kindParameter} AND name IN ({string.Join(", ", names)}))");
-        }
-    }
-
-    /// <summary>Adds a condition per filter that is set, each value as a parameter.</summary>
-    private static void AppendFilters(StringBuilder sql, SqliteCommand command, KitQuery query)
-    {
-        if (query.Collection is { } collection)
-        {
-            sql.Append(" AND k.collection = $collection");
-            command.Parameters.AddWithValue("$collection", collection);
-        }
-
-        if (query.Creator is { } creator)
-        {
-            sql.Append(" AND k.creator = $creator");
-            command.Parameters.AddWithValue("$creator", creator);
-        }
-
-        if (query.Site is { } site)
-        {
-            sql.Append(" AND k.site = $site");
-            command.Parameters.AddWithValue("$site", site);
-        }
-
-        if (query.FileType is { } fileType)
-        {
-            string kinds = fileType switch
-            {
-                ModelFileType.Stl => "('BinaryStl', 'AsciiStl')",
-                ModelFileType.Obj => "('Obj')",
-                _ => "('ThreeMf')",
-            };
-            sql.Append($" AND EXISTS (SELECT 1 FROM files f WHERE f.kit_id = k.id AND f.kind IN {kinds})");
-        }
-
-        if (query.Supports == SupportFilter.WithUnsupported)
-        {
-            sql.Append($" AND EXISTS (SELECT 1 FROM files f WHERE f.kit_id = k.id AND f.kind IN {MeshKinds} AND f.support NOT IN ('Supported', 'Presupported'))");
-        }
-        else if (query.Supports == SupportFilter.WithSupported)
-        {
-            sql.Append(" AND EXISTS (SELECT 1 FROM files f WHERE f.kit_id = k.id AND f.support IN ('Supported', 'Presupported'))");
-        }
-
-        if (query.Role is { } role)
-        {
-            sql.Append($" AND EXISTS (SELECT 1 FROM files f WHERE f.kit_id = k.id AND f.kind IN {MeshKinds} AND f.role = $role)");
-            command.Parameters.AddWithValue("$role", role.ToString());
-        }
-
-        if (query.Faction is { } faction)
-        {
-            sql.Append(" AND EXISTS (SELECT 1 FROM kit_enrichments e WHERE e.content_key = k.content_key AND e.faction = $faction)");
-            command.Parameters.AddWithValue("$faction", faction);
         }
     }
 
@@ -1063,20 +982,6 @@ public sealed partial class CatalogDatabase : IDisposable
     private static IReadOnlyList<string> Lines(string? text)
     {
         return text is null ? [] : text.Split('\n');
-    }
-
-    private List<string> DistinctValues(string column)
-    {
-        using SqliteCommand command = _connection.CreateCommand();
-        command.CommandText = $"SELECT DISTINCT {column} FROM kits WHERE {column} IS NOT NULL AND {column} <> '' ORDER BY {column} COLLATE NOCASE";
-        List<string> values = [];
-        using SqliteDataReader reader = command.ExecuteReader();
-        while (reader.Read())
-        {
-            values.Add(reader.GetString(0));
-        }
-
-        return values;
     }
 
     private static string? NullableString(SqliteDataReader reader, int ordinal)

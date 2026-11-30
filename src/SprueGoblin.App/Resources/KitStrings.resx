@@ -135,9 +135,6 @@
   <data name="Describing" xml:space="preserve">
     <value>Asking {0}…</value>
   </data>
-  <data name="CancelDescribe" xml:space="preserve">
-    <value>Cancel</value>
-  </data>
   <data name="DescribeFailed" xml:space="preserve">
     <value>No description: {0}</value>
   </data>

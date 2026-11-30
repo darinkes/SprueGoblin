@@ -23,82 +23,28 @@ public sealed class EnrichmentRunnerTests : IDisposable
     }
 
     [Fact]
-    public async Task Run_SavesEveryAnswer()
+    public async Task EnrichOne_SavesTheAnswer()
     {
-        long[] kits = SaveKits("Peat Walkers", "Brass Behemoth");
+        long kitId = SaveKit("Brass Behemoth");
         var enricher = new FakeEnricher();
 
-        EnrichmentRunResult result = await Runner(enricher).RunAsync(kits, progress: null, TestContext.Current.CancellationToken);
+        await Runner(enricher).EnrichOneAsync(kitId, TestContext.Current.CancellationToken);
 
-        Assert.Equal(new EnrichmentRunResult(Enriched: 2, Failed: 0, StoppedBecause: null), result);
-        Assert.Equal(["Peat Walkers", "Brass Behemoth"], enricher.Asked);
-        StoredEnrichment stored = Assert.IsType<StoredEnrichment>(_catalog.GetEnrichment(kits[1]));
+        StoredEnrichment stored = Assert.IsType<StoredEnrichment>(_catalog.GetEnrichment(kitId));
         Assert.Equal("ollama", stored.Provider);
         Assert.Equal("fake-model", stored.Model);
         Assert.Equal("Faction of Brass Behemoth", stored.Enrichment.Faction);
-        Assert.Empty(_catalog.GetKitsWithoutEnrichment());
     }
 
     [Fact]
-    public async Task AKitThatFails_IsSkipped()
+    public async Task EnrichOne_ReportsAFailure_AndSavesNothing()
     {
-        long[] kits = SaveKits("Peat Walkers", "Brass Behemoth", "Bogbloats");
-        var enricher = new FakeEnricher { FailFor = ["Brass Behemoth"] };
+        long kitId = SaveKit("Brass Behemoth");
 
-        EnrichmentRunResult result = await Runner(enricher).RunAsync(kits, progress: null, TestContext.Current.CancellationToken);
+        await Assert.ThrowsAsync<EnrichmentException>(() =>
+            Runner(new FakeEnricher { FailFor = ["Brass Behemoth"] }).EnrichOneAsync(kitId, TestContext.Current.CancellationToken));
 
-        Assert.Equal(new EnrichmentRunResult(Enriched: 2, Failed: 1, StoppedBecause: null), result);
-        Assert.Equal([kits[1]], _catalog.GetKitsWithoutEnrichment());
-    }
-
-    [Fact]
-    public async Task WhenEveryKitFails_TheRunStopsSoon()
-    {
-        // An unreachable server fails every kit; there is no point in going through the whole library.
-        long[] kits = SaveKits("a", "b", "c", "d", "e");
-        var enricher = new FakeEnricher { FailFor = ["a", "b", "c", "d", "e"] };
-
-        EnrichmentRunResult result = await Runner(enricher).RunAsync(kits, progress: null, TestContext.Current.CancellationToken);
-
-        Assert.Equal(EnrichmentRunner.FailuresInARowToStop, enricher.Asked.Count);
-        Assert.Equal(new EnrichmentRunResult(Enriched: 0, Failed: EnrichmentRunner.FailuresInARowToStop, StoppedBecause: "No answer for c."), result);
-    }
-
-    [Fact]
-    public async Task Progress_NamesTheKitAndCounts()
-    {
-        long[] kits = SaveKits("Peat Walkers", "Brass Behemoth");
-        var progress = new RecordingProgress();
-
-        await Runner(new FakeEnricher { FailFor = ["Peat Walkers"] }).RunAsync(kits, progress, TestContext.Current.CancellationToken);
-
-        Assert.Equal(
-            [(0, 0, "Peat Walkers"), (1, 1, "Brass Behemoth"), (2, 1, null)],
-            progress.Reports.Select(report => (report.Done, report.Failed, report.CurrentTitle)));
-        Assert.All(progress.Reports, report => Assert.Equal(2, report.Total));
-    }
-
-    [Fact]
-    public async Task Cancelling_KeepsWhatWasDone()
-    {
-        long[] kits = SaveKits("Peat Walkers", "Brass Behemoth");
-        using var cancellation = new CancellationTokenSource();
-        var enricher = new FakeEnricher { AfterAnswer = cancellation.Cancel };
-
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Runner(enricher).RunAsync(kits, progress: null, cancellation.Token));
-
-        Assert.Equal([kits[1]], _catalog.GetKitsWithoutEnrichment());
-    }
-
-    [Fact]
-    public async Task AKitGoneSinceTheListWasMade_IsLeftOut()
-    {
-        long[] kits = SaveKits("Peat Walkers");
-        var enricher = new FakeEnricher();
-
-        EnrichmentRunResult result = await Runner(enricher).RunAsync([kits[0], 999], progress: null, TestContext.Current.CancellationToken);
-
-        Assert.Equal(new EnrichmentRunResult(Enriched: 1, Failed: 0, StoppedBecause: null), result);
+        Assert.Null(_catalog.GetEnrichment(kitId));
     }
 
     [Theory]
@@ -117,27 +63,10 @@ public sealed class EnrichmentRunnerTests : IDisposable
         return new EnrichmentRunner(_catalog, enricher, "ollama", kitId => EnrichmentRequestBuilder.Build(_catalog, kitId, _ => null, _ => null));
     }
 
-    /// <summary>Saves one kit per title, each with a part of its own; returns their ids in the given order.</summary>
-    private long[] SaveKits(params string[] titles)
+    private long SaveKit(string title)
     {
-        Kit[] kits = [.. titles.Select(title =>
-        {
-            var file = new LibraryFile($"{title}/body.stl", 1000, DateTime.UnixEpoch, FileKind.BinaryStl, 12, $"fp-{title}");
-            return new Kit(title, "", title, IsLooseFile: false, new SourceInfo(), null, [new KitFile(file)]);
-        })];
-        _catalog.SaveScan(_folder.Combine("library"), kits, s_scannedAt);
-        IReadOnlyList<KitSummary> saved = _catalog.Search("");
-        return [.. titles.Select(title => saved.Single(kit => kit.Title == title).Id)];
-    }
-
-    /// <summary>Records reports as they come; a <see cref="Progress{T}"/> would post them later.</summary>
-    private sealed class RecordingProgress : IProgress<EnrichmentProgress>
-    {
-        public List<EnrichmentProgress> Reports { get; } = [];
-
-        public void Report(EnrichmentProgress value)
-        {
-            Reports.Add(value);
-        }
+        var file = new LibraryFile($"{title}/body.stl", 1000, DateTime.UnixEpoch, FileKind.BinaryStl, 12, $"fp-{title}");
+        _catalog.SaveScan(_folder.Combine("library"), [new Kit(title, "", title, IsLooseFile: false, new SourceInfo(), null, [new KitFile(file)])], s_scannedAt);
+        return _catalog.Search("").Single().Id;
     }
 }

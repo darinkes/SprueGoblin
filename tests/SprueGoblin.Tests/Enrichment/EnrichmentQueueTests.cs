@@ -152,6 +152,38 @@ public sealed class EnrichmentQueueTests : IDisposable
         Assert.Single(_catalog.GetQueue());
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheLastChange_SaysTheRunIsOver(bool fails)
+    {
+        // The status line reads the queue when it changes; it must not keep "Describing…" after the last kit.
+        EnrichmentQueue queue = Queue(new FakeEnricher { FailFor = fails ? ["a"] : [] });
+        List<bool> running = [];
+        queue.Changed += () => running.Add(queue.IsRunning);
+
+        queue.Add([_kits[0]]);
+        await queue.Idle;
+
+        Assert.False(running[^1]);
+    }
+
+    [Fact]
+    public async Task KitsWaitingForAServer_StartOnceOneIsSetUp()
+    {
+        var enricher = new FakeEnricher();
+        EnrichmentRunner? runner = null;
+        var queue = new EnrichmentQueue(_catalog, () => runner);
+        queue.Add([_kits[0]]);
+        await queue.Idle;
+
+        runner = new EnrichmentRunner(_catalog, enricher, "test", id => EnrichmentRequestBuilder.Build(_catalog, id, _ => null, _ => null));
+        queue.SettingsChanged();
+        await queue.Idle;
+
+        Assert.Equal(["a"], enricher.Asked);
+    }
+
     [Fact]
     public async Task Progress_CountsThisRun()
     {

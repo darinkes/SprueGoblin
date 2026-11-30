@@ -23,7 +23,6 @@ public sealed partial class LibraryViewModel : ObservableObject
     private readonly PreviewWorker _previewWorker;
     private readonly ICoverLoader _covers;
     private readonly Func<long, Action, QueueViewModel, KitPageViewModel>? _openKit;
-    private readonly Func<EnrichmentRunner?>? _createEnrichmentRunner;
     private readonly ISystemActions? _system;
     private readonly AppSettings? _settings;
 
@@ -46,7 +45,6 @@ public sealed partial class LibraryViewModel : ObservableObject
         ISystemActions? system = null,
         AppSettings? settings = null)
     {
-        _createEnrichmentRunner = createEnrichmentRunner;
         _system = system;
         CardWidth = settings?.CardWidth ?? DefaultCardWidth;
         Layout = settings?.LibraryShowsDetails == true ? KitLayout.Details : KitLayout.Cards;
@@ -54,15 +52,6 @@ public sealed partial class LibraryViewModel : ObservableObject
         Queue = new QueueViewModel(queue ?? new EnrichmentQueue(catalog, createEnrichmentRunner ?? (() => null)), catalog, CardFor, covers, OpenKit);
         Queue.Refreshed += OnQueueRefreshed;
         SelectedKits.CollectionChanged += OnSelectionChanged;
-
-        // Describing waits while a scan runs; the button has to hear when it ends.
-        RefreshCommand.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == nameof(IAsyncRelayCommand.IsRunning))
-            {
-                DescribeAllCommand.NotifyCanExecuteChanged();
-            }
-        };
         _catalog = catalog;
         _libraryFolders = libraryFolders;
         _scanner = new LibraryScanner(catalog);
@@ -101,9 +90,8 @@ public sealed partial class LibraryViewModel : ObservableObject
     private void CloseKit()
     {
         CurrentKit = null;
-        UpdateFilterChoices();
+        UpdateCollections();
         ShowKits();
-        UpdateDescribeChoice();
     }
 
     [ObservableProperty]
@@ -158,15 +146,23 @@ public sealed partial class LibraryViewModel : ObservableObject
             // Cancelled, e.g. by closing the window. The command would rethrow this on the UI thread and end the
             // app; the catalog already holds whatever was finished.
         }
-        finally
-        {
-            UpdateDescribeChoice();
-        }
+    }
+
+    /// <summary>Scanning and rendering still going, which needs the catalog until it ends.</summary>
+    public IReadOnlyList<Task> RunningWork()
+    {
+        return RefreshCommand.ExecutionTask is { IsCompleted: false } running ? [running] : [];
+    }
+
+    /// <summary>Cancels what <see cref="RunningWork"/> lists; what is finished stays in the catalog.</summary>
+    public void StopWork()
+    {
+        RefreshCancelCommand.Execute(null);
     }
 
     private async Task RefreshCoreAsync(CancellationToken cancellationToken)
     {
-        UpdateFilterChoices();
+        UpdateCollections();
         ShowKits();
         string? problem = null;
         foreach (string folder in _libraryFolders)
@@ -174,7 +170,7 @@ public sealed partial class LibraryViewModel : ObservableObject
             problem ??= await ScanAsync(folder, cancellationToken);
         }
 
-        UpdateFilterChoices();
+        UpdateCollections();
         ShowKits();
         await RenderPreviewsAsync(cancellationToken);
 

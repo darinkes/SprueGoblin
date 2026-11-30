@@ -2,27 +2,6 @@ using SprueGoblin.Core.Scanning;
 
 namespace SprueGoblin.Core.Catalog;
 
-public enum ModelFileType
-{
-    Stl,
-    Obj,
-    ThreeMf,
-}
-
-public enum SupportFilter
-{
-    Any,
-
-    /// <summary>
-    /// Kits with at least one part not marked as supported: what a filament printer can use. Most downloads mark
-    /// nothing, and an unmarked part almost always has no supports.
-    /// </summary>
-    WithUnsupported,
-
-    /// <summary>Kits with at least one supported or pre-supported part, for resin printers.</summary>
-    WithSupported,
-}
-
 public enum KitSort
 {
     /// <summary>Best match while searching, else by title.</summary>
@@ -45,30 +24,16 @@ public enum KitSort
 }
 
 /// <summary>
-/// What to show in the library: search text and filters, each null or Any for "all". Tags of one kind widen the
+/// What to show in the library: search text, a collection and tags, each null for "all". Tags of one kind widen the
 /// view, tags of different kinds narrow it. <paramref name="Descending"/> turns the order of
 /// <paramref name="Sort"/> round.
 /// </summary>
 public sealed record KitQuery(
     string? Text = null,
     string? Collection = null,
-    string? Creator = null,
-    string? Site = null,
-    ModelFileType? FileType = null,
-    SupportFilter Supports = SupportFilter.Any,
-    PartRole? Role = null,
     KitSort Sort = KitSort.BestMatch,
-    string? Faction = null,
     IReadOnlyList<KitTag>? Tags = null,
     bool Descending = false);
-
-/// <summary>The values the library's filters can offer, as found in the catalog, sorted.</summary>
-/// <param name="Factions">The factions the AI named for the kits it described.</param>
-public sealed record FilterOptions(
-    IReadOnlyList<string> Collections,
-    IReadOnlyList<string> Creators,
-    IReadOnlyList<string> Sites,
-    IReadOnlyList<string> Factions);
 
 /// <summary>One kit in a list of search results.</summary>
 /// <param name="Title">The user's title if they gave one, else the scanned one.</param>

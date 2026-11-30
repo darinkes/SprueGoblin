@@ -58,10 +58,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
 
         IReadOnlyList<string> folders = _applySettings(result);
+        // The AI server may have been set up, changed or switched off.
+        Library?.Queue.SettingsChanged();
         if (folders.SequenceEqual(LibraryFolders))
         {
-            // The AI server may have been set up or switched off.
-            Library?.UpdateDescribeChoice();
             return;
         }
 

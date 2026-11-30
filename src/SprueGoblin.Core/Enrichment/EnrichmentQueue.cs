@@ -26,7 +26,8 @@ public sealed class EnrichmentQueue(CatalogDatabase catalog, Func<EnrichmentRunn
     /// <summary>Paused by the user, by three failures in a row, or because a queue was left from the last session.</summary>
     public bool IsPaused { get; private set; } = catalog.GetQueue().Count > 0;
 
-    public bool IsRunning => !_loop.IsCompleted;
+    /// <summary>Works through the queue; false again before the last change of a run is announced.</summary>
+    public bool IsRunning { get; private set; }
 
     /// <summary>The kit the AI is asked about right now; null while nothing runs.</summary>
     public long? CurrentKitId { get; private set; }
@@ -101,6 +102,13 @@ public sealed class EnrichmentQueue(CatalogDatabase catalog, Func<EnrichmentRunn
         EnsureRunning();
     }
 
+    /// <summary>The AI server in the settings may have changed: kits waiting for one start, unless paused.</summary>
+    public void SettingsChanged()
+    {
+        OnChanged();
+        EnsureRunning();
+    }
+
     public void ClearFailed()
     {
         catalog.RemoveFailedFromQueue();
@@ -126,6 +134,7 @@ public sealed class EnrichmentQueue(CatalogDatabase catalog, Func<EnrichmentRunn
         Failed = 0;
         _failedInARow = 0;
         _runClock.Restart();
+        IsRunning = true;
         _loop = RunAsync(runner);
     }
 
@@ -143,6 +152,7 @@ public sealed class EnrichmentQueue(CatalogDatabase catalog, Func<EnrichmentRunn
         {
             CurrentKitId = null;
             _runClock.Stop();
+            IsRunning = false;
             OnChanged();
         }
     }

@@ -89,6 +89,12 @@ public sealed partial class QueueViewModel : ObservableObject
         _queue.Add(kitIds);
     }
 
+    /// <summary>The AI server in the settings may have changed: kits waiting for one can start.</summary>
+    public void SettingsChanged()
+    {
+        _queue.SettingsChanged();
+    }
+
     /// <summary>Puts a kit first and resumes a paused queue: the user asked for this one now.</summary>
     public void DescribeNow(long kitId)
     {
