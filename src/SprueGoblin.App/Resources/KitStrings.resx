@@ -120,4 +120,31 @@
   <data name="RoleBase" xml:space="preserve">
     <value>Base</value>
   </data>
+  <data name="AiSection" xml:space="preserve">
+    <value>AI description</value>
+  </data>
+  <data name="NotDescribed" xml:space="preserve">
+    <value>Not described yet. The AI looks at the names and previews and suggests faction, unit and tags.</value>
+  </data>
+  <data name="Describe" xml:space="preserve">
+    <value>Describe with AI</value>
+  </data>
+  <data name="DescribeAgain" xml:space="preserve">
+    <value>Describe again</value>
+  </data>
+  <data name="Describing" xml:space="preserve">
+    <value>Asking {0}…</value>
+  </data>
+  <data name="CancelDescribe" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="DescribeFailed" xml:space="preserve">
+    <value>No description: {0}</value>
+  </data>
+  <data name="StandsInFor" xml:space="preserve">
+    <value>stands in for {0}</value>
+  </data>
+  <data name="DescribedBy" xml:space="preserve">
+    <value>Described by {0} on {1:d} · {2:P0} sure, by its own account</value>
+  </data>
 </root>

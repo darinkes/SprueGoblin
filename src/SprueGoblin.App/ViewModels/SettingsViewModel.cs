@@ -4,14 +4,17 @@ using CommunityToolkit.Mvvm.Input;
 using SprueGoblin.App.Resources;
 using SprueGoblin.App.Services;
 using SprueGoblin.Core;
+using SprueGoblin.Enrichment;
 
 namespace SprueGoblin.App.ViewModels;
 
 /// <summary>What the settings page hands back when it closes.</summary>
 /// <param name="SlicerPath">The chosen slicer; null for Bambu Studio where it is usually installed.</param>
-public sealed record SettingsResult(IReadOnlyList<string> LibraryFolders, string? SlicerPath);
+/// <param name="AiEndpoint">The AI server's address as typed, trimmed; null for none.</param>
+/// <param name="AiModel">The model on that server, trimmed; null for none.</param>
+public sealed record SettingsResult(IReadOnlyList<string> LibraryFolders, string? SlicerPath, string? AiEndpoint = null, string? AiModel = null);
 
-/// <summary>The settings page: model folders and the slicer. Changes are handed over when it closes.</summary>
+/// <summary>The settings page: model folders, the slicer and the AI server. Changes are handed over when it closes.</summary>
 public sealed partial class SettingsViewModel : ObservableObject
 {
     private readonly IFolderPicker _folderPicker;
@@ -35,6 +38,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         _close = close;
         Folders = [.. settings.LibraryFolders];
         SlicerPath = settings.SlicerPath;
+        AiEndpoint = settings.AiEndpoint ?? "";
+        AiModel = settings.AiModel ?? "";
         SessionNote = sessionFolder is null ? null : Texts.Format(SettingsStrings.SessionNote, sessionFolder);
     }
 
@@ -62,6 +67,35 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     /// <summary>A note when --folder overrides the saved folders for this session; null otherwise.</summary>
     public string? SessionNote { get; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AiProblem))]
+    public partial string AiEndpoint { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AiProblem))]
+    public partial string AiModel { get; set; }
+
+    /// <summary>What keeps the AI server from being used; null when it is complete or left empty on purpose.</summary>
+    public string? AiProblem
+    {
+        get
+        {
+            bool hasEndpoint = !string.IsNullOrWhiteSpace(AiEndpoint);
+            bool hasModel = !string.IsNullOrWhiteSpace(AiModel);
+            if (!hasEndpoint && !hasModel)
+            {
+                return null;
+            }
+
+            if (OpenAiCompatibleOptions.ParseEndpoint(AiEndpoint) is null)
+            {
+                return SettingsStrings.AiEndpointInvalid;
+            }
+
+            return hasModel ? null : SettingsStrings.AiModelMissing;
+        }
+    }
 
     [RelayCommand]
     private async Task AddFolderAsync()
@@ -99,6 +133,12 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private void Close()
     {
-        _close(new SettingsResult([.. Folders], SlicerPath));
+        _close(new SettingsResult([.. Folders], SlicerPath, NullIfEmpty(AiEndpoint), NullIfEmpty(AiModel)));
+    }
+
+    private static string? NullIfEmpty(string text)
+    {
+        string trimmed = text.Trim();
+        return trimmed.Length == 0 ? null : trimmed;
     }
 }

@@ -1,8 +1,10 @@
 using SprueGoblin.App.Services;
 using SprueGoblin.App.ViewModels;
 using SprueGoblin.Core.Catalog;
+using SprueGoblin.Core.Enrichment;
 using SprueGoblin.Core.Scanning;
 using SprueGoblin.Meshes;
+using SprueGoblin.Tests.Enrichment;
 using SprueGoblin.Tests.Meshes;
 using SprueGoblin.Tests.Scanning;
 
@@ -197,12 +199,66 @@ public sealed class LibraryViewModelTests : IDisposable
         Assert.Equal("0 kits", viewModel.Status);
     }
 
+    [Fact]
+    public async Task DescribeAll_AsksAboutEveryKitWithoutAnAnswer()
+    {
+        var enricher = new FakeEnricher();
+        LibraryViewModel viewModel = Create(enricher: enricher);
+        await viewModel.RefreshCommand.ExecuteAsync(null);
+        Assert.Equal(3, viewModel.UndescribedCount);
+        Assert.True(viewModel.DescribeAllCommand.CanExecute(null));
+
+        await viewModel.DescribeAllCommand.ExecuteAsync(null);
+
+        Assert.Equal(["Brass Behemoth", "Mutant", "Pike goblins"], enricher.Asked);
+        Assert.Empty(_catalog.GetKitsWithoutEnrichment());
+        Assert.Equal(0, viewModel.UndescribedCount);
+        Assert.False(viewModel.DescribeAllCommand.CanExecute(null));
+
+        // The answers are in the search index and the faction filter at once.
+        viewModel.SearchText = "Faction of Mutant";
+        Assert.Equal(["Mutant"], viewModel.Kits.Select(kit => kit.Title));
+        viewModel.SearchText = "";
+        viewModel.SelectedFaction = viewModel.FactionChoices.Single(choice => choice.Label == "Faction of Brass Behemoth");
+        Assert.Equal(["Brass Behemoth"], viewModel.Kits.Select(kit => kit.Title));
+    }
+
+    [Fact]
+    public async Task WithoutAi_ThereIsNothingToDescribe()
+    {
+        LibraryViewModel viewModel = Create();
+
+        await viewModel.RefreshCommand.ExecuteAsync(null);
+
+        Assert.False(viewModel.CanDescribeAll);
+        Assert.False(viewModel.DescribeAllCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task DescribeAll_WhenTheServerIsDown_SaysWhy()
+    {
+        LibraryViewModel viewModel = Create(enricher: new FakeEnricher { FailFor = ["Brass Behemoth", "Mutant", "Pike goblins"] });
+        await viewModel.RefreshCommand.ExecuteAsync(null);
+
+        await viewModel.DescribeAllCommand.ExecuteAsync(null);
+
+        Assert.Contains("No answer for Pike goblins.", viewModel.DescribeProblem, StringComparison.Ordinal);
+        Assert.Equal(3, viewModel.UndescribedCount);
+    }
+
     private static string LibraryStringsNoKits => App.Resources.LibraryStrings.NoKits;
 
-    private LibraryViewModel Create(string? folder = null)
+    private LibraryViewModel Create(string? folder = null, FakeEnricher? enricher = null)
     {
         var worker = new PreviewWorker(_catalog, _store, mainSize: 32, sheetCellSize: 24);
-        return new LibraryViewModel(_catalog, [folder ?? _library.Root], worker, _covers);
+        EnrichmentRunner? CreateRunner()
+        {
+            return enricher is null
+                ? null
+                : new EnrichmentRunner(_catalog, enricher, "test", id => EnrichmentRequestBuilder.Build(_catalog, id, _ => null, _ => null));
+        }
+
+        return new LibraryViewModel(_catalog, [folder ?? _library.Root], worker, _covers, createEnrichmentRunner: CreateRunner);
     }
 
     /// <summary>Remembers what it was asked to load instead of decoding pictures, which needs a UI platform.</summary>

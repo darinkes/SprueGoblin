@@ -11,6 +11,7 @@ public sealed partial class LibraryViewModel
     private static readonly FilterChoice s_allCollections = new(LibraryStrings.AllCollections, null);
     private static readonly FilterChoice s_allCreators = new(LibraryStrings.AllCreators, null);
     private static readonly FilterChoice s_allSources = new(LibraryStrings.AllSources, null);
+    private static readonly FilterChoice s_allFactions = new(LibraryStrings.AllFactions, null);
 
     [ObservableProperty]
     public partial IReadOnlyList<FilterChoice> CollectionChoices { get; set; } = [s_allCollections];
@@ -20,6 +21,13 @@ public sealed partial class LibraryViewModel
 
     [ObservableProperty]
     public partial IReadOnlyList<FilterChoice> SiteChoices { get; set; } = [s_allSources];
+
+    /// <summary>The factions the AI named; only "all" until it has described some kits.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasFactions))]
+    public partial IReadOnlyList<FilterChoice> FactionChoices { get; set; } = [s_allFactions];
+
+    public bool HasFactions => FactionChoices.Count > 1;
 
     private static readonly FilterChoice[] s_fileTypeChoices =
     [
@@ -67,6 +75,9 @@ public sealed partial class LibraryViewModel
     public partial FilterChoice? SelectedSite { get; set; } = s_allSources;
 
     [ObservableProperty]
+    public partial FilterChoice? SelectedFaction { get; set; } = s_allFactions;
+
+    [ObservableProperty]
     public partial FilterChoice? SelectedFileType { get; set; } = s_fileTypeChoices[0];
 
     [ObservableProperty]
@@ -97,7 +108,8 @@ public sealed partial class LibraryViewModel
                 || query.Site is not null
                 || query.FileType is not null
                 || query.Supports != SupportFilter.Any
-                || query.Role is not null;
+                || query.Role is not null
+                || query.Faction is not null;
             return hasFilter || !string.IsNullOrWhiteSpace(query.Text);
         }
     }
@@ -110,21 +122,30 @@ public sealed partial class LibraryViewModel
         FileType: SelectedFileType?.Value as ModelFileType?,
         Supports: SelectedSupports?.Value as SupportFilter? ?? SupportFilter.Any,
         Role: SelectedRole?.Value as PartRole?,
-        Sort: SelectedSort?.Value as KitSort? ?? KitSort.BestMatch);
+        Sort: SelectedSort?.Value as KitSort? ?? KitSort.BestMatch,
+        Faction: SelectedFaction?.Value as string);
 
-    /// <summary>Fills the collection, creator and source lists from the catalog; a selection still offered stays.</summary>
+    /// <summary>Fills the collection, creator, source and faction lists from the catalog; a selection still offered stays.</summary>
     private void UpdateFilterChoices()
     {
         FilterOptions options = _catalog.GetFilterOptions();
         FilterChoice? collection = SelectedCollection;
         FilterChoice? creator = SelectedCreator;
         FilterChoice? site = SelectedSite;
+        FilterChoice? faction = SelectedFaction;
         CollectionChoices = [s_allCollections, .. options.Collections.Select(value => new FilterChoice(value, value))];
         CreatorChoices = [s_allCreators, .. options.Creators.Select(value => new FilterChoice(value, value))];
         SiteChoices = [s_allSources, .. options.Sites.Select(value => new FilterChoice(value, value))];
+        FactionChoices = [s_allFactions, .. options.Factions.Select(value => new FilterChoice(value, value))];
         SelectedCollection = CollectionChoices.Contains(collection) ? collection : s_allCollections;
         SelectedCreator = CreatorChoices.Contains(creator) ? creator : s_allCreators;
         SelectedSite = SiteChoices.Contains(site) ? site : s_allSources;
+        SelectedFaction = FactionChoices.Contains(faction) ? faction : s_allFactions;
+    }
+
+    partial void OnSelectedFactionChanged(FilterChoice? value)
+    {
+        ShowKits();
     }
 
     partial void OnSelectedCollectionChanged(FilterChoice? value)

@@ -57,4 +57,28 @@
   <data name="SessionNote" xml:space="preserve">
     <value>This session uses {0}, given with --folder. Changes here take effect the next time SprueGoblin starts without it.</value>
   </data>
+  <data name="Ai" xml:space="preserve">
+    <value>AI descriptions</value>
+  </data>
+  <data name="AiNote" xml:space="preserve">
+    <value>A language model with vision can name each kit's faction and unit, suggest what it stands in for and add tags. It runs on a server that speaks OpenAI's API, such as Ollama on this or another computer. Only names, texts and small pictures are sent, never the model files. Leave both fields empty to do without.</value>
+  </data>
+  <data name="AiEndpoint" xml:space="preserve">
+    <value>Server address</value>
+  </data>
+  <data name="AiEndpointHint" xml:space="preserve">
+    <value>http://localhost:11434/v1</value>
+  </data>
+  <data name="AiModel" xml:space="preserve">
+    <value>Model</value>
+  </data>
+  <data name="AiModelHint" xml:space="preserve">
+    <value>qwen3.5:35b-a3b</value>
+  </data>
+  <data name="AiEndpointInvalid" xml:space="preserve">
+    <value>The server address must start with http:// or https://, e.g. http://localhost:11434/v1 for Ollama.</value>
+  </data>
+  <data name="AiModelMissing" xml:space="preserve">
+    <value>Name the model the server should use.</value>
+  </data>
 </root>

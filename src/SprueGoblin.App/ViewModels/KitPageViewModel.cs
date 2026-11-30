@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using SprueGoblin.App.Resources;
 using SprueGoblin.App.Services;
 using SprueGoblin.Core.Catalog;
+using SprueGoblin.Core.Enrichment;
 using SprueGoblin.Core.Scanning;
 using SprueGoblin.Meshes;
 
@@ -27,16 +28,20 @@ public sealed partial class KitPageViewModel : ObservableObject
     private readonly Action _close;
     private readonly CancellationTokenSource _loading = new();
     private readonly string _kitFolder;
+    private readonly EnrichmentRunner? _enrichment;
 
+    /// <param name="enrichment">Asks the AI about the kit; null while no AI server is set up.</param>
     public KitPageViewModel(
         CatalogDatabase catalog,
         long kitId,
         PreviewStore previews,
         IImageLoader images,
         ISystemActions system,
-        Action close)
+        Action close,
+        EnrichmentRunner? enrichment = null)
     {
         _system = system;
+        _enrichment = enrichment;
         _catalog = catalog;
         _close = close;
         CatalogKit kit = catalog.GetKit(kitId) ?? throw new ArgumentException($"There is no kit {kitId}.", nameof(kitId));
@@ -59,6 +64,7 @@ public sealed partial class KitPageViewModel : ObservableObject
             .Select(file => new PictureViewModel(FullPath(file)))];
 
         SelectUnsupported(onlyIfFew: true);
+        Enrichment = catalog.GetEnrichment(kitId);
         _ = LoadImagesAsync(previews, images, _loading.Token);
     }
 
@@ -126,6 +132,53 @@ public sealed partial class KitPageViewModel : ObservableObject
     public bool HasPictures => Pictures.Count > 0;
 
     public string SelectionText => Texts.Format(KitStrings.Selected, SelectedParts.Count, Parts.Count);
+
+    /// <summary>What the AI said about the kit; null until it has been described.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasEnrichment), nameof(ShowsAi), nameof(AiFacts), nameof(AiDescription), nameof(AiTags), nameof(HasAiTags), nameof(AiNote), nameof(DescribeText))]
+    public partial StoredEnrichment? Enrichment { get; set; }
+
+    public bool HasEnrichment => Enrichment is not null;
+
+    /// <summary>Whether an AI server is set up to ask.</summary>
+    public bool CanDescribe => _enrichment is not null;
+
+    /// <summary>The AI panel shows an answer from earlier even when no server is set up any more.</summary>
+    public bool ShowsAi => HasEnrichment || CanDescribe;
+
+    /// <summary>"Dusk Guard · Infantry · stands in for Pike Goblins", leaving out what the AI did not name.</summary>
+    public string? AiFacts
+    {
+        get
+        {
+            if (Enrichment?.Enrichment is not { } answer)
+            {
+                return null;
+            }
+
+            string?[] facts = [answer.Faction, answer.UnitType, answer.ProxyFor.Length > 0 ? Texts.Format(KitStrings.StandsInFor, answer.ProxyFor) : null];
+            return string.Join(" · ", facts.Where(fact => !string.IsNullOrEmpty(fact)));
+        }
+    }
+
+    public string? AiDescription => Enrichment?.Enrichment.Description;
+
+    public IReadOnlyList<string> AiTags => Enrichment?.Enrichment.Tags ?? [];
+
+    public bool HasAiTags => AiTags.Count > 0;
+
+    /// <summary>"Described by qwen3.5:35b-a3b on 30/11/2026, 70% sure"; the model's own guess, not a measurement.</summary>
+    public string? AiNote => Enrichment is { } stored
+        ? Texts.Format(KitStrings.DescribedBy, stored.Model, stored.CreatedAt.ToLocalTime().DateTime, stored.Enrichment.Confidence)
+        : null;
+
+    public string DescribeText => HasEnrichment ? KitStrings.DescribeAgain : KitStrings.Describe;
+
+    public string? DescribingText => _enrichment is { } runner ? Texts.Format(KitStrings.Describing, runner.ModelName) : null;
+
+    /// <summary>Why the last attempt to describe the kit failed; null when it did not.</summary>
+    [ObservableProperty]
+    public partial string? AiMessage { get; set; }
 
     /// <summary>A message after an action, such as a missing slicer; null when there is nothing to say.</summary>
     [ObservableProperty]
@@ -262,10 +315,40 @@ public sealed partial class KitPageViewModel : ObservableObject
         SelectUnsupported(onlyIfFew: false);
     }
 
+    /// <summary>Asks the AI about the kit and shows the answer; a failure is shown, the old answer stays.</summary>
+    [RelayCommand(IncludeCancelCommand = true, CanExecute = nameof(CanDescribe))]
+    private async Task DescribeAsync(CancellationToken cancellationToken)
+    {
+        AiMessage = null;
+        try
+        {
+            await _enrichment!.EnrichOneAsync(Kit.Id, cancellationToken);
+            Enrichment = _catalog.GetEnrichment(Kit.Id);
+        }
+        catch (EnrichmentException e)
+        {
+            AiMessage = Texts.Format(KitStrings.DescribeFailed, e.Message);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // Cancelled by the user or by leaving the page; the command would rethrow this and end the app.
+        }
+    }
+
+    partial void OnEnrichmentChanged(StoredEnrichment? value)
+    {
+        IReadOnlyList<PartEnrichment> answered = value?.Enrichment.Parts ?? [];
+        foreach (PartViewModel part in Parts)
+        {
+            part.Ai = answered.FirstOrDefault(answer => answer.Name == part.PathInKit);
+        }
+    }
+
     [RelayCommand]
     private void Close()
     {
         _loading.Cancel();
+        DescribeCancelCommand.Execute(null);
         _close();
     }
 

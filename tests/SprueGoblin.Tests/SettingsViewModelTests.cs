@@ -46,6 +46,52 @@ public sealed class SettingsViewModelTests
     }
 
     [Fact]
+    public void Close_HandsOverTheAiServer_Trimmed()
+    {
+        SettingsResult? result = null;
+        var viewModel = new SettingsViewModel(new AppSettings(), new QueuedPicker(), new QueuedFilePicker(), slicerFound: true, sessionFolder: null, closed => result = closed)
+        {
+            AiEndpoint = " http://laptop:11434/v1 ",
+            AiModel = " qwen3.5:35b-a3b ",
+        };
+
+        viewModel.CloseCommand.Execute(null);
+
+        Assert.Equal("http://laptop:11434/v1", result?.AiEndpoint);
+        Assert.Equal("qwen3.5:35b-a3b", result?.AiModel);
+    }
+
+    [Fact]
+    public void EmptyAiFields_SwitchTheAiOff()
+    {
+        SettingsResult? result = null;
+        var settings = new AppSettings { AiEndpoint = "http://laptop:11434/v1", AiModel = "qwen3.5:35b-a3b" };
+        var viewModel = new SettingsViewModel(settings, new QueuedPicker(), new QueuedFilePicker(), slicerFound: true, sessionFolder: null, closed => result = closed);
+
+        viewModel.AiEndpoint = "";
+        viewModel.AiModel = "  ";
+        viewModel.CloseCommand.Execute(null);
+
+        Assert.Null(result?.AiEndpoint);
+        Assert.Null(result?.AiModel);
+    }
+
+    [Theory]
+    [InlineData("http://laptop:11434/v1", "qwen3.5:35b-a3b", false)]
+    [InlineData("", "", false)]
+    [InlineData("laptop:11434", "qwen3.5:35b-a3b", true)]
+    [InlineData("http://laptop:11434/v1", "", true)]
+    public void AnIncompleteAiServer_IsPointedOut(string endpoint, string model, bool hasProblem)
+    {
+        SettingsViewModel viewModel = Create(new AppSettings());
+
+        viewModel.AiEndpoint = endpoint;
+        viewModel.AiModel = model;
+
+        Assert.Equal(hasProblem, viewModel.AiProblem is not null);
+    }
+
+    [Fact]
     public void UseDefaultSlicer_ForgetsTheChosenOne()
     {
         SettingsViewModel viewModel = Create(new AppSettings { SlicerPath = "/opt/orca/orca-slicer" });

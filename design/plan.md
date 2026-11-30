@@ -358,6 +358,32 @@ unsupported parts are sent where there is a choice. The ten-kit sample
 is run through both providers and compared before deciding which one
 does the whole library.
 
+State on 2026-11-30, local provider done end to end: settings for the
+server address and model, an "AI description" panel with a "Describe
+with AI" button on the kit page, "Describe N kits with AI" in the
+library's status bar (progress, time left, stop; three failures in a
+row end the run), a faction filter, and the answers in the search
+index. A file name that states a part's role (arm, leg, head, body,
+backpack, shoulder, wing, shield) beats the model's answer.
+
+The ten-kit sample (`Enrich_Sample`, reports per model), after the
+prompt learnt the gods' armies and devils:
+
+| | qwen3.5:35b-a3b | gemma4:31b-it-q8_0 |
+|---|---|---|
+| Time for ten kits | 3.4 min (5–58 s a kit) | 18.5 min (30–200 s a kit) |
+| Whole library, estimated | about 50 min | about 4.4 h |
+| Faction | 9 of 10; Peat Walkers as "Cinder Devils (Nettle)" | 10 of 10 |
+| Proxy | Bogbloats as a "Nettle Devil Engine", nether as a Cinder Walker | Fetid Fly-drone, Hearth Golem: right |
+| Unit type | "Bits" for three complete kits | right everywhere |
+| Confidence | 0.85–0.95, also when wrong | 0.85–1.0, also when wrong |
+
+Neither model gives a usable confidence. gemma is clearly better and
+four to five times slower; qwen also called a Cinder Spawn a Kiln
+Brass Behemoth, 95 % sure. Next: the maintainer looks at both reports and
+picks the local model for a whole run; then the same sample through
+Claude for comparison (costs money: estimate and go-ahead first).
+
 The rest applies to both providers; costs and the Batch API only to
 Claude, and a local run shows the expected time instead of a price.
 

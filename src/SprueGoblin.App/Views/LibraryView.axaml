@@ -88,14 +88,32 @@
         <ComboBox Classes="filter" ItemsSource="{Binding CollectionChoices}" SelectedItem="{Binding SelectedCollection}" />
         <ComboBox Classes="filter" ItemsSource="{Binding CreatorChoices}" SelectedItem="{Binding SelectedCreator}" />
         <ComboBox Classes="filter" ItemsSource="{Binding SiteChoices}" SelectedItem="{Binding SelectedSite}" />
+        <ComboBox Classes="filter" ItemsSource="{Binding FactionChoices}" SelectedItem="{Binding SelectedFaction}"
+                  IsVisible="{Binding HasFactions}" />
         <ComboBox Classes="filter" ItemsSource="{Binding FileTypeChoices}" SelectedItem="{Binding SelectedFileType}" />
         <ComboBox Classes="filter" ItemsSource="{Binding SupportChoices}" SelectedItem="{Binding SelectedSupports}" />
         <ComboBox Classes="filter" ItemsSource="{Binding RoleChoices}" SelectedItem="{Binding SelectedRole}" />
         <ComboBox Classes="filter" ItemsSource="{Binding SortChoices}" SelectedItem="{Binding SelectedSort}" />
       </WrapPanel>
 
-      <Border DockPanel.Dock="Bottom" Background="{StaticResource PanelBrush}" Padding="26,8">
-        <TextBlock Classes="muted" Text="{Binding Status}" TextTrimming="CharacterEllipsis" />
+      <!-- Status line, and describing every kit the AI has not seen yet. -->
+      <Border DockPanel.Dock="Bottom" Background="{StaticResource PanelBrush}" Padding="26,6">
+        <DockPanel>
+          <Panel DockPanel.Dock="Right" Margin="16,0,0,0">
+            <Panel IsVisible="{Binding CanDescribeAll}">
+              <Button Classes="subtle" Content="{Binding DescribeAllText}" Command="{Binding DescribeAllCommand}"
+                      IsVisible="{Binding !DescribeAllCommand.IsRunning}" />
+            </Panel>
+            <Button Classes="subtle" Content="{x:Static res:LibraryStrings.StopDescribing}" Command="{Binding DescribeAllCancelCommand}"
+                    IsVisible="{Binding DescribeAllCommand.IsRunning}" />
+          </Panel>
+          <StackPanel VerticalAlignment="Center" Spacing="2">
+            <TextBlock Classes="muted" Text="{Binding Status}" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{Binding DescribeProblem}" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap"
+                       FontSize="{StaticResource CaptionFontSize}"
+                       IsVisible="{Binding DescribeProblem, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          </StackPanel>
+        </DockPanel>
       </Border>
 
       <Panel>

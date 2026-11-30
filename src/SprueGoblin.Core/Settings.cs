@@ -12,6 +12,15 @@ public sealed class AppSettings
     /// <summary>The slicer to open parts in; null for Bambu Studio where it is usually installed.</summary>
     public string? SlicerPath { get; set; }
 
+    /// <summary>
+    /// The base address of a server that speaks OpenAI's chat completions API and describes kits, e.g.
+    /// "http://localhost:11434/v1" for Ollama. Null: no AI.
+    /// </summary>
+    public string? AiEndpoint { get; set; }
+
+    /// <summary>The model on that server, e.g. "qwen3.5:35b-a3b".</summary>
+    public string? AiModel { get; set; }
+
     /// <summary>Where the main window was when SprueGoblin closed. Null until the first exit: then it opens centred.</summary>
     public WindowPlacement? MainWindow { get; set; }
 }

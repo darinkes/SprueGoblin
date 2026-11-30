@@ -105,4 +105,37 @@
   <data name="NoPreviewYet" xml:space="preserve">
     <value>No preview yet</value>
   </data>
+  <data name="DescribeOneKit" xml:space="preserve">
+    <value>Describe {0} kit with AI</value>
+  </data>
+  <data name="DescribeKits" xml:space="preserve">
+    <value>Describe {0} kits with AI</value>
+  </data>
+  <data name="StopDescribing" xml:space="preserve">
+    <value>Stop describing</value>
+  </data>
+  <data name="DescribingKits" xml:space="preserve">
+    <value>Describing kits with {0}: {1} of {2}</value>
+  </data>
+  <data name="DescribingKitsTimeLeft" xml:space="preserve">
+    <value>Describing kits with {0}: {1} of {2}, about {3} min left</value>
+  </data>
+  <data name="DescribedOneKit" xml:space="preserve">
+    <value>Described {0} kit</value>
+  </data>
+  <data name="DescribedKits" xml:space="preserve">
+    <value>Described {0} kits</value>
+  </data>
+  <data name="DescribedKitsSomeFailed" xml:space="preserve">
+    <value>Described {0} kits; {1} got no answer and can be tried again</value>
+  </data>
+  <data name="DescribeCancelled" xml:space="preserve">
+    <value>Stopped describing; the kits described so far keep their answers</value>
+  </data>
+  <data name="DescribeStopped" xml:space="preserve">
+    <value>Describing stopped, the AI server gave no answer three times in a row: {0}</value>
+  </data>
+  <data name="AllFactions" xml:space="preserve">
+    <value>All factions</value>
+  </data>
 </root>

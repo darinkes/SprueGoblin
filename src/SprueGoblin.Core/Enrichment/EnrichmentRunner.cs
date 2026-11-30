@@ -50,10 +50,7 @@ public sealed class EnrichmentRunner(
             progress?.Report(new EnrichmentProgress(done, kitIds.Count, failed, kit.DisplayTitle, TimeLeft(done, kitIds.Count, clock.Elapsed)));
             try
             {
-                // Reading previews and shrinking pictures takes a moment; keep it off the caller's thread.
-                EnrichmentRequest request = await Task.Run(() => buildRequest(kitId), cancellationToken);
-                KitEnrichment answer = await enricher.EnrichAsync(request, cancellationToken);
-                catalog.SaveEnrichment(kitId, provider, enricher.ModelName, answer, DateTimeOffset.UtcNow);
+                await EnrichOneAsync(kitId, cancellationToken);
                 enriched++;
                 failedInARow = 0;
             }
@@ -72,6 +69,19 @@ public sealed class EnrichmentRunner(
 
         progress?.Report(new EnrichmentProgress(done, kitIds.Count, failed, null, TimeSpan.Zero));
         return new EnrichmentRunResult(enriched, failed, null);
+    }
+
+    /// <summary>The model's name, shown while it works.</summary>
+    public string ModelName => enricher.ModelName;
+
+    /// <summary>Asks about one kit and saves the answer.</summary>
+    /// <exception cref="EnrichmentException">The model could not be reached or gave no usable answer.</exception>
+    public async Task EnrichOneAsync(long kitId, CancellationToken cancellationToken)
+    {
+        // Reading previews and shrinking pictures takes a moment; keep it off the caller's thread.
+        EnrichmentRequest request = await Task.Run(() => buildRequest(kitId), cancellationToken);
+        KitEnrichment answer = await enricher.EnrichAsync(request, cancellationToken);
+        catalog.SaveEnrichment(kitId, provider, enricher.ModelName, answer, DateTimeOffset.UtcNow);
     }
 
     /// <summary>The kits left at the average pace of those done; null before the first one is done.</summary>

@@ -90,26 +90,32 @@ src/
     Resources/           UI texts: <Area>Strings.resx (English), Texts helper
     Services/            AppServices (the long-lived services)
     Styles/              Tokens.axaml: every colour, size and radius
-    ViewModels/          MainWindow
-    Views/               MainWindow
+    ViewModels/          Main window, library (+ filters, AI run), kit page,
+                         settings
+    Views/               The same pages in AXAML
     App.axaml(.cs)       Composition root: services and view models wired by hand
   SprueGoblin.Core/      No UI. App data paths and settings
     Scanning/            File classifier, name heuristics, README readers,
                          library layout, kit analyzer, fingerprints, scanner
-    Catalog/             CatalogDatabase: SQLite with FTS5; mesh facts
+    Catalog/             CatalogDatabase: SQLite with FTS5; mesh facts and
+                         AI answers stored by kit content
+    Enrichment/          What a model is asked and how its answer is read
+                         (prompt, schema), request builder, runner
   SprueGoblin.Meshes/    No UI. STL/OBJ/3MF readers, software renderer,
                          WebP via SkiaSharp, preview store and worker
-tests/SprueGoblin.Tests/ xUnit v3 tests for Core, Meshes and the view
-                         models; Meshes/Expected holds renders checked by
-                         eye; RealLibraryTests run by hand against a real
+  SprueGoblin.Enrichment/ No UI. Providers: OpenAI-compatible servers
+                         (Ollama and others); Claude follows
+tests/SprueGoblin.Tests/ xUnit v3 tests for Core, Meshes, Enrichment and the
+                         view models; Meshes/Expected holds renders checked
+                         by eye; RealLibraryTests run by hand against a real
                          library
 tools/                   publish.ps1
 design/                  plan.md: the plan, step by step
 ```
 
-Planned: `src/SprueGoblin.Enrichment/` (step 4; the only project that
-references the Anthropic package, no UI). App references everything,
-Meshes and Enrichment reference Core, and only App references Avalonia.
+App references everything, Meshes and Enrichment reference Core, and only
+App references Avalonia. Enrichment will be the only project that
+references the Anthropic package.
 
 Renders are compared with the pictures in `tests/.../Meshes/Expected`. To
 renew them after a deliberate change to the renderer, set
@@ -249,6 +255,13 @@ Match the maintainer's style:
   activates it; click somewhere harmless first. Never send clicks or keys
   while a system prompt (firewall, UAC) or the maintainer may have the
   focus.
+- **Local models through Ollama's `/v1` API:** thinking models think
+  without end unless `reasoning_effort` is `"none"` (Qwen 3.5 wrote
+  32,000 tokens of thoughts in nine minutes and no answer). A big model
+  needs minutes for a large kit, longer than `HttpClient`'s default
+  timeout of 100 seconds; take clients from
+  `OpenAiCompatibleEnricher.CreateHttpClient`, which leaves the waiting
+  to the enricher.
 - **CI is untested until the repository is on GitHub:** the workflow
   builds on Windows, Linux and macOS, but has never run. Expect to fix
   small things on its first run.

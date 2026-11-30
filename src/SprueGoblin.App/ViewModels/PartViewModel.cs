@@ -2,6 +2,7 @@ using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using SprueGoblin.App.Resources;
 using SprueGoblin.Core.Catalog;
+using SprueGoblin.Core.Enrichment;
 using SprueGoblin.Core.Scanning;
 
 namespace SprueGoblin.App.ViewModels;
@@ -19,14 +20,26 @@ public sealed partial class PartViewModel(CatalogFile file, string fullPath, str
     /// <summary>Where the part lies inside the kit, e.g. "Unsupported/BB1_Body.stl".</summary>
     public string PathInKit { get; } = pathInKit;
 
+    /// <summary>The path inside the kit and, once described, what the AI saw in the part.</summary>
+    public string ToolTipText => Ai is { Description.Length: > 0 } ai ? $"{PathInKit}\n{ai.Description}" : PathInKit;
+
     public bool IsSupported => File.Support is SupportStatus.Supported or SupportStatus.Presupported;
 
-    /// <summary>The role and the support status, e.g. "Arm · Unsupported"; empty when neither is known.</summary>
+    /// <summary>What the AI said about the part; null until a kit has been described.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Labels), nameof(ToolTipText))]
+    public partial PartEnrichment? Ai { get; set; }
+
+    /// <summary>
+    /// The role and the support status, e.g. "Arm · Unsupported"; empty when neither is known. The role comes from
+    /// the file name, or from the AI when the name says nothing.
+    /// </summary>
     public string Labels
     {
         get
         {
-            string?[] labels = [RoleText(File.Role), SupportText(File.Support)];
+            PartRole role = File.Role != PartRole.Unknown ? File.Role : Ai?.Role ?? PartRole.Unknown;
+            string?[] labels = [RoleText(role), SupportText(File.Support)];
             return string.Join(" · ", labels.OfType<string>());
         }
     }

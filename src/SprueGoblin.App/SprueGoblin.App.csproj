@@ -18,6 +18,7 @@
   <ItemGroup>
     <ProjectReference Include="..\SprueGoblin.Core\SprueGoblin.Core.csproj" />
     <ProjectReference Include="..\SprueGoblin.Meshes\SprueGoblin.Meshes.csproj" />
+    <ProjectReference Include="..\SprueGoblin.Enrichment\SprueGoblin.Enrichment.csproj" />
   </ItemGroup>
 
   <!-- UI texts, one file per area: Resources\CommonStrings.resx is English; a translation would be

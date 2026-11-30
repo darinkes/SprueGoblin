@@ -44,8 +44,13 @@ public partial class App : Application
             var system = new SystemActions(services, () => window);
             LibraryViewModel CreateLibrary(IReadOnlyList<string> folders)
             {
-                return new LibraryViewModel(services.Catalog, folders, previewWorker, covers, (kitId, close) =>
-                    new KitPageViewModel(services.Catalog, kitId, services.Previews, images, system, close));
+                return new LibraryViewModel(
+                    services.Catalog,
+                    folders,
+                    previewWorker,
+                    covers,
+                    (kitId, close) => new KitPageViewModel(services.Catalog, kitId, services.Previews, images, system, close, services.CreateEnrichmentRunner()),
+                    services.CreateEnrichmentRunner);
             }
 
             void SaveFolders(IReadOnlyList<string> folders)
@@ -69,13 +74,13 @@ public partial class App : Application
             window.Opened += (_, _) => viewModel.Library?.RefreshCommand.Execute(null);
             window.Closing += async (_, e) =>
             {
-                // A scan or render still running would use the catalog after it is closed: stop it, wait for
-                // it, then close for real.
-                if (viewModel.Library?.RefreshCommand.ExecutionTask is { IsCompleted: false } running)
+                // A scan, render or AI run still going would use the catalog after it is closed: stop them, wait
+                // for them, then close for real.
+                if (viewModel.Library?.RunningWork() is { Count: > 0 } running)
                 {
                     e.Cancel = true;
-                    viewModel.Library.RefreshCancelCommand.Execute(null);
-                    await Task.WhenAny(running);
+                    viewModel.Library.StopWork();
+                    await Task.WhenAll(running.Select(task => Task.WhenAny(task)));
                     window.Close();
                 }
             };

@@ -1,6 +1,8 @@
 using SprueGoblin.App.ViewModels;
 using SprueGoblin.Core;
 using SprueGoblin.Core.Catalog;
+using SprueGoblin.Core.Enrichment;
+using SprueGoblin.Enrichment;
 using SprueGoblin.Meshes;
 
 namespace SprueGoblin.App.Services;
@@ -8,6 +10,15 @@ namespace SprueGoblin.App.Services;
 /// <summary>The app's long-lived services, created once at startup and disposed on exit.</summary>
 public sealed class AppServices : IDisposable
 {
+    /// <summary>Stored with each answer, to tell local answers from Claude's later.</summary>
+    private const string OpenAiCompatibleProvider = "openai-compatible";
+
+    /// <summary>Downloads ship photos of several megapixels; this is plenty for a model to see what a kit is.</summary>
+    private const int MaximumPictureSide = 1024;
+
+    // One client for every request to the AI server, made only once AI is used.
+    private readonly Lazy<HttpClient> _http = new(OpenAiCompatibleEnricher.CreateHttpClient);
+
     public AppServices(AppPaths paths)
     {
         Paths = paths;
@@ -44,6 +55,41 @@ public sealed class AppServices : IDisposable
         }
     }
 
+    /// <summary>
+    /// Asks the AI server in the settings, read anew each time so a changed setting counts at once; null while
+    /// none is set up completely.
+    /// </summary>
+    public EnrichmentRunner? CreateEnrichmentRunner()
+    {
+        if (OpenAiCompatibleOptions.ParseEndpoint(Settings.AiEndpoint) is not { } endpoint || string.IsNullOrWhiteSpace(Settings.AiModel))
+        {
+            return null;
+        }
+
+        var enricher = new OpenAiCompatibleEnricher(_http.Value, new OpenAiCompatibleOptions(endpoint, Settings.AiModel.Trim(), ApiKey: null));
+        return new EnrichmentRunner(Catalog, enricher, OpenAiCompatibleProvider, BuildEnrichmentRequest);
+    }
+
+    /// <summary>The contact sheets rendered for the parts, and the kit's own pictures made small enough to send.</summary>
+    private EnrichmentRequest BuildEnrichmentRequest(long kitId)
+    {
+        return EnrichmentRequestBuilder.Build(Catalog, kitId, ReadContactSheet, path => ImageCodec.ShrinkToWebP(path, MaximumPictureSide));
+    }
+
+    private byte[]? ReadContactSheet(string fingerprint)
+    {
+        try
+        {
+            string path = Previews.SheetPath(fingerprint);
+            return File.Exists(path) ? File.ReadAllBytes(path) : null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // A sheet being written or removed just now: the kit is described without it.
+            return null;
+        }
+    }
+
     public void SaveSettings()
     {
         SettingsStore.Save(Paths.SettingsPath, Settings);
@@ -58,6 +104,8 @@ public sealed class AppServices : IDisposable
         string[] removed = [.. Settings.LibraryFolders.Except(result.LibraryFolders)];
         Settings.LibraryFolders = [.. result.LibraryFolders];
         Settings.SlicerPath = result.SlicerPath;
+        Settings.AiEndpoint = result.AiEndpoint;
+        Settings.AiModel = result.AiModel;
         SaveSettings();
         foreach (string folder in removed)
         {
@@ -69,6 +117,11 @@ public sealed class AppServices : IDisposable
 
     public void Dispose()
     {
+        if (_http.IsValueCreated)
+        {
+            _http.Value.Dispose();
+        }
+
         Catalog.Dispose();
     }
 }

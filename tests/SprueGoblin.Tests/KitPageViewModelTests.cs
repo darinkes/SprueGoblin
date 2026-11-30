@@ -2,8 +2,10 @@ using Avalonia.Media.Imaging;
 using SprueGoblin.App.Services;
 using SprueGoblin.App.ViewModels;
 using SprueGoblin.Core.Catalog;
+using SprueGoblin.Core.Enrichment;
 using SprueGoblin.Core.Scanning;
 using SprueGoblin.Meshes;
+using SprueGoblin.Tests.Enrichment;
 using SprueGoblin.Tests.Meshes;
 using SprueGoblin.Tests.Scanning;
 
@@ -200,17 +202,87 @@ public sealed class KitPageViewModelTests : IDisposable
         Assert.True(closed);
     }
 
+    [Fact]
+    public async Task WithoutAi_ThereIsNothingToDescribe()
+    {
+        _library.Add("cinder/Kit/a.stl", Cube());
+
+        KitPageViewModel page = await Open("Kit");
+
+        Assert.False(page.CanDescribe);
+        Assert.False(page.ShowsAi);
+    }
+
+    [Fact]
+    public async Task Describe_ShowsTheAnswer()
+    {
+        _library
+            .Add("dusk_guard/Pike goblins/files/Body_1.stl", Cube())
+            .Add("dusk_guard/Pike goblins/files/thing.stl", Cube(2));
+        var enricher = new FakeEnricher
+        {
+            Answer = _ => new KitEnrichment("Dusk Guard", "Infantry", "Pike Goblins", "Five soldiers.", ["nettle", "blade"], IsNsfw: false, 0.7,
+                [new PartEnrichment("files/Body_1.stl", PartRole.Weapon, "A bloated torso."), new PartEnrichment("files/thing.stl", PartRole.Backpack, "A pack.")]),
+        };
+        KitPageViewModel page = await Open("Pike goblins", enricher: enricher);
+        Assert.True(page.ShowsAi);
+        Assert.False(page.HasEnrichment);
+
+        await page.DescribeCommand.ExecuteAsync(null);
+
+        Assert.True(page.HasEnrichment);
+        Assert.Equal("Dusk Guard · Infantry · stands in for Pike Goblins", page.AiFacts);
+        Assert.Equal("Five soldiers.", page.AiDescription);
+        Assert.Equal(["nettle", "blade"], page.AiTags);
+        Assert.Contains("fake-model", page.AiNote, StringComparison.Ordinal);
+
+        // The name says torso, so that stays; a part whose name says nothing takes the model's word.
+        PartViewModel body = page.Parts.Single(part => part.PathInKit == "files/Body_1.stl");
+        Assert.Equal("Torso", body.Labels);
+        Assert.Contains("A bloated torso.", body.ToolTipText, StringComparison.Ordinal);
+        Assert.Equal("Backpack", page.Parts.Single(part => part.PathInKit == "files/thing.stl").Labels);
+    }
+
+    [Fact]
+    public async Task DescribeFailing_SaysWhy()
+    {
+        _library.Add("cinder/Kit/a.stl", Cube());
+        KitPageViewModel page = await Open("Kit", enricher: new FakeEnricher { FailFor = ["Kit"] });
+
+        await page.DescribeCommand.ExecuteAsync(null);
+
+        Assert.False(page.HasEnrichment);
+        Assert.Contains("No answer for Kit.", page.AiMessage, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AStoredAnswer_ShowsEvenWithoutAi()
+    {
+        _library.Add("cinder/Kit/a.stl", Cube());
+        KitPageViewModel first = await Open("Kit", enricher: new FakeEnricher());
+        await first.DescribeCommand.ExecuteAsync(null);
+
+        var again = new KitPageViewModel(_catalog, first.Kit.Id, _store, new NoImages(), _system, () => { });
+
+        Assert.True(again.ShowsAi);
+        Assert.False(again.CanDescribe);
+        Assert.Equal("Faction of Kit · Infantry", again.AiFacts);
+    }
+
     private static byte[] Cube(float size = 10)
     {
         return MeshFiles.BinaryStl([.. Shapes.Cube(size).Triangles()]);
     }
 
-    private async Task<KitPageViewModel> Open(string title, Action? close = null)
+    private async Task<KitPageViewModel> Open(string title, Action? close = null, FakeEnricher? enricher = null)
     {
         await new LibraryScanner(_catalog).ScanAsync(_library.Root, progress: null, CancellationToken.None);
         await new PreviewWorker(_catalog, _store, mainSize: 32, sheetCellSize: 24).RunAsync(progress: null, CancellationToken.None);
         long kitId = _catalog.Search("").Single(kit => kit.Title == title).Id;
-        return new KitPageViewModel(_catalog, kitId, _store, new NoImages(), _system, close ?? (() => { }));
+        EnrichmentRunner? runner = enricher is null
+            ? null
+            : new EnrichmentRunner(_catalog, enricher, "test", id => EnrichmentRequestBuilder.Build(_catalog, id, _ => null, _ => null));
+        return new KitPageViewModel(_catalog, kitId, _store, new NoImages(), _system, close ?? (() => { }), runner);
     }
 
     private sealed class NoImages : IImageLoader

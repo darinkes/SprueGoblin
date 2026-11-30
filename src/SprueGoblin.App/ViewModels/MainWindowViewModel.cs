@@ -60,10 +60,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
         IReadOnlyList<string> folders = _applySettings(result);
         if (folders.SequenceEqual(LibraryFolders))
         {
+            // The AI server may have been set up or switched off.
+            Library?.UpdateDescribeChoice();
             return;
         }
 
-        Library?.RefreshCancelCommand.Execute(null);
+        Library?.StopWork();
         LibraryFolders = folders;
         Library = folders.Count > 0 ? _createLibrary?.Invoke(folders) : null;
         Library?.RefreshCommand.Execute(null);

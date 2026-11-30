@@ -130,30 +130,6 @@ public sealed class EnrichmentRunnerTests : IDisposable
         return [.. titles.Select(title => saved.Single(kit => kit.Title == title).Id)];
     }
 
-    private sealed class FakeEnricher : IKitEnricher
-    {
-        public string ModelName => "fake-model";
-
-        public string[] FailFor { get; init; } = [];
-
-        public Action? AfterAnswer { get; init; }
-
-        public List<string> Asked { get; } = [];
-
-        public Task<KitEnrichment> EnrichAsync(EnrichmentRequest request, CancellationToken cancellationToken)
-        {
-            Asked.Add(request.Title);
-            if (FailFor.Contains(request.Title))
-            {
-                throw new EnrichmentException($"No answer for {request.Title}.");
-            }
-
-            var answer = new KitEnrichment($"Faction of {request.Title}", "Infantry", "", "", [], IsNsfw: false, 0.5, []);
-            AfterAnswer?.Invoke();
-            return Task.FromResult(answer);
-        }
-    }
-
     /// <summary>Records reports as they come; a <see cref="Progress{T}"/> would post them later.</summary>
     private sealed class RecordingProgress : IProgress<EnrichmentProgress>
     {

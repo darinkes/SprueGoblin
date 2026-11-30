@@ -64,6 +64,17 @@
           <Button Classes="subtle" Content="{x:Static res:SettingsStrings.UseDefaultSlicer}" Command="{Binding UseDefaultSlicerCommand}"
                   IsVisible="{Binding HasChosenSlicer}" />
         </StackPanel>
+
+        <TextBlock Classes="section" Text="{x:Static res:SettingsStrings.Ai}" />
+        <TextBlock Classes="muted" Text="{x:Static res:SettingsStrings.AiNote}" Margin="0,0,0,10" />
+        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="8" MaxWidth="560" HorizontalAlignment="Left">
+          <TextBlock Text="{x:Static res:SettingsStrings.AiEndpoint}" VerticalAlignment="Center" />
+          <TextBox Grid.Column="1" Text="{Binding AiEndpoint}" PlaceholderText="{x:Static res:SettingsStrings.AiEndpointHint}" MinWidth="360" />
+          <TextBlock Grid.Row="1" Text="{x:Static res:SettingsStrings.AiModel}" VerticalAlignment="Center" />
+          <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding AiModel}" PlaceholderText="{x:Static res:SettingsStrings.AiModelHint}" />
+        </Grid>
+        <TextBlock Text="{Binding AiProblem}" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap" Margin="0,8,0,0"
+                   IsVisible="{Binding AiProblem, Converter={x:Static ObjectConverters.IsNotNull}}" />
       </StackPanel>
     </ScrollViewer>
   </DockPanel>

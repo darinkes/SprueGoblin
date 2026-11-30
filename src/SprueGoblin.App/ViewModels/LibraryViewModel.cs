@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using SprueGoblin.App.Resources;
 using SprueGoblin.App.Services;
 using SprueGoblin.Core.Catalog;
+using SprueGoblin.Core.Enrichment;
 using SprueGoblin.Core.Scanning;
 using SprueGoblin.Meshes;
 
@@ -21,18 +22,31 @@ public sealed partial class LibraryViewModel : ObservableObject
     private readonly PreviewWorker _previewWorker;
     private readonly ICoverLoader _covers;
     private readonly Func<long, Action, KitPageViewModel>? _openKit;
+    private readonly Func<EnrichmentRunner?>? _createEnrichmentRunner;
 
     // Cards are kept across searches, so a cover is decoded once and not again on every keystroke.
     private readonly Dictionary<long, KitCardViewModel> _cards = [];
 
     /// <param name="openKit">Makes the page of a kit; the action it gets closes the page again.</param>
+    /// <param name="createEnrichmentRunner">Asks the AI server in the settings; gives null while none is set up.</param>
     public LibraryViewModel(
         CatalogDatabase catalog,
         IReadOnlyList<string> libraryFolders,
         PreviewWorker previewWorker,
         ICoverLoader covers,
-        Func<long, Action, KitPageViewModel>? openKit = null)
+        Func<long, Action, KitPageViewModel>? openKit = null,
+        Func<EnrichmentRunner?>? createEnrichmentRunner = null)
     {
+        _createEnrichmentRunner = createEnrichmentRunner;
+
+        // Describing waits while a scan runs; the button has to hear when it ends.
+        RefreshCommand.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(IAsyncRelayCommand.IsRunning))
+            {
+                DescribeAllCommand.NotifyCanExecuteChanged();
+            }
+        };
         _catalog = catalog;
         _libraryFolders = libraryFolders;
         _scanner = new LibraryScanner(catalog);
@@ -56,11 +70,13 @@ public sealed partial class LibraryViewModel : ObservableObject
         }
     }
 
-    /// <summary>Back to the grid, shown again in case the page changed a title or tags.</summary>
+    /// <summary>Back to the grid, shown again in case the page changed a title, tags or the AI's answer.</summary>
     private void CloseKit()
     {
         CurrentKit = null;
+        UpdateFilterChoices();
         ShowKits();
+        UpdateDescribeChoice();
     }
 
     [ObservableProperty]
@@ -109,6 +125,10 @@ public sealed partial class LibraryViewModel : ObservableObject
         {
             // Cancelled, e.g. by closing the window. The command would rethrow this on the UI thread and end the
             // app; the catalog already holds whatever was finished.
+        }
+        finally
+        {
+            UpdateDescribeChoice();
         }
     }
 

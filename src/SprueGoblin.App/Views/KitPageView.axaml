@@ -154,6 +154,48 @@
                    Foreground="{StaticResource MutedTextBrush}" Margin="0,6,0,0" MaxLines="6" TextTrimming="WordEllipsis"
                    IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
+        <!-- What the AI said, and the button to ask it (again). An answer from earlier shows without a server. -->
+        <StackPanel IsVisible="{Binding ShowsAi}">
+          <TextBlock Classes="section" Text="{x:Static res:KitStrings.AiSection}" />
+          <Border Background="{StaticResource PanelBrush}" CornerRadius="{StaticResource CardCornerRadius}" Padding="16,12"
+                  MaxWidth="900" HorizontalAlignment="Left">
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" Margin="16,0,0,0" VerticalAlignment="Top"
+                          IsVisible="{Binding CanDescribe}">
+                <Button Content="{Binding DescribeText}" Command="{Binding DescribeCommand}"
+                        IsVisible="{Binding !DescribeCommand.IsRunning}" />
+                <Button Classes="subtle" Content="{x:Static res:KitStrings.CancelDescribe}" Command="{Binding DescribeCancelCommand}"
+                        IsVisible="{Binding DescribeCommand.IsRunning}" />
+              </StackPanel>
+              <StackPanel Spacing="6">
+                <TextBlock Classes="muted" Text="{x:Static res:KitStrings.NotDescribed}" TextWrapping="Wrap" FontSize="{StaticResource BodyFontSize}"
+                           IsVisible="{Binding !HasEnrichment}" />
+                <TextBlock Text="{Binding AiFacts}" FontWeight="SemiBold" TextWrapping="Wrap" IsVisible="{Binding HasEnrichment}" />
+                <TextBlock Text="{Binding AiDescription}" TextWrapping="Wrap"
+                           IsVisible="{Binding AiDescription, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <ItemsControl ItemsSource="{Binding AiTags}" IsVisible="{Binding HasAiTags}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <WrapPanel ItemSpacing="6" LineSpacing="6" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                      <Border Background="{StaticResource RaisedBrush}" CornerRadius="{StaticResource SmallCornerRadius}" Padding="10,3">
+                        <TextBlock Text="{Binding}" FontSize="{StaticResource CaptionFontSize}" />
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Classes="muted" Text="{Binding AiNote}" IsVisible="{Binding HasEnrichment}" TextWrapping="Wrap" />
+                <TextBlock Classes="muted" Text="{Binding DescribingText}" IsVisible="{Binding DescribeCommand.IsRunning}" />
+                <TextBlock Text="{Binding AiMessage}" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap"
+                           IsVisible="{Binding AiMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              </StackPanel>
+            </DockPanel>
+          </Border>
+        </StackPanel>
+
         <StackPanel IsVisible="{Binding HasPictures}">
           <TextBlock Classes="section" Text="{x:Static res:KitStrings.Pictures}" />
           <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
@@ -185,7 +227,7 @@
           </ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:PartViewModel">
-              <ToggleButton Classes="part" IsChecked="{Binding IsSelected}" ToolTip.Tip="{Binding PathInKit}">
+              <ToggleButton Classes="part" IsChecked="{Binding IsSelected}" ToolTip.Tip="{Binding ToolTipText}">
                 <StackPanel>
                   <Border Height="172" CornerRadius="10,10,0,0" ClipToBounds="True" Background="{StaticResource PanelBrush}">
                     <Image Classes="preview" Source="{Binding Preview}" Stretch="Uniform" Margin="8"
