@@ -10,17 +10,102 @@
     <!-- Height of a card's cover until the code-behind fits the cards to the window; then it keeps
          the covers square. -->
     <x:Double x:Key="KitCoverHeight">220</x:Double>
+
+    <!-- A tag pill, the same on cards, in the details list and in the filter row. -->
+    <DataTemplate x:Key="TagPillTemplate" x:DataType="vm:TagViewModel">
+      <Border Classes="pill" Background="{Binding Tone, Converter={x:Static views:TagBrushes.Fill}}"
+              BorderBrush="{Binding Tone, Converter={x:Static views:TagBrushes.Outline}}">
+        <TextBlock Text="{Binding Name}" Foreground="{Binding Tone, Converter={x:Static views:TagBrushes.Foreground}}" />
+      </Border>
+    </DataTemplate>
   </UserControl.Resources>
 
   <UserControl.Styles>
-    <!-- Kit cards: no default list highlight, a card colour that lightens under the mouse. Selectors name
-         their control types: generic ones make Avalonia watch every element of every card. -->
+    <!-- Sidebar entries: rounded rows; the chosen one is raised with a green bar on its left edge. -->
+    <Style Selector="ListBox#CollectionList > ListBoxItem">
+      <Setter Property="Padding" Value="12,8" />
+      <Setter Property="Margin" Value="0,1" />
+      <Setter Property="CornerRadius" Value="{StaticResource ItemCornerRadius}" />
+    </Style>
+    <Style Selector="ListBox#CollectionList > ListBoxItem /template/ ContentPresenter">
+      <Setter Property="CornerRadius" Value="{StaticResource ItemCornerRadius}" />
+    </Style>
+    <Style Selector="ListBox#CollectionList > ListBoxItem:selected /template/ ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource RaisedBrush}" />
+      <Setter Property="BoxShadow" Value="inset 3 0 0 0 #9be15d" />
+    </Style>
+    <Style Selector="ListBox#CollectionList > ListBoxItem:selected TextBlock.name">
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <!-- The queue entry and the tags look like the folders above them but are buttons: a tag toggles,
+         and several can be on at once. -->
+    <Style Selector="Button.sidebarItem">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Padding" Value="12,7" />
+      <Setter Property="Margin" Value="0,1" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="{StaticResource ItemCornerRadius}" />
+    </Style>
+    <Style Selector="Button.sidebarItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource CardHoverBrush}" />
+    </Style>
+    <Style Selector="Button.sidebarItem.active /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource RaisedBrush}" />
+      <Setter Property="BoxShadow" Value="inset 3 0 0 0 #9be15d" />
+    </Style>
+    <Style Selector="Button.sidebarItem.active:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource RaisedHoverBrush}" />
+    </Style>
+    <Style Selector="Button.sidebarItem.active TextBlock.name">
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Ellipse.tagDot">
+      <Setter Property="Width" Value="10" />
+      <Setter Property="Height" Value="10" />
+      <Setter Property="StrokeThickness" Value="1.5" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- Tag pills: filled in the kind's colour (the user's own outlined), small bold text. -->
+    <Style Selector="Border.pill">
+      <Setter Property="Padding" Value="7,1" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="{StaticResource PillCornerRadius}" />
+    </Style>
+    <Style Selector="Border.pill > TextBlock">
+      <Setter Property="FontSize" Value="{StaticResource LabelFontSize}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="ItemsControl.pills">
+      <Setter Property="ItemTemplate" Value="{StaticResource TagPillTemplate}" />
+      <Setter Property="ItemsPanel">
+        <ItemsPanelTemplate>
+          <StackPanel Orientation="Horizontal" Spacing="4" />
+        </ItemsPanelTemplate>
+      </Setter>
+    </Style>
+
+    <!-- Kit cards: no default list highlight; they lift a little under the mouse and glow when chosen.
+         The same border width in every state, so choosing a card doesn't shift the layout. Selectors
+         name their control types: generic ones make Avalonia watch every element of every card. -->
     <Style Selector="ListBox#KitList > ListBoxItem">
       <Setter Property="Padding" Value="0" />
       <Setter Property="Margin" Value="7" />
       <Setter Property="CornerRadius" Value="{StaticResource CardCornerRadius}" />
       <Setter Property="BorderThickness" Value="2" />
       <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="RenderTransform" Value="scale(1)" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.12" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="ListBox#KitList > ListBoxItem:pointerover">
+      <Setter Property="RenderTransform" Value="scale(1.03)" />
     </Style>
     <Style Selector="ListBox#KitList > ListBoxItem:selected">
       <Setter Property="BorderBrush" Value="{StaticResource GoblinGreenBrush}" />
@@ -34,6 +119,7 @@
     </Style>
     <Style Selector="ListBox#KitList > ListBoxItem:selected /template/ ContentPresenter">
       <Setter Property="Background" Value="{StaticResource CardHoverBrush}" />
+      <Setter Property="BoxShadow" Value="0 0 18 0 #559be15d" />
     </Style>
 
     <!-- A render has a clear background and is shown whole with some air; a picture fills the card. -->
@@ -55,141 +141,784 @@
       <Setter Property="Opacity" Value="1" />
     </Style>
 
-    <Style Selector="ComboBox.filter">
-      <Setter Property="MinWidth" Value="150" />
-      <Setter Property="MaxWidth" Value="240" />
-      <Setter Property="ItemTemplate">
-        <DataTemplate x:DataType="vm:FilterChoice">
-          <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
-        </DataTemplate>
-      </Setter>
+    <!-- Badges on the cover: filled, so they read on any picture; one per kit at most. -->
+    <Style Selector="Border.badge">
+      <Setter Property="Padding" Value="7,2" />
+      <Setter Property="CornerRadius" Value="{StaticResource SmallCornerRadius}" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+      <Setter Property="Margin" Value="8" />
+    </Style>
+    <Style Selector="Border.badge TextBlock">
+      <Setter Property="FontSize" Value="{StaticResource LabelFontSize}" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Foreground" Value="{StaticResource WindowBackgroundBrush}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.badge ic|SymbolIcon">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="{StaticResource WindowBackgroundBrush}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.badge.ai">
+      <Setter Property="Background" Value="{StaticResource GoblinGreenBrush}" />
+    </Style>
+    <Style Selector="Border.badge.queued">
+      <Setter Property="Background" Value="{StaticResource TagPurpleBrush}" />
+    </Style>
+    <Style Selector="Border.badge.running">
+      <Setter Property="Background" Value="{StaticResource TagGoldBrush}" />
+    </Style>
+    <Style Selector="Border.badge.failed">
+      <Setter Property="Background" Value="{StaticResource DangerBrush}" />
     </Style>
 
-    <Style Selector="TextBlock.muted">
-      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+    <!-- Header tools: centred, since Fluent's slider is taller than the search box. -->
+    <Style Selector="TextBox.search">
+      <Setter Property="Width" Value="260" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="StackPanel.headerTools">
+      <Setter Property="DockPanel.Dock" Value="Right" />
+    </Style>
+    <!-- Narrow windows: the code-behind sets "narrow" and the tools move below the title. -->
+    <Style Selector="DockPanel#Header.narrow > StackPanel.headerTools">
+      <Setter Property="DockPanel.Dock" Value="Bottom" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="Margin" Value="0,10,0,0" />
+    </Style>
+    <Style Selector="ToggleButton.viewSwitch">
+      <Setter Property="Width" Value="36" />
+      <Setter Property="Height" Value="32" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <!-- The active view is marked quietly: a raised background and a green icon. -->
+    <Style Selector="ToggleButton.viewSwitch:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource CardHoverBrush}" />
+    </Style>
+    <Style Selector="ToggleButton.viewSwitch:checked /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource RaisedBrush}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Foreground" Value="{StaticResource GoblinGreenBrush}" />
+    </Style>
+    <Style Selector="ToggleButton.viewSwitch:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource RaisedHoverBrush}" />
+      <Setter Property="Foreground" Value="{StaticResource GoblinGreenBrush}" />
+    </Style>
+
+    <!-- Active filter chips in the header. -->
+    <Style Selector="Border.filterChip">
+      <Setter Property="Background" Value="{StaticResource CardBrush}" />
+      <Setter Property="CornerRadius" Value="{StaticResource PillCornerRadius}" />
+      <Setter Property="Padding" Value="10,0,2,0" />
+      <Setter Property="Height" Value="28" />
+    </Style>
+
+    <!-- The details list: rows without lift or glow, but the sidebar's green bar when chosen. -->
+    <Style Selector="ListBox#KitDetails > ListBoxItem">
+      <Setter Property="Margin" Value="0,1" />
+      <Setter Property="Padding" Value="8,3" />
+      <Setter Property="CornerRadius" Value="{StaticResource ItemCornerRadius}" />
+    </Style>
+    <Style Selector="ListBox#KitDetails > ListBoxItem /template/ ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="CornerRadius" Value="{StaticResource ItemCornerRadius}" />
+    </Style>
+    <Style Selector="ListBox#KitDetails > ListBoxItem:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource CardBrush}" />
+    </Style>
+    <Style Selector="ListBox#KitDetails > ListBoxItem:selected /template/ ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource CardHoverBrush}" />
+      <Setter Property="BoxShadow" Value="inset 3 0 0 0 #9be15d" />
+    </Style>
+    <Style Selector="Border.rowPreview">
+      <Setter Property="Width" Value="40" />
+      <Setter Property="Height" Value="40" />
+      <Setter Property="CornerRadius" Value="{StaticResource SmallCornerRadius}" />
+      <Setter Property="ClipToBounds" Value="True" />
+      <Setter Property="Background" Value="{StaticResource PanelBrush}" />
+    </Style>
+    <!-- Columns: the header row and every list row use the same classes, so they line up. -->
+    <Style Selector="TextBlock.cell, Button.cell, StackPanel.cell">
+      <Setter Property="Margin" Value="16,0,0,0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.cell">
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="TextBlock.colCollection, Button.colCollection">
+      <Setter Property="Width" Value="160" />
+    </Style>
+    <Style Selector="TextBlock.colFaction, Button.colFaction">
+      <Setter Property="Width" Value="170" />
+    </Style>
+    <Style Selector="TextBlock.colUnitType, Button.colUnitType">
+      <Setter Property="Width" Value="110" />
+    </Style>
+    <Style Selector="TextBlock.colParts, Button.colParts">
+      <Setter Property="Width" Value="56" />
+    </Style>
+    <Style Selector="TextBlock.colParts">
+      <Setter Property="TextAlignment" Value="Right" />
+    </Style>
+    <Style Selector="StackPanel.colAi, Button.colAi">
+      <Setter Property="Width" Value="96" />
+    </Style>
+    <!-- Narrow windows drop the least important columns first, so the title keeps its room. -->
+    <Style Selector="Panel#KitArea.hideUnitType TextBlock.colUnitType, Panel#KitArea.hideUnitType Button.colUnitType">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Panel#KitArea.hideCollection TextBlock.colCollection, Panel#KitArea.hideCollection Button.colCollection">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Grid.columnHeaders TextBlock">
       <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+    </Style>
+    <Style Selector="Button.columnHeader">
+      <Setter Property="Padding" Value="0,4" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Button.columnHeader:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.columnHeader:pointerover TextBlock">
+      <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+    </Style>
+
+    <!-- Pop-ups over the grid: the selection's actions, or a quiet hint without a selection. -->
+    <Style Selector="Border.floating">
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Bottom" />
+      <Setter Property="Margin" Value="16,0,16,20" />
+      <Setter Property="CornerRadius" Value="{StaticResource FloatingCornerRadius}" />
+      <Setter Property="BoxShadow" Value="0 8 28 0 #99000000" />
+    </Style>
+    <Style Selector="Border.floating Button">
+      <Setter Property="Height" Value="36" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <!-- Fluent's default button is darker than the raised bar and looked disabled on it. -->
+    <Style Selector="Border.floating Button.onRaised /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource RaisedHoverBrush}" />
+    </Style>
+    <Style Selector="Border.floating Button.onRaised:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#524569" />
+    </Style>
+
+    <!-- Queue rows and their state pills. -->
+    <Style Selector="Border.queueRow">
+      <Setter Property="Background" Value="{StaticResource CardBrush}" />
+      <Setter Property="CornerRadius" Value="{StaticResource ItemCornerRadius}" />
+      <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="Border.state">
+      <Setter Property="Padding" Value="8,2" />
+      <Setter Property="CornerRadius" Value="{StaticResource PillCornerRadius}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Background" Value="{StaticResource RaisedBrush}" />
+    </Style>
+    <Style Selector="Border.state TextBlock">
+      <Setter Property="FontSize" Value="{StaticResource LabelFontSize}" />
+      <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <Style Selector="Border.state.running">
+      <Setter Property="Background" Value="{StaticResource TagGoldBrush}" />
+    </Style>
+    <Style Selector="Border.state.failed">
+      <Setter Property="Background" Value="{StaticResource DangerBrush}" />
+    </Style>
+    <Style Selector="Border.state.running TextBlock, Border.state.failed TextBlock">
+      <Setter Property="Foreground" Value="{StaticResource WindowBackgroundBrush}" />
+    </Style>
+
+    <!-- Empty states: centred, short, with one next step. -->
+    <Style Selector="StackPanel.emptyState">
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="MaxWidth" Value="480" />
+      <Setter Property="Margin" Value="24" />
+      <Setter Property="Spacing" Value="12" />
+    </Style>
+    <Style Selector="TextBlock.emptyTitle">
+      <Setter Property="FontSize" Value="18" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="TextAlignment" Value="Center" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.emptyText">
+      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+      <Setter Property="TextAlignment" Value="Center" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="LineHeight" Value="22" />
     </Style>
   </UserControl.Styles>
 
-  <Panel>
-    <DockPanel IsVisible="{Binding CurrentKit, Converter={x:Static ObjectConverters.IsNull}}">
-      <DockPanel DockPanel.Dock="Top" Margin="26,20,26,8">
-        <Button DockPanel.Dock="Right" Classes="subtle"
-                Padding="8" Margin="8,0,0,0" VerticalAlignment="Center"
-                ToolTip.Tip="{x:Static res:SettingsStrings.OpenSettings}"
-                AutomationProperties.Name="{x:Static res:SettingsStrings.OpenSettings}"
-                Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).OpenSettingsCommand}">
-          <ic:SymbolIcon Symbol="Settings" FontSize="22" />
-        </Button>
-        <TextBox DockPanel.Dock="Right" Width="320" VerticalAlignment="Center"
-                 Text="{Binding SearchText}"
-                 PlaceholderText="{x:Static res:LibraryStrings.SearchPlaceholder}"
-                 AutomationProperties.Name="{x:Static res:LibraryStrings.SearchPlaceholder}" />
-        <TextBlock Text="{x:Static res:LibraryStrings.Title}" VerticalAlignment="Center"
-                   FontSize="{StaticResource HeroFontSize}" FontWeight="SemiBold" />
+  <DockPanel>
+    <!-- Sidebar: the folders, the AI queue and the tags; settings stay at the bottom. -->
+    <Border DockPanel.Dock="Left" Width="{StaticResource SidebarWidth}" Background="{StaticResource PanelBrush}">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10" Margin="20,18,20,14">
+          <Image Source="avares://SprueGoblin/Assets/icon-512.png" Width="34" Height="34" />
+          <!-- The wordmark: the product name is not translated. Both runs on one line: a line break
+               between them would show as a space. -->
+          <TextBlock FontSize="21" FontWeight="Bold" VerticalAlignment="Center">
+            <Run Text="Sprue" Foreground="{StaticResource TextBrush}" /><Run Text="Goblin" Foreground="{StaticResource GoblinGreenBrush}" />
+          </TextBlock>
+        </StackPanel>
+
+        <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource CardBrush}" BorderThickness="0,1,0,0" Padding="12,10">
+          <Button Classes="subtle" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="10,8"
+                  AutomationProperties.Name="{x:Static res:ExplorerStrings.Settings}"
+                  Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).OpenSettingsCommand}">
+            <StackPanel Classes="iconText">
+              <ic:SymbolIcon Symbol="Settings" />
+              <TextBlock Text="{x:Static res:ExplorerStrings.Settings}" />
+            </StackPanel>
+          </Button>
+        </Border>
+
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="12,0,12,12">
+            <TextBlock Classes="label" Text="{x:Static res:ExplorerStrings.LibraryHeading}" Margin="8,4,8,6" />
+            <ListBox x:Name="CollectionList" ItemsSource="{Binding Collections}" SelectedItem="{Binding SelectedCollection}"
+                     Background="Transparent">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:CollectionViewModel">
+                  <DockPanel>
+                    <TextBlock DockPanel.Dock="Right" Classes="muted" Text="{Binding Count}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                    <ic:SymbolIcon DockPanel.Dock="Left" FontSize="16" Margin="0,0,10,0" VerticalAlignment="Center"
+                                   Symbol="Folder" Foreground="{StaticResource MutedTextBrush}" IsVisible="{Binding !IsAll}" />
+                    <ic:SymbolIcon DockPanel.Dock="Left" FontSize="16" Margin="0,0,10,0" VerticalAlignment="Center"
+                                   Symbol="Grid" Foreground="{StaticResource MutedTextBrush}" IsVisible="{Binding IsAll}" />
+                    <TextBlock Classes="name" Text="{Binding Label}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                               ToolTip.Tip="{Binding Label}" />
+                  </DockPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+
+            <Button Classes="sidebarItem" Classes.active="{Binding IsQueueShown}" Command="{Binding ShowQueueCommand}"
+                    Margin="0,8,0,1" AutomationProperties.Name="{x:Static res:ExplorerStrings.AiQueue}">
+              <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" Margin="8,0,0,0">
+                  <ic:SymbolIcon Symbol="Pause" FontSize="14" Foreground="{StaticResource TagGoldBrush}" VerticalAlignment="Center"
+                                 IsVisible="{Binding Queue.IsPaused}" ToolTip.Tip="{x:Static res:ExplorerStrings.QueuePausedTooltip}" />
+                  <TextBlock Classes="muted" Text="{Binding Queue.Count}" VerticalAlignment="Center" />
+                </StackPanel>
+                <ic:SymbolIcon DockPanel.Dock="Left" Symbol="Sparkle" FontSize="16" Margin="0,0,10,0" VerticalAlignment="Center"
+                               Foreground="{StaticResource GoblinGreenBrush}" />
+                <TextBlock Classes="name" Text="{x:Static res:ExplorerStrings.AiQueue}" VerticalAlignment="Center" />
+              </DockPanel>
+            </Button>
+
+            <TextBlock Classes="label" Text="{x:Static res:ExplorerStrings.TagsHeading}" Margin="8,20,8,2" />
+            <ItemsControl ItemsSource="{Binding TagGroups}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:TagGroupViewModel">
+                  <StackPanel Margin="0,8,0,0">
+                    <TextBlock Classes="label" Text="{Binding Title, Converter={x:Static views:TextConverters.ToUpper}}"
+                               Margin="12,0,12,2" FontSize="10" Opacity="0.8" />
+                    <ItemsControl ItemsSource="{Binding Tags}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:TagViewModel">
+                          <Button Classes="sidebarItem" Classes.active="{Binding IsActive}" Command="{Binding ToggleCommand}"
+                                  AutomationProperties.Name="{Binding Name}">
+                            <DockPanel>
+                              <TextBlock DockPanel.Dock="Right" Classes="muted" Text="{Binding Count}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                              <Ellipse DockPanel.Dock="Left" Classes="tagDot" Margin="0,0,10,0"
+                                       Fill="{Binding Tone, Converter={x:Static views:TagBrushes.Fill}}"
+                                       Stroke="{Binding Tone, Converter={x:Static views:TagBrushes.Outline}}" />
+                              <TextBlock Classes="name" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                         ToolTip.Tip="{Binding Name}" />
+                            </DockPanel>
+                          </Button>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button Classes="subtle" Content="{Binding ShowAllText}" Command="{Binding ToggleShowAllCommand}"
+                            IsVisible="{Binding HasMore}" Margin="8,0,0,0" Padding="4,2"
+                            Foreground="{StaticResource MutedTextBrush}" FontSize="{StaticResource CaptionFontSize}" />
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </ScrollViewer>
       </DockPanel>
+    </Border>
 
-      <!-- Filters and sort order; they wrap onto a second line in narrow windows. -->
-      <WrapPanel DockPanel.Dock="Top" Margin="26,0,26,8" ItemSpacing="8" LineSpacing="8">
-        <ComboBox Classes="filter" ItemsSource="{Binding CreatorChoices}" SelectedItem="{Binding SelectedCreator}" />
-        <ComboBox Classes="filter" ItemsSource="{Binding SiteChoices}" SelectedItem="{Binding SelectedSite}" />
-        <ComboBox Classes="filter" ItemsSource="{Binding FactionChoices}" SelectedItem="{Binding SelectedFaction}"
-                  IsVisible="{Binding HasFactions}" />
-        <ComboBox Classes="filter" ItemsSource="{Binding FileTypeChoices}" SelectedItem="{Binding SelectedFileType}" />
-        <ComboBox Classes="filter" ItemsSource="{Binding SupportChoices}" SelectedItem="{Binding SelectedSupports}" />
-        <ComboBox Classes="filter" ItemsSource="{Binding RoleChoices}" SelectedItem="{Binding SelectedRole}" />
-        <ComboBox Classes="filter" ItemsSource="{Binding SortChoices}" SelectedItem="{Binding SelectedSort}" />
-      </WrapPanel>
+    <!-- Status line and, while the queue runs, a strip on its top edge: in every view. A run takes up to
+         hours, so the strip sweeps until the first kit is done and then fills. -->
+    <StackPanel DockPanel.Dock="Bottom">
+      <ProgressBar Height="3" MinHeight="3" CornerRadius="0" Background="{StaticResource PanelBrush}"
+                   Maximum="{Binding Queue.Total}" Value="{Binding Queue.Done}"
+                   IsIndeterminate="{Binding Queue.Done, Converter={x:Static views:NumberConverters.IsZero}}"
+                   IsVisible="{Binding Queue.IsRunning}" />
+      <!-- The library's own status on the left; the queue's progress, or that it is paused, on the right. -->
+      <Border Background="{StaticResource PanelBrush}" Padding="28,6">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" Margin="16,0,0,0"
+                      IsVisible="{Binding Queue.ProgressText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <ic:SymbolIcon Symbol="Sparkle" FontSize="14" Foreground="{StaticResource GoblinGreenBrush}" VerticalAlignment="Center" />
+            <TextBlock Classes="muted" Text="{Binding Queue.ProgressText}" VerticalAlignment="Center" />
+          </StackPanel>
+          <TextBlock Classes="muted" Text="{Binding Status}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+        </DockPanel>
+      </Border>
+    </StackPanel>
 
-      <!-- Status line, and describing every kit the AI has not seen yet. A run takes up to hours, so it
-           shows as a strip along the top of the bar, sweeping until the first kit is done. -->
-      <StackPanel DockPanel.Dock="Bottom">
-        <ProgressBar Height="3" MinHeight="3" CornerRadius="0" Background="{StaticResource PanelBrush}"
-                     Maximum="{Binding DescribeTotal}" Value="{Binding DescribeDone}"
-                     IsIndeterminate="{Binding DescribeDone, Converter={x:Static views:NumberConverters.IsZero}}"
-                     IsVisible="{Binding DescribeAllCommand.IsRunning}" />
-        <Border Background="{StaticResource PanelBrush}" Padding="26,6">
-          <DockPanel>
-            <Panel DockPanel.Dock="Right" Margin="16,0,0,0">
-              <Panel IsVisible="{Binding CanDescribeAll}">
-                <Button Classes="subtle" Command="{Binding DescribeAllCommand}"
-                        AutomationProperties.Name="{Binding DescribeAllText}"
-                        IsVisible="{Binding !DescribeAllCommand.IsRunning}">
+    <Panel>
+      <DockPanel IsVisible="{Binding CurrentKit, Converter={x:Static ObjectConverters.IsNull}}">
+        <!-- Page header: what is shown and how much, then search, sort, size, view and refresh. -->
+        <DockPanel x:Name="Header" DockPanel.Dock="Top" Margin="28,20,28,8">
+          <StackPanel Classes="headerTools" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"
+                      IsVisible="{Binding !IsQueueShown}">
+            <TextBox Classes="search clearButton" Text="{Binding SearchText}" VerticalAlignment="Center"
+                     PlaceholderText="{x:Static res:LibraryStrings.SearchPlaceholder}"
+                     AutomationProperties.Name="{x:Static res:ExplorerStrings.Search}">
+              <TextBox.InnerLeftContent>
+                <ic:SymbolIcon Symbol="Search" FontSize="16" Margin="10,0,0,0" Foreground="{StaticResource MutedTextBrush}" />
+              </TextBox.InnerLeftContent>
+            </TextBox>
+            <ComboBox ItemsSource="{Binding SortChoices}" SelectedItem="{Binding SelectedSort}" MinWidth="150" VerticalAlignment="Center"
+                      AutomationProperties.Name="{x:Static res:ExplorerStrings.SortOrder}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:FilterChoice">
+                  <TextBlock Text="{Binding Label}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <Slider Width="110" VerticalAlignment="Center"
+                    Minimum="{x:Static vm:LibraryViewModel.MinCardWidth}" Maximum="{x:Static vm:LibraryViewModel.MaxCardWidth}"
+                    SmallChange="20" LargeChange="40" Value="{Binding CardWidth}" IsVisible="{Binding IsCardsLayout}"
+                    ToolTip.Tip="{x:Static res:ExplorerStrings.CardSizeTooltip}" AutomationProperties.Name="{x:Static res:ExplorerStrings.CardSize}" />
+            <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+              <ToggleButton Classes="viewSwitch" IsChecked="{Binding IsCardsLayout, Mode=OneWay}" Command="{Binding ShowCardsCommand}"
+                            ToolTip.Tip="{x:Static res:ExplorerStrings.CardsView}" AutomationProperties.Name="{x:Static res:ExplorerStrings.CardsView}">
+                <ic:SymbolIcon Symbol="Grid" FontSize="18" />
+              </ToggleButton>
+              <ToggleButton Classes="viewSwitch" IsChecked="{Binding IsDetailsLayout, Mode=OneWay}" Command="{Binding ShowDetailsCommand}"
+                            ToolTip.Tip="{x:Static res:ExplorerStrings.DetailsView}" AutomationProperties.Name="{x:Static res:ExplorerStrings.DetailsView}">
+                <ic:SymbolIcon Symbol="TextBulletList" FontSize="18" />
+              </ToggleButton>
+            </StackPanel>
+            <Button Classes="subtle" Command="{Binding RefreshCommand}" Width="36" Height="32" Padding="0" VerticalAlignment="Center"
+                    HorizontalContentAlignment="Center"
+                    ToolTip.Tip="{x:Static res:ExplorerStrings.Refresh}" AutomationProperties.Name="{x:Static res:ExplorerStrings.Refresh}">
+              <ic:SymbolIcon Symbol="ArrowClockwise" FontSize="18" />
+            </Button>
+          </StackPanel>
+          <StackPanel VerticalAlignment="Center" Margin="0,0,16,0" Spacing="2">
+            <TextBlock Classes="title" Text="{Binding PageTitle}" TextTrimming="CharacterEllipsis" />
+            <TextBlock Classes="muted" Text="{Binding PageSubtitle}" />
+          </StackPanel>
+        </DockPanel>
+
+        <!-- The active tag filters, each removable; only while there are any. -->
+        <WrapPanel DockPanel.Dock="Top" Margin="28,0,28,8" ItemSpacing="6" LineSpacing="6">
+          <WrapPanel.IsVisible>
+            <MultiBinding Converter="{x:Static BoolConverters.And}">
+              <Binding Path="!IsQueueShown" />
+              <Binding Path="ActiveTags.Count" Converter="{x:Static views:NumberConverters.IsNotZero}" />
+            </MultiBinding>
+          </WrapPanel.IsVisible>
+          <ItemsControl ItemsSource="{Binding ActiveTags}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel ItemSpacing="6" LineSpacing="6" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:TagViewModel">
+                <Border Classes="filterChip">
                   <StackPanel Orientation="Horizontal" Spacing="6">
-                    <ic:SymbolIcon Symbol="Sparkle" FontSize="16" Foreground="{StaticResource GoblinGreenBrush}" />
-                    <TextBlock Text="{Binding DescribeAllText}" VerticalAlignment="Center" />
+                    <Ellipse Classes="tagDot" Fill="{Binding Tone, Converter={x:Static views:TagBrushes.Fill}}"
+                             Stroke="{Binding Tone, Converter={x:Static views:TagBrushes.Outline}}" />
+                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" FontSize="{StaticResource CaptionFontSize}" />
+                    <Button Classes="subtle" Padding="5" CornerRadius="{StaticResource PillCornerRadius}" VerticalAlignment="Center"
+                            Command="{Binding ToggleCommand}"
+                            ToolTip.Tip="{x:Static res:ExplorerStrings.RemoveTagFilter}" AutomationProperties.Name="{x:Static res:ExplorerStrings.RemoveTagFilter}">
+                      <ic:SymbolIcon Symbol="Dismiss" FontSize="12" />
+                    </Button>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Button Classes="subtle" Content="{x:Static res:ExplorerStrings.ClearAll}" Command="{Binding ClearTagsCommand}"
+                  Height="28" Padding="10,0" VerticalContentAlignment="Center" FontSize="{StaticResource CaptionFontSize}"
+                  Foreground="{StaticResource MutedTextBrush}" />
+        </WrapPanel>
+
+        <Panel>
+          <!-- The kits as cards or as a details list, with the selection's actions floating above. -->
+          <Panel x:Name="KitArea" IsVisible="{Binding !IsQueueShown}">
+            <DockPanel>
+              <!-- Column headers of the details list; a click sorts by the column, a second turns it round. -->
+              <Grid DockPanel.Dock="Top" Classes="columnHeaders" ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto"
+                    Margin="28,0,36,2" IsVisible="{Binding IsDetailsLayout}">
+                <Border Grid.Column="0" Width="40" />
+                <Button Grid.Column="1" Classes="cell columnHeader" Command="{Binding SortByColumnCommand}"
+                        CommandParameter="{x:Static vm:KitColumn.Title}" ToolTip.Tip="{x:Static res:ExplorerStrings.SortByColumn}">
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <TextBlock Text="{x:Static res:ExplorerStrings.ColumnTitle}" />
+                    <TextBlock Text="{Binding TitleSortGlyph}" />
                   </StackPanel>
                 </Button>
+                <Button Grid.Column="2" Classes="cell colCollection columnHeader" Command="{Binding SortByColumnCommand}"
+                        CommandParameter="{x:Static vm:KitColumn.Collection}" ToolTip.Tip="{x:Static res:ExplorerStrings.SortByColumn}">
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <TextBlock Text="{x:Static res:ExplorerStrings.ColumnCollection}" />
+                    <TextBlock Text="{Binding CollectionSortGlyph}" />
+                  </StackPanel>
+                </Button>
+                <Button Grid.Column="3" Classes="cell colFaction columnHeader" Command="{Binding SortByColumnCommand}"
+                        CommandParameter="{x:Static vm:KitColumn.Faction}" ToolTip.Tip="{x:Static res:ExplorerStrings.SortByColumn}">
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <TextBlock Text="{x:Static res:ExplorerStrings.ColumnFaction}" />
+                    <TextBlock Text="{Binding FactionSortGlyph}" />
+                  </StackPanel>
+                </Button>
+                <Button Grid.Column="4" Classes="cell colUnitType columnHeader" Command="{Binding SortByColumnCommand}"
+                        CommandParameter="{x:Static vm:KitColumn.UnitType}" ToolTip.Tip="{x:Static res:ExplorerStrings.SortByColumn}">
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <TextBlock Text="{x:Static res:ExplorerStrings.ColumnUnitType}" />
+                    <TextBlock Text="{Binding UnitTypeSortGlyph}" />
+                  </StackPanel>
+                </Button>
+                <Button Grid.Column="5" Classes="cell colParts columnHeader" Command="{Binding SortByColumnCommand}"
+                        HorizontalContentAlignment="Right"
+                        CommandParameter="{x:Static vm:KitColumn.Parts}" ToolTip.Tip="{x:Static res:ExplorerStrings.SortByColumn}">
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <TextBlock Text="{Binding PartsSortGlyph}" />
+                    <TextBlock Text="{x:Static res:ExplorerStrings.ColumnParts}" />
+                  </StackPanel>
+                </Button>
+                <Button Grid.Column="6" Classes="cell colAi columnHeader" Command="{Binding SortByColumnCommand}"
+                        CommandParameter="{x:Static vm:KitColumn.AiState}" ToolTip.Tip="{x:Static res:ExplorerStrings.SortByColumn}">
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <TextBlock Text="{x:Static res:ExplorerStrings.ColumnAi}" />
+                    <TextBlock Text="{Binding AiStateSortGlyph}" />
+                  </StackPanel>
+                </Button>
+              </Grid>
+
+              <!-- One context menu for both lists: a right-click in either one reaches it here. -->
+              <Panel>
+                <Panel.ContextMenu>
+                  <ContextMenu>
+                    <MenuItem Header="{x:Static res:ExplorerStrings.Open}" Command="{Binding OpenSelectionCommand}" />
+                    <MenuItem Header="{x:Static res:ExplorerStrings.DescribeWithAi}" Command="{Binding DescribeSelectionCommand}">
+                      <MenuItem.Icon>
+                        <ic:SymbolIcon Symbol="Sparkle" FontSize="16" Foreground="{StaticResource GoblinGreenBrush}" />
+                      </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="{x:Static res:ExplorerStrings.RemoveFromQueue}" Command="{Binding RemoveSelectionFromQueueCommand}" />
+                    <Separator />
+                    <MenuItem Header="{x:Static res:ExplorerStrings.ShowInFolder}" Command="{Binding ShowSelectionInFolderCommand}">
+                      <MenuItem.Icon>
+                        <ic:SymbolIcon Symbol="FolderOpen" FontSize="16" />
+                      </MenuItem.Icon>
+                    </MenuItem>
+                  </ContextMenu>
+                </Panel.ContextMenu>
+
+                <!-- Extra room at the bottom of both lists, so the floating bar never hides the last row. -->
+                <ListBox x:Name="KitList" ItemsSource="{Binding Kits}" SelectedItems="{Binding SelectedKits}" SelectionMode="Multiple"
+                         Background="Transparent" Padding="19,4,12,96" IsVisible="{Binding IsCardsLayout}"
+                         DoubleTapped="OnKitDoubleTapped" SizeChanged="OnKitListSizeChanged">
+                  <ListBox.KeyBindings>
+                    <KeyBinding Gesture="Enter" Command="{Binding OpenSelectionCommand}" />
+                    <KeyBinding Gesture="Escape" Command="{Binding ClearSelectionCommand}" />
+                  </ListBox.KeyBindings>
+                  <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <WrapPanel HorizontalAlignment="Left" />
+                    </ItemsPanelTemplate>
+                  </ListBox.ItemsPanel>
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:KitCardViewModel">
+                      <StackPanel>
+                        <!-- Rounded top corners follow the card; a plain clip would leave square corners poking out. -->
+                        <Border Height="{DynamicResource KitCoverHeight}" CornerRadius="10,10,0,0" ClipToBounds="True"
+                                Background="{StaticResource PanelBrush}">
+                          <Panel>
+                            <!-- A faint goblin until the preview is ready. -->
+                            <Image Source="avares://SprueGoblin/Assets/icon-512.png" Width="56" Height="56" Opacity="0.15"
+                                   IsVisible="{Binding Cover, Converter={x:Static ObjectConverters.IsNull}}" />
+                            <Image Classes="cover" Source="{Binding Cover}"
+                                   Classes.photo="{Binding IsCoverPhoto}"
+                                   Classes.loaded="{Binding Cover, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+                            <Border Classes="badge ai" IsVisible="{Binding IsDescribed}">
+                              <StackPanel Orientation="Horizontal" Spacing="3">
+                                <ic:SymbolIcon Symbol="Sparkle" IconVariant="Filled" />
+                                <TextBlock Text="{x:Static res:ExplorerStrings.BadgeAi}" />
+                              </StackPanel>
+                            </Border>
+                            <Border Classes="badge queued" IsVisible="{Binding IsQueued}">
+                              <StackPanel Orientation="Horizontal" Spacing="3">
+                                <ic:SymbolIcon Symbol="Clock" />
+                                <TextBlock Text="{x:Static res:ExplorerStrings.BadgeQueued}" />
+                              </StackPanel>
+                            </Border>
+                            <Border Classes="badge running" IsVisible="{Binding IsDescribing}">
+                              <StackPanel Orientation="Horizontal" Spacing="3">
+                                <ic:SymbolIcon Symbol="Sparkle" />
+                                <TextBlock Text="{x:Static res:ExplorerStrings.BadgeDescribing}" />
+                              </StackPanel>
+                            </Border>
+                            <Border Classes="badge failed" IsVisible="{Binding HasFailed}" ToolTip.Tip="{Binding FailureText}">
+                              <StackPanel Orientation="Horizontal" Spacing="3">
+                                <ic:SymbolIcon Symbol="ErrorCircle" />
+                                <TextBlock Text="{x:Static res:ExplorerStrings.BadgeFailed}" />
+                              </StackPanel>
+                            </Border>
+                            <ProgressBar IsIndeterminate="True" Height="3" MinHeight="3" CornerRadius="0" VerticalAlignment="Bottom"
+                                         Background="Transparent" Foreground="{StaticResource TagGoldBrush}"
+                                         IsVisible="{Binding IsDescribing}" />
+                          </Panel>
+                        </Border>
+                        <StackPanel Margin="12,10,12,12" Spacing="3">
+                          <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                     ToolTip.Tip="{Binding Title}" />
+                          <TextBlock Classes="muted" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                      </StackPanel>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+
+                <!-- The same kits as a details list: a list of its own sharing items and selection, and
+                     virtualized. Swapping one list's template and panel instead rebuilds every item. -->
+                <ListBox x:Name="KitDetails" ItemsSource="{Binding Kits}" SelectedItems="{Binding SelectedKits}" SelectionMode="Multiple"
+                         Background="Transparent" Padding="20,0,28,96" IsVisible="{Binding IsDetailsLayout}"
+                         DoubleTapped="OnKitDoubleTapped">
+                  <ListBox.KeyBindings>
+                    <KeyBinding Gesture="Enter" Command="{Binding OpenSelectionCommand}" />
+                    <KeyBinding Gesture="Escape" Command="{Binding ClearSelectionCommand}" />
+                  </ListBox.KeyBindings>
+                  <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <VirtualizingStackPanel />
+                    </ItemsPanelTemplate>
+                  </ListBox.ItemsPanel>
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:KitCardViewModel">
+                      <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto">
+                        <Border Grid.Column="0" Classes="rowPreview">
+                          <Panel>
+                            <Image Source="avares://SprueGoblin/Assets/icon-512.png" Width="24" Height="24" Opacity="0.15"
+                                   IsVisible="{Binding Cover, Converter={x:Static ObjectConverters.IsNull}}" />
+                            <Image Classes="cover loaded" Source="{Binding Cover}" Margin="2" Stretch="Uniform" />
+                          </Panel>
+                        </Border>
+                        <StackPanel Grid.Column="1" Classes="cell" Spacing="4">
+                          <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" />
+                          <ItemsControl Classes="pills" ItemsSource="{Binding Tags}" IsVisible="{Binding HasTags}" ClipToBounds="True" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="2" Classes="cell colCollection" Text="{Binding Collection}" ToolTip.Tip="{Binding Collection}" />
+                        <TextBlock Grid.Column="3" Classes="cell colFaction" Text="{Binding Faction}" ToolTip.Tip="{Binding Faction}" />
+                        <TextBlock Grid.Column="4" Classes="cell colUnitType" Text="{Binding UnitType}" />
+                        <TextBlock Grid.Column="5" Classes="cell colParts" Text="{Binding PartCount}" />
+                        <StackPanel Grid.Column="6" Classes="cell colAi" Orientation="Horizontal" Spacing="4">
+                          <ic:SymbolIcon Symbol="Sparkle" FontSize="14" Foreground="{StaticResource GoblinGreenBrush}"
+                                         IsVisible="{Binding IsDescribed}" VerticalAlignment="Center" />
+                          <TextBlock Text="{Binding AiStateText}" VerticalAlignment="Center" FontSize="{StaticResource CaptionFontSize}"
+                                     Foreground="{StaticResource MutedTextBrush}" />
+                        </StackPanel>
+                      </Grid>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
               </Panel>
-              <Button Classes="subtle" Command="{Binding DescribeAllCancelCommand}"
-                      AutomationProperties.Name="{x:Static res:LibraryStrings.StopDescribing}"
-                      IsVisible="{Binding DescribeAllCommand.IsRunning}">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                  <ic:SymbolIcon Symbol="Stop" IconVariant="Filled" FontSize="14" Foreground="{StaticResource DangerBrush}" />
-                  <TextBlock Text="{x:Static res:LibraryStrings.StopDescribing}" VerticalAlignment="Center" />
-                </StackPanel>
-              </Button>
-            </Panel>
-            <StackPanel VerticalAlignment="Center" Spacing="2">
-              <StackPanel Orientation="Horizontal" Spacing="6">
-                <ic:SymbolIcon Symbol="Sparkle" FontSize="14" Foreground="{StaticResource GoblinGreenBrush}"
-                               IsVisible="{Binding DescribeAllCommand.IsRunning}" />
-                <TextBlock Classes="muted" Text="{Binding Status}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-              </StackPanel>
-              <TextBlock Text="{Binding DescribeProblem}" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap"
-                         FontSize="{StaticResource CaptionFontSize}"
-                         IsVisible="{Binding DescribeProblem, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            </DockPanel>
+
+            <!-- Nothing to show, before the first scan or for filters without a match. -->
+            <StackPanel Classes="emptyState" IsVisible="{Binding EmptyText, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <Image Source="avares://SprueGoblin/Assets/mascot-512.png" Width="150" Height="150" Opacity="0.85" />
+              <TextBlock Classes="emptyText" Text="{Binding EmptyText}" FontSize="{StaticResource SubtitleFontSize}" />
+              <Button Content="{x:Static res:ExplorerStrings.ClearAll}" Command="{Binding ClearTagsCommand}" HorizontalAlignment="Center"
+                      IsVisible="{Binding ActiveTags.Count, Converter={x:Static views:NumberConverters.IsNotZero}}" />
             </StackPanel>
-          </DockPanel>
-        </Border>
-      </StackPanel>
 
-      <Panel>
-        <ListBox x:Name="KitList" ItemsSource="{Binding Kits}" Background="Transparent" Padding="19,4,12,20"
-                 DoubleTapped="OnKitDoubleTapped" KeyDown="OnKitKeyDown" SizeChanged="OnKitListSizeChanged">
-          <ListBox.ItemsPanel>
-            <ItemsPanelTemplate>
-              <WrapPanel HorizontalAlignment="Left" />
-            </ItemsPanelTemplate>
-          </ListBox.ItemsPanel>
-          <ListBox.ItemTemplate>
-            <DataTemplate x:DataType="vm:KitCardViewModel">
-              <StackPanel>
-                <!-- Rounded top corners follow the card; a plain clip would leave square corners poking out. -->
-                <Border Height="{DynamicResource KitCoverHeight}" CornerRadius="10,10,0,0" ClipToBounds="True"
-                        Background="{StaticResource PanelBrush}">
-                  <Panel>
-                    <TextBlock Classes="muted" Text="{x:Static res:LibraryStrings.NoPreviewYet}"
-                               HorizontalAlignment="Center" VerticalAlignment="Center"
-                               IsVisible="{Binding Cover, Converter={x:Static ObjectConverters.IsNull}}" />
-                    <Image Classes="cover" Source="{Binding Cover}"
-                           Classes.photo="{Binding IsCoverPhoto}"
-                           Classes.loaded="{Binding Cover, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                  </Panel>
+            <!-- With nothing selected, a quiet hint says how to start. -->
+            <Border Classes="floating" Padding="16,9" Background="{StaticResource PanelBrush}" IsHitTestVisible="False">
+              <Border.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                  <Binding Path="!HasSelection" />
+                  <Binding Path="EmptyText" Converter="{x:Static ObjectConverters.IsNull}" />
+                </MultiBinding>
+              </Border.IsVisible>
+              <TextBlock Classes="muted" Text="{x:Static res:ExplorerStrings.SelectionHint}" />
+            </Border>
+
+            <!-- The selection's actions float above the kits while something is selected. -->
+            <Border Classes="floating" Padding="18,8,8,8" Background="{StaticResource RaisedBrush}" IsVisible="{Binding HasSelection}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock Text="{Binding SelectionText}" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,10,0" />
+                <Button Classes="accent" Command="{Binding DescribeSelectionCommand}"
+                        AutomationProperties.Name="{x:Static res:ExplorerStrings.DescribeWithAi}">
+                  <StackPanel Classes="iconText">
+                    <ic:SymbolIcon Symbol="Sparkle" />
+                    <TextBlock Text="{x:Static res:ExplorerStrings.DescribeWithAi}" FontWeight="SemiBold" />
+                  </StackPanel>
+                </Button>
+                <Button Classes="onRaised" Command="{Binding RemoveSelectionFromQueueCommand}"
+                        IsVisible="{Binding $self.IsEffectivelyEnabled}"
+                        AutomationProperties.Name="{x:Static res:ExplorerStrings.RemoveFromQueue}">
+                  <StackPanel Classes="iconText">
+                    <ic:SymbolIcon Symbol="Dismiss" />
+                    <TextBlock Text="{x:Static res:ExplorerStrings.RemoveFromQueue}" />
+                  </StackPanel>
+                </Button>
+                <Button Classes="subtle" Command="{Binding ShowSelectionInFolderCommand}" Width="36" Padding="0" HorizontalContentAlignment="Center"
+                        ToolTip.Tip="{x:Static res:ExplorerStrings.ShowInFolder}" AutomationProperties.Name="{x:Static res:ExplorerStrings.ShowInFolder}">
+                  <ic:SymbolIcon Symbol="FolderOpen" FontSize="18" />
+                </Button>
+                <Button Classes="subtle" Command="{Binding ClearSelectionCommand}" Width="36" Padding="0" HorizontalContentAlignment="Center"
+                        ToolTip.Tip="{x:Static res:ExplorerStrings.ClearSelection}" AutomationProperties.Name="{x:Static res:ExplorerStrings.ClearSelection}">
+                  <ic:SymbolIcon Symbol="Dismiss" FontSize="18" />
+                </Button>
+              </StackPanel>
+            </Border>
+          </Panel>
+
+          <!-- The AI queue: what runs, what waits, and what failed. -->
+          <Panel IsVisible="{Binding IsQueueShown}">
+            <ScrollViewer DataContext="{Binding Queue}" x:DataType="vm:QueueViewModel" Padding="28,4,28,20">
+              <StackPanel MaxWidth="900" HorizontalAlignment="Stretch" Spacing="12">
+                <Border Background="{StaticResource PanelBrush}" CornerRadius="{StaticResource CardCornerRadius}" Padding="20,16"
+                        IsVisible="{Binding HasItems}">
+                  <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top" Margin="16,0,0,0">
+                      <Button Command="{Binding PauseCommand}" IsVisible="{Binding !IsPaused}"
+                              AutomationProperties.Name="{x:Static res:ExplorerStrings.Pause}">
+                        <StackPanel Classes="iconText">
+                          <ic:SymbolIcon Symbol="Pause" />
+                          <TextBlock Text="{x:Static res:ExplorerStrings.Pause}" />
+                        </StackPanel>
+                      </Button>
+                      <Button Classes="accent" Command="{Binding ResumeCommand}" IsVisible="{Binding IsPaused}"
+                              AutomationProperties.Name="{x:Static res:ExplorerStrings.Resume}">
+                        <StackPanel Classes="iconText">
+                          <ic:SymbolIcon Symbol="Play" IconVariant="Filled" />
+                          <TextBlock Text="{x:Static res:ExplorerStrings.Resume}" FontWeight="SemiBold" />
+                        </StackPanel>
+                      </Button>
+                      <Button Command="{Binding AddAllUndescribedCommand}" AutomationProperties.Name="{x:Static res:ExplorerStrings.AddAllUndescribed}">
+                        <StackPanel Classes="iconText">
+                          <ic:SymbolIcon Symbol="Add" />
+                          <TextBlock Text="{x:Static res:ExplorerStrings.AddAllUndescribed}" />
+                        </StackPanel>
+                      </Button>
+                      <Button Classes="subtle" Content="{x:Static res:ExplorerStrings.ClearFailed}" Command="{Binding ClearFailedCommand}" />
+                    </StackPanel>
+                    <StackPanel Spacing="8">
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Border Width="32" Height="32" CornerRadius="{StaticResource SmallCornerRadius}" Background="{StaticResource RaisedBrush}">
+                          <ic:SymbolIcon Symbol="Sparkle" FontSize="18" Foreground="{StaticResource GoblinGreenBrush}" />
+                        </Border>
+                        <TextBlock Text="{Binding ModelName}" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                      </StackPanel>
+                      <TextBlock Classes="muted" Text="{Binding ProgressText}" FontSize="{StaticResource BodyFontSize}" />
+                      <ProgressBar Height="6" MinHeight="6" Maximum="{Binding Total}" Value="{Binding Done}"
+                                   IsIndeterminate="{Binding Done, Converter={x:Static views:NumberConverters.IsZero}}"
+                                   IsVisible="{Binding IsRunning}" />
+                      <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding Problem, Converter={x:Static ObjectConverters.IsNotNull}}">
+                        <ic:SymbolIcon Symbol="ErrorCircle" FontSize="16" Foreground="{StaticResource DangerBrush}" VerticalAlignment="Top" />
+                        <TextBlock Text="{Binding Problem}" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap" />
+                      </StackPanel>
+                    </StackPanel>
+                  </DockPanel>
                 </Border>
-                <StackPanel Margin="12,10,12,12" Spacing="3">
-                  <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
-                             ToolTip.Tip="{Binding Title}" />
-                  <TextBlock Classes="muted" Text="{Binding Details}" TextTrimming="CharacterEllipsis" />
+
+                <!-- Without a server the queue still takes kits; it says why nothing runs. -->
+                <Border Background="{StaticResource RaisedBrush}" CornerRadius="{StaticResource ItemCornerRadius}" Padding="16,12"
+                        IsVisible="{Binding !HasAi}">
+                  <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="{x:Static res:ExplorerStrings.OpenSettings}" VerticalAlignment="Center" Margin="16,0,0,0"
+                            Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).OpenSettingsCommand}" />
+                    <ic:SymbolIcon DockPanel.Dock="Left" Symbol="Info" FontSize="18" Margin="0,0,10,0" VerticalAlignment="Top" />
+                    <StackPanel Spacing="2">
+                      <TextBlock Text="{x:Static res:ExplorerStrings.NoAiTitle}" FontWeight="SemiBold" />
+                      <TextBlock Classes="muted" Text="{x:Static res:ExplorerStrings.NoAiText}" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </DockPanel>
+                </Border>
+
+                <ItemsControl ItemsSource="{Binding Items}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <StackPanel Spacing="6" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:QueueItemViewModel">
+                      <Border Classes="queueRow" DoubleTapped="OnQueueRowDoubleTapped">
+                        <DockPanel>
+                          <ProgressBar DockPanel.Dock="Bottom" IsIndeterminate="True" Height="3" MinHeight="3" CornerRadius="0"
+                                       Background="Transparent" Foreground="{StaticResource TagGoldBrush}" IsVisible="{Binding IsRunning}" />
+                          <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="8">
+                            <Border Grid.Column="0" Classes="rowPreview" Width="56" Height="56">
+                              <Panel>
+                                <Image Source="avares://SprueGoblin/Assets/icon-512.png" Width="28" Height="28" Opacity="0.15"
+                                       IsVisible="{Binding Cover, Converter={x:Static ObjectConverters.IsNull}}" />
+                                <Image Source="{Binding Cover}" Stretch="Uniform" Margin="2" />
+                              </Panel>
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center" Spacing="2">
+                              <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                              <TextBlock Classes="muted" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis" />
+                              <TextBlock Text="{Binding Problem}" Foreground="{StaticResource DangerBrush}" FontSize="{StaticResource CaptionFontSize}"
+                                         TextWrapping="Wrap" IsVisible="{Binding Problem, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                            </StackPanel>
+                            <Border Grid.Column="2" Classes="state" Classes.running="{Binding IsRunning}" Classes.failed="{Binding HasFailed}"
+                                    Margin="12,0">
+                              <TextBlock Text="{Binding StateText}" />
+                            </Border>
+                            <Button Grid.Column="3" Classes="subtle" Command="{Binding RemoveCommand}" VerticalAlignment="Center"
+                                    Width="36" Height="32" Padding="0" HorizontalContentAlignment="Center"
+                                    ToolTip.Tip="{x:Static res:ExplorerStrings.RemoveFromQueueTooltip}"
+                                    AutomationProperties.Name="{x:Static res:ExplorerStrings.RemoveFromQueueTooltip}">
+                              <ic:SymbolIcon Symbol="Dismiss" FontSize="16" />
+                            </Button>
+                          </Grid>
+                        </DockPanel>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <StackPanel Classes="emptyState" IsVisible="{Binding !HasItems}">
+                  <Image Source="avares://SprueGoblin/Assets/mascot-512.png" Width="140" Height="140" Opacity="0.85" />
+                  <TextBlock Classes="emptyTitle" Text="{x:Static res:ExplorerStrings.QueueEmptyTitle}" />
+                  <TextBlock Classes="emptyText" Text="{x:Static res:ExplorerStrings.QueueEmptyText}" />
+                  <Button Classes="accent" HorizontalAlignment="Center" Command="{Binding AddAllUndescribedCommand}">
+                    <StackPanel Classes="iconText">
+                      <ic:SymbolIcon Symbol="Add" />
+                      <TextBlock Text="{x:Static res:ExplorerStrings.AddAllUndescribed}" FontWeight="SemiBold" />
+                    </StackPanel>
+                  </Button>
                 </StackPanel>
               </StackPanel>
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
+            </ScrollViewer>
+          </Panel>
+        </Panel>
+      </DockPanel>
 
-        <!-- Nothing to show, whether before the first scan or for a search: the goblin keeps the space company. -->
-        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12" MaxWidth="480"
-                    IsVisible="{Binding EmptyText, Converter={x:Static ObjectConverters.IsNotNull}}">
-          <Image Source="avares://SprueGoblin/Assets/mascot-512.png" Width="160" Height="160" Opacity="0.85" />
-          <TextBlock Text="{Binding EmptyText}" Foreground="{StaticResource MutedTextBrush}" FontSize="{StaticResource SubtitleFontSize}"
-                     TextWrapping="Wrap" TextAlignment="Center" />
-        </StackPanel>
+      <!-- The kit page opens in the content area; the sidebar stays, like opening a folder. Visibility on a
+           wrapper: on the page itself it would bind against the page's own data context. -->
+      <Panel IsVisible="{Binding CurrentKit, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <views:KitPageView DataContext="{Binding CurrentKit}" />
       </Panel>
-    </DockPanel>
-
-    <!-- Visibility on a wrapper: on the page itself it would bind against the page's own data context. -->
-    <Panel IsVisible="{Binding CurrentKit, Converter={x:Static ObjectConverters.IsNotNull}}">
-      <views:KitPageView DataContext="{Binding CurrentKit}" />
     </Panel>
-  </Panel>
+  </DockPanel>
 </UserControl>

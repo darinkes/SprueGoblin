@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="LibraryHeading" xml:space="preserve">
+    <value>LIBRARY</value>
+  </data>
+  <data name="TagsHeading" xml:space="preserve">
+    <value>TAGS</value>
+  </data>
+  <data name="AiQueue" xml:space="preserve">
+    <value>AI queue</value>
+  </data>
+  <data name="QueuePausedTooltip" xml:space="preserve">
+    <value>The queue is paused</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Search" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="SortOrder" xml:space="preserve">
+    <value>Sort order</value>
+  </data>
+  <data name="CardSize" xml:space="preserve">
+    <value>Card size</value>
+  </data>
+  <data name="CardSizeTooltip" xml:space="preserve">
+    <value>Card size (Ctrl + mouse wheel over the grid)</value>
+  </data>
+  <data name="CardsView" xml:space="preserve">
+    <value>Cards</value>
+  </data>
+  <data name="DetailsView" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="Refresh" xml:space="preserve">
+    <value>Scan the model folder again</value>
+  </data>
+  <data name="ClearAll" xml:space="preserve">
+    <value>Clear all</value>
+  </data>
+  <data name="RemoveTagFilter" xml:space="preserve">
+    <value>Remove this tag from the filter</value>
+  </data>
+  <data name="BadgeAi" xml:space="preserve">
+    <value>AI</value>
+  </data>
+  <data name="BadgeQueued" xml:space="preserve">
+    <value>Queued</value>
+  </data>
+  <data name="BadgeDescribing" xml:space="preserve">
+    <value>Describing</value>
+  </data>
+  <data name="BadgeFailed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="ColumnTitle" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="ColumnCollection" xml:space="preserve">
+    <value>Collection</value>
+  </data>
+  <data name="ColumnFaction" xml:space="preserve">
+    <value>Faction</value>
+  </data>
+  <data name="ColumnUnitType" xml:space="preserve">
+    <value>Unit type</value>
+  </data>
+  <data name="ColumnParts" xml:space="preserve">
+    <value>Parts</value>
+  </data>
+  <data name="ColumnAi" xml:space="preserve">
+    <value>AI</value>
+  </data>
+  <data name="SortByColumn" xml:space="preserve">
+    <value>Sort by this column</value>
+  </data>
+  <data name="Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="DescribeWithAi" xml:space="preserve">
+    <value>Describe with AI</value>
+  </data>
+  <data name="RemoveFromQueue" xml:space="preserve">
+    <value>Remove from queue</value>
+  </data>
+  <data name="ShowInFolder" xml:space="preserve">
+    <value>Show in folder</value>
+  </data>
+  <data name="ClearSelection" xml:space="preserve">
+    <value>Clear the selection (Esc)</value>
+  </data>
+  <data name="SelectionHint" xml:space="preserve">
+    <value>Double-click a kit to open it. Select several to describe them with AI.</value>
+  </data>
+  <data name="Pause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="Resume" xml:space="preserve">
+    <value>Resume</value>
+  </data>
+  <data name="AddAllUndescribed" xml:space="preserve">
+    <value>Add all not described</value>
+  </data>
+  <data name="ClearFailed" xml:space="preserve">
+    <value>Clear failed</value>
+  </data>
+  <data name="RemoveFromQueueTooltip" xml:space="preserve">
+    <value>Take this kit out of the queue</value>
+  </data>
+  <data name="QueueEmptyTitle" xml:space="preserve">
+    <value>Nothing waiting</value>
+  </data>
+  <data name="QueueEmptyText" xml:space="preserve">
+    <value>Select kits in the library and choose "Describe with AI", or add every kit the AI has not seen yet.</value>
+  </data>
+  <data name="NoAiTitle" xml:space="preserve">
+    <value>No AI server is set up</value>
+  </data>
+  <data name="NoAiText" xml:space="preserve">
+    <value>Kits wait here until one is. Set the server address and model in the settings.</value>
+  </data>
+  <data name="OpenSettings" xml:space="preserve">
+    <value>Open settings</value>
+  </data>
+</root>
