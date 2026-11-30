@@ -95,6 +95,76 @@ public sealed class RealLibraryTests(ITestOutputHelper output)
         }
     }
 
+    /// <summary>
+    /// Asks a model about ten varied kits and writes the answers to SPRUEGOBLIN_RENDER_OUTPUT/enrichment-sample.md.
+    /// SPRUEGOBLIN_DATA is an app data folder whose previews are rendered; the answers are saved in its catalog.
+    /// SPRUEGOBLIN_ENDPOINT and SPRUEGOBLIN_MODEL choose the OpenAI-compatible server, by default Ollama through a
+    /// tunnel on this machine.
+    /// </summary>
+    [Fact(Explicit = true)]
+    public async Task Enrich_Sample()
+    {
+        Assert.NotNull(LibraryFolder);
+        string data = Environment.GetEnvironmentVariable("SPRUEGOBLIN_DATA") ?? throw new InvalidOperationException("Set SPRUEGOBLIN_DATA.");
+        string outputFolder = Environment.GetEnvironmentVariable("SPRUEGOBLIN_RENDER_OUTPUT") ?? Path.GetTempPath();
+        var endpoint = new Uri(Environment.GetEnvironmentVariable("SPRUEGOBLIN_ENDPOINT") ?? "http://127.0.0.1:11434/v1/");
+        string model = Environment.GetEnvironmentVariable("SPRUEGOBLIN_MODEL") ?? "qwen3.5:35b-a3b";
+        string[] titles =
+        [
+            "Peat Walkers", "Brass Behemoth", "Bogbloats", "Grimy Remix Squad", "angry cutthroats", "nether files",
+            "Lord of Storms (Unsupported)", "knight armored figure 3d model", "Rusty Robot Bodies", "Demon of Storms",
+        ];
+
+        var paths = new Core.AppPaths(data);
+        using var catalog = new CatalogDatabase(paths.DatabasePath);
+        await new LibraryScanner(catalog).ScanAsync(LibraryFolder, progress: null, CancellationToken.None);
+        var store = new PreviewStore(paths.ThumbnailDirectory);
+        using var http = new HttpClient();
+        var enricher = new SprueGoblin.Enrichment.OpenAiCompatibleEnricher(http, new SprueGoblin.Enrichment.OpenAiCompatibleOptions(endpoint, model, ApiKey: null));
+
+        var report = new System.Text.StringBuilder($"# Enrichment sample: {model}\n\n");
+        foreach (string title in titles)
+        {
+            Core.Catalog.KitSummary kit = catalog.Search("").Single(summary => summary.Title == title);
+            Core.Enrichment.EnrichmentRequest request = Core.Enrichment.EnrichmentRequestBuilder.Build(
+                catalog,
+                kit.Id,
+                fingerprint => File.Exists(store.SheetPath(fingerprint)) ? File.ReadAllBytes(store.SheetPath(fingerprint)) : null,
+                path => ImageCodec.ShrinkToWebP(path, 1024));
+            var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+            try
+            {
+                Core.Enrichment.KitEnrichment answer = await enricher.EnrichAsync(request, CancellationToken.None);
+                catalog.SaveEnrichment(kit.Id, "ollama", model, answer, DateTimeOffset.UtcNow);
+                string roles = string.Join(", ", answer.Parts.Take(6).Select(part => $"{part.Name}: {part.Role.ToString().ToLowerInvariant()} ({part.Description})"));
+                report.Append(System.Globalization.CultureInfo.InvariantCulture, $"""
+                    ## {title}
+                    {request.Pictures.Count} pictures, {request.Parts.Count} parts, {stopwatch.Elapsed.TotalSeconds:F1} s
+
+                    - **Faction:** {answer.Faction}
+                    - **Unit type:** {answer.UnitType}
+                    - **Stands in for:** {answer.ProxyFor}
+                    - **Description:** {answer.Description}
+                    - **Tags:** {string.Join(", ", answer.Tags)}
+                    - **NSFW:** {answer.IsNsfw}, **confidence:** {answer.Confidence:F2}
+                    - **Parts:** {roles}
+
+
+                    """);
+            }
+            catch (Core.Enrichment.EnrichmentException e)
+            {
+                report.Append(System.Globalization.CultureInfo.InvariantCulture, $"## {title}\nFailed after {stopwatch.Elapsed.TotalSeconds:F1} s: {e.Message}\n\n");
+            }
+
+            output.WriteLine($"{title}: {stopwatch.Elapsed.TotalSeconds:F1} s");
+        }
+
+        string reportPath = Path.Combine(outputFolder, "enrichment-sample.md");
+        File.WriteAllText(reportPath, report.ToString());
+        output.WriteLine($"written to {reportPath}");
+    }
+
     private static void Paste(RgbaImage target, RgbaImage source, int left, int top)
     {
         for (int y = 0; y < source.Height; y++)
