@@ -305,6 +305,28 @@ Studio or starts another window, and whether dragging files from the app
 onto the slicer works on each system. The button is the path that must
 work everywhere; dragging is an extra.
 
+**Progress** (step 3 is under way):
+
+- Done and checked in the running app: first run with the folder picker;
+  the library grid with covers (the kit's own picture, else the render
+  of its largest unsupported part), search, filters (collection,
+  creator, source, file type, supports, kind of part) and sorting; the
+  kit page with pictures, parts, selection and "Open in slicer"; clean
+  closing during a scan or render. With a fresh catalog the grid fills
+  within about 30 s: the cover parts are rendered first.
+- Done, checked by tests only so far: the settings page (model folders,
+  slicer), renaming and tagging kits, keeping the window's place.
+- Found with the real Bambu Studio: it refuses to import different file
+  types together ("please import multiple files with the same suffix")
+  and then loads nothing, so a mixed selection sends the largest group
+  of one type and says what is left. Starting it the first time raised
+  a Windows Firewall prompt for Bambu Studio itself.
+- Open: whether a second "Open in slicer" adds to the running Bambu
+  Studio; how the grid and a 578-part kit page feel with the whole
+  library; the published app checked screen by screen; Linux and macOS.
+- Not planned before, worth doing: icons instead of the ✎, ⚙ and ←
+  characters (FluentIcons), and the dark title bar on Windows.
+
 ## Step 4 — Claude enrichment
 
 New project `SprueGoblin.Enrichment` with the `Anthropic` package behind
