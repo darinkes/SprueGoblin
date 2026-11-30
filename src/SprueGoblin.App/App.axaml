@@ -20,7 +20,7 @@
   </Application.Resources>
 
   <Application.Styles>
-    <!-- Fluent's dark palette, retinted as in a sibling app: goblin green replaces the system blue as the one
+    <!-- Fluent's dark palette, retinted: goblin green replaces the system blue as the one
          accent, and regions use the app's purple. -->
     <FluentTheme>
       <FluentTheme.Palettes>

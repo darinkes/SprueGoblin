@@ -17,7 +17,7 @@ Load the matching dotnet-agent-kit skill before working in its area:
 - `desktop-mvvm` — Avalonia 12 + CommunityToolkit.Mvvm (read
   `references/avalonia.md` for Avalonia 12 API changes). The skill wires
   services with Generic Host and DI; this project wires them by hand in
-  `App.axaml.cs`, as a sibling app does. Keep it that way.
+  `App.axaml.cs`. Keep it that way.
 - `modern-csharp` — C# 14 idioms (within the conventions above)
 - `testing` / `tdd` — xUnit v3 tests; parsers, the scanner and kit
   grouping are written test-first

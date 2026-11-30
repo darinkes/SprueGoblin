@@ -18,18 +18,18 @@ time. The model folder is never changed.
 
 | Topic | Decision | Why |
 |---|---|---|
-| UI | Avalonia 12, MVVM with CommunityToolkit.Mvvm, compiled bindings | The maintainer's choice; same as a sibling app |
+| UI | Avalonia 12, MVVM with CommunityToolkit.Mvvm, compiled bindings | The maintainer's choice |
 | Publish | Self-contained single-file executable, **not Native AOT** | See below |
 | Claude | The official `Anthropic` NuGet package | The maintainer's choice: a working, maintained SDK matters more than AOT |
 | Platforms | Windows first; Linux and macOS must work later | Nothing Windows-only without a guard |
-| Conventions | a sibling app's (see AGENTS.md) | Both apps are maintained the same way |
-| Wiring | By hand in `App.axaml.cs`, no DI container | Same as a sibling app; the app is small |
+| Conventions | See AGENTS.md | One way of working across the code |
+| Wiring | By hand in `App.axaml.cs`, no DI container | The app is small |
 | Tooling | dotnet-agent-kit skills, listed in CLAUDE.md | The maintainer's choice |
 | AI | Optional: the app is fully usable without an API key | Scanning and previews must not cost money |
 
 ### Why not Native AOT
 
-Step 0 built the app with Native AOT, like a sibling app, and then tested the
+Step 0 built the app with Native AOT and then tested the
 official Anthropic SDK (`Anthropic` 13.14.0) under it:
 
 - Publishing a test app gave 3,657 trim and AOT warnings (IL2026/IL3050),
@@ -47,7 +47,7 @@ The alternative was a hand-written API client. The maintainer chose the
 SDK. So AOT goes, and with it the rule that every package must be free of
 reflection. A request with a real key has not been made yet.
 
-What this costs: a larger download and a slower start than a sibling app
+What this costs: a larger download and a slower start than Native AOT
 (measured in step 0b: a 140 MB executable that shows its window after
 0.5 s, with ReadyToRun). What it gains besides the SDK: the app can be
 published for Linux and macOS from Windows, since only Native AOT needs
@@ -158,7 +158,7 @@ trailing `_stls` go away.
 - Triangle count of binary STLs, straight from the header.
 
 **Catalog:** SQLite through `Microsoft.Data.Sqlite` with plain SQL and a
-schema version, as in a sibling app's `LibraryDatabase`. Tables for roots,
+schema version with migrations. Tables for roots,
 kits, parts, images, attachments and tags; an FTS5 index over kit title,
 creator, tags, description and part names. Paths are stored relative to
 the root, with `/`, case kept. What the user edits lives in its own
@@ -268,8 +268,8 @@ by disk speed.
 
   The selected files are passed as arguments. Default the selection to
   unsupported files: the supported ones carry resin supports.
-- Copy from a sibling app when needed: `WindowPlacementKeeper`, the dialog
-  service, `IUiDispatcher`, the title bar colour (Windows only, behind a
+- Needed along the way: a window placement keeper, a dialog service, a
+  UI dispatcher interface, the title bar colour (Windows only, behind a
   guard), FluentIcons.
 
 Done when: every screen is checked in the published app with screenshots,
@@ -320,7 +320,7 @@ looked at the results, before the whole library runs.
 
 Turntable preview (8 to 16 pre-rendered angles to scrub through), browsing
 inside ZIPs, a duplicate report, favourites, a "printed" log, German
-texts, an installer with auto-update (Velopack, as in a sibling app).
+texts, an installer with auto-update (Velopack).
 
 ## Open questions for the maintainer
 

@@ -2,7 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <!--
     SprueGoblin design tokens: the only place colours, sizes and spacing are defined.
-    The palette is a sibling app's, so the two apps read as one family: deep purple surfaces and goblin green
+    The palette: deep purple surfaces and goblin green
     as the single accent. Views use these keys instead of literal values.
   -->
 

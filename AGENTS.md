@@ -8,10 +8,9 @@ SprueGoblin is a desktop catalog for 3D-printable miniatures. It scans a
 folder full of downloaded model files (STL, OBJ, 3MF), groups them into
 kits, renders previews, makes everything searchable and opens the chosen
 parts in the slicer (Bambu Studio first). It is a .NET 10 Avalonia app
-using MVVM, published as a self-contained single executable. It is the
-sibling app and follows its conventions, with one exception:
-**no Native AOT**, because the official Anthropic SDK does not work under
-it and the maintainer wants that SDK.
+using MVVM, published as a self-contained single executable, deliberately
+**without Native AOT**, because the official Anthropic SDK does not work
+under it and the maintainer wants that SDK.
 
 - **Platforms:** developed on Windows; must also run on Linux and macOS.
   Nothing may be Windows-only without an `OperatingSystem` guard and an
@@ -156,7 +155,7 @@ turns violations into build errors. **Readable code beats clever code.**
 - Never hard-code text the user sees. Add it to the area's `*Strings.resx`
   and use `{x:Static res:CommonStrings.Key}` in AXAML or `CommonStrings.Key`
   in code; `Texts.Format` and `Texts.ForCount` fill in values and counts.
-- English only for now. German follows a sibling app's scheme
+- English only for now. German follows the same scheme
   (`<Area>Strings.de.resx`) once the UI has settled.
 
 ### MVVM rules
@@ -223,7 +222,7 @@ Match the maintainer's style:
 - **Not every dot folder is junk:** the maintainer's library has a real
   folder called `.blend`. Junk folders are a fixed list in
   `FileClassifier.IsJunkFolder`.
-- **Slow lists from styles** (learned in a sibling app): no `ContainerQuery`
+- **Slow lists from styles:** no `ContainerQuery`
   and no `:is(Control).x` selectors where they reach the cards of a grid.
   Avalonia then watches every element of every item. Name the control type
   (`TextBlock.x`). A library has thousands of parts, so measure the grid
