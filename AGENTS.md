@@ -262,7 +262,10 @@ Match the maintainer's style:
 - **Driving the app for screenshots:** a click on an inactive window only
   activates it; click somewhere harmless first. Never send clicks or keys
   while a system prompt (firewall, UAC) or the maintainer may have the
-  focus.
+  focus. Safer on Windows: UI Automation (invoke buttons and set text by
+  their automation name) and `PostMessage` of mouse and key messages to
+  the app's own window handle. Neither moves the cursor nor needs the
+  focus, so no input can land in another window.
 - **Local models through Ollama's `/v1` API:** thinking models think
   without end unless `reasoning_effort` is `"none"` (Qwen 3.5 wrote
   32,000 tokens of thoughts in nine minutes and no answer). A big model
