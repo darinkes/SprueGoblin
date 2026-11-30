@@ -50,7 +50,8 @@ public partial class App : Application
                     previewWorker,
                     covers,
                     (kitId, close) => new KitPageViewModel(services.Catalog, kitId, services.Previews, images, system, close, services.CreateEnrichmentRunner()),
-                    services.CreateEnrichmentRunner);
+                    services.CreateEnrichmentRunner,
+                    services.Queue);
             }
 
             void SaveFolders(IReadOnlyList<string> folders)
@@ -76,10 +77,17 @@ public partial class App : Application
             {
                 // A scan, render or AI run still going would use the catalog after it is closed: stop them, wait
                 // for them, then close for real.
-                if (viewModel.Library?.RunningWork() is { Count: > 0 } running)
+                List<Task> running = [.. viewModel.Library?.RunningWork() ?? []];
+                if (services.Queue.IsRunning)
+                {
+                    running.Add(services.Queue.Idle);
+                }
+
+                if (running.Count > 0)
                 {
                     e.Cancel = true;
-                    viewModel.Library.StopWork();
+                    viewModel.Library?.StopWork();
+                    _ = services.Queue.StopAsync();
                     await Task.WhenAll(running.Select(task => Task.WhenAny(task)));
                     window.Close();
                 }

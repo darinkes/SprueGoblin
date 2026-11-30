@@ -29,15 +29,18 @@ public sealed partial class LibraryViewModel : ObservableObject
 
     /// <param name="openKit">Makes the page of a kit; the action it gets closes the page again.</param>
     /// <param name="createEnrichmentRunner">Asks the AI server in the settings; gives null while none is set up.</param>
+    /// <param name="queue">The app's AI queue; without one (tests) the library makes its own.</param>
     public LibraryViewModel(
         CatalogDatabase catalog,
         IReadOnlyList<string> libraryFolders,
         PreviewWorker previewWorker,
         ICoverLoader covers,
         Func<long, Action, KitPageViewModel>? openKit = null,
-        Func<EnrichmentRunner?>? createEnrichmentRunner = null)
+        Func<EnrichmentRunner?>? createEnrichmentRunner = null,
+        EnrichmentQueue? queue = null)
     {
         _createEnrichmentRunner = createEnrichmentRunner;
+        Queue = new QueueViewModel(queue ?? new EnrichmentQueue(catalog, createEnrichmentRunner ?? (() => null)), catalog, CardFor, covers, OpenKit);
 
         // Describing waits while a scan runs; the button has to hear when it ends.
         RefreshCommand.PropertyChanged += (_, e) =>
@@ -61,12 +64,23 @@ public sealed partial class LibraryViewModel : ObservableObject
     [ObservableProperty]
     public partial KitPageViewModel? CurrentKit { get; set; }
 
+    /// <summary>The AI's queue, shown in its own view and marked on the cards.</summary>
+    public QueueViewModel Queue { get; }
+
     [RelayCommand]
     private void OpenKit(KitCardViewModel? card)
     {
-        if (card is not null && _openKit is not null)
+        if (card is not null)
         {
-            CurrentKit = _openKit(card.Id, CloseKit);
+            OpenKit(card.Id);
+        }
+    }
+
+    private void OpenKit(long kitId)
+    {
+        if (_openKit is not null)
+        {
+            CurrentKit = _openKit(kitId, CloseKit);
         }
     }
 

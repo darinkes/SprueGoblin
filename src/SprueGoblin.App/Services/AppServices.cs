@@ -25,6 +25,7 @@ public sealed class AppServices : IDisposable
         Settings = SettingsStore.Load(paths.SettingsPath);
         Catalog = new CatalogDatabase(paths.DatabasePath);
         Previews = new PreviewStore(paths.ThumbnailDirectory);
+        Queue = new EnrichmentQueue(Catalog, CreateEnrichmentRunner);
     }
 
     public AppPaths Paths { get; }
@@ -34,6 +35,9 @@ public sealed class AppServices : IDisposable
     public CatalogDatabase Catalog { get; }
 
     public PreviewStore Previews { get; }
+
+    /// <summary>The kits waiting for the AI; it outlives the library, which is made anew when the folders change.</summary>
+    public EnrichmentQueue Queue { get; }
 
     /// <summary>
     /// Model folder from the command line (--folder), used for this session only and never saved.

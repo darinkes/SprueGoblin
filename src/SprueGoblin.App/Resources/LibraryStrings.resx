@@ -138,4 +138,34 @@
   <data name="AllFactions" xml:space="preserve">
     <value>All factions</value>
   </data>
+  <data name="QueueWaiting" xml:space="preserve">
+    <value>Waiting</value>
+  </data>
+  <data name="QueueDescribing" xml:space="preserve">
+    <value>Describing…</value>
+  </data>
+  <data name="QueueFailed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="QueueProgress" xml:space="preserve">
+    <value>Describing with {0}: {1} of {2}</value>
+  </data>
+  <data name="QueueProgressTimeLeft" xml:space="preserve">
+    <value>Describing with {0}: {1} of {2}, about {3} min left</value>
+  </data>
+  <data name="QueuePaused" xml:space="preserve">
+    <value>Paused. Resume to go on.</value>
+  </data>
+  <data name="QueuePausedByProblem" xml:space="preserve">
+    <value>Paused: the AI server gave no answer three times in a row. {0}</value>
+  </data>
+  <data name="QueueNoAi" xml:space="preserve">
+    <value>No AI server is set up. Kits wait here until one is chosen in the settings.</value>
+  </data>
+  <data name="QueueOneKit" xml:space="preserve">
+    <value>{0} kit waiting</value>
+  </data>
+  <data name="QueueKits" xml:space="preserve">
+    <value>{0} kits waiting</value>
+  </data>
 </root>

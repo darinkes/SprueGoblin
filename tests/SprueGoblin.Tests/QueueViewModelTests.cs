@@ -1,0 +1,171 @@
+using SprueGoblin.App.Services;
+using SprueGoblin.App.ViewModels;
+using SprueGoblin.Core.Catalog;
+using SprueGoblin.Core.Enrichment;
+using SprueGoblin.Core.Scanning;
+using SprueGoblin.Tests.Enrichment;
+
+namespace SprueGoblin.Tests;
+
+public sealed class QueueViewModelTests : IDisposable
+{
+    private static readonly DateTimeOffset s_scannedAt = new(2026, 11, 1, 12, 0, 0, TimeSpan.Zero);
+
+    private readonly TemporaryFolder _folder = new();
+    private readonly CatalogDatabase _catalog;
+    private readonly Dictionary<long, KitCardViewModel> _cards = [];
+    private readonly List<long> _opened = [];
+    private readonly long[] _kits;
+
+    public QueueViewModelTests()
+    {
+        _catalog = new CatalogDatabase(_folder.Combine("catalog.db"));
+        string[] titles = ["a", "b", "c"];
+        _catalog.SaveScan(_folder.Combine("library"), [.. titles.Select(title =>
+        {
+            var file = new LibraryFile($"cinder/{title}/body.stl", 1000, DateTime.UnixEpoch, FileKind.BinaryStl, 12, $"fp-{title}");
+            return new Kit($"cinder/{title}", "cinder", title, IsLooseFile: false, new SourceInfo(), null, [new KitFile(file)]);
+        })], s_scannedAt);
+        IReadOnlyList<KitSummary> saved = _catalog.Search("");
+        _kits = [.. titles.Select(title => saved.Single(kit => kit.Title == title).Id)];
+    }
+
+    public void Dispose()
+    {
+        _catalog.Dispose();
+        _folder.Dispose();
+    }
+
+    [Fact]
+    public async Task Items_ShowWhatWaitsAndWhatFailed()
+    {
+        var hold = new TaskCompletionSource();
+        var enricher = new FakeEnricher { FailFor = ["a"], BeforeAnswer = (title, token) => title == "b" ? hold.Task.WaitAsync(token) : Task.CompletedTask };
+        (QueueViewModel viewModel, EnrichmentQueue queue) = Create(enricher);
+
+        viewModel.Add([.. _kits]);
+        await WaitUntil(() => queue.CurrentKitId == _kits[1]);
+
+        Assert.Equal(["a", "b", "c"], viewModel.Items.Select(item => item.Title));
+        QueueItemViewModel failed = viewModel.Items[0];
+        Assert.True(failed.HasFailed);
+        Assert.Equal("No answer for a.", failed.Problem);
+        Assert.True(viewModel.Items[1].IsRunning);
+        Assert.True(viewModel.Items[2].IsWaiting);
+        Assert.Equal("cinder", viewModel.Items[2].Subtitle);
+        Assert.Contains("fake-model", viewModel.ProgressText, StringComparison.Ordinal);
+
+        hold.SetResult();
+        await queue.Idle;
+        Assert.Equal(["a"], viewModel.Items.Select(item => item.Title));
+    }
+
+    [Fact]
+    public async Task Items_ShareTheLibrarysCards()
+    {
+        (QueueViewModel viewModel, EnrichmentQueue queue) = Create(enricher: null);
+
+        viewModel.Add([_kits[0]]);
+        await queue.Idle;
+
+        Assert.Same(_cards[_kits[0]], viewModel.Items[0].Card);
+    }
+
+    [Fact]
+    public async Task RemoveAndOpen_ActOnTheirKit()
+    {
+        (QueueViewModel viewModel, EnrichmentQueue queue) = Create(enricher: null);
+        viewModel.Add([_kits[0], _kits[1]]);
+        await queue.Idle;
+
+        viewModel.Items[1].OpenCommand.Execute(null);
+        viewModel.Items[0].RemoveCommand.Execute(null);
+
+        Assert.Equal([_kits[1]], _opened);
+        Assert.Equal(["b"], viewModel.Items.Select(item => item.Title));
+    }
+
+    [Fact]
+    public async Task WithoutAi_SaysWhyNothingRuns()
+    {
+        (QueueViewModel viewModel, EnrichmentQueue queue) = Create(enricher: null);
+
+        viewModel.Add([_kits[0]]);
+        await queue.Idle;
+
+        Assert.False(viewModel.HasAi);
+        Assert.Equal(App.Resources.LibraryStrings.QueueNoAi, viewModel.ProgressText);
+    }
+
+    [Fact]
+    public async Task AddAllUndescribed_QueuesEveryKitWithoutAnAnswer()
+    {
+        (QueueViewModel viewModel, EnrichmentQueue queue) = Create(enricher: null);
+
+        viewModel.AddAllUndescribedCommand.Execute(null);
+        await queue.Idle;
+
+        Assert.Equal(3, viewModel.Count);
+    }
+
+    [Fact]
+    public async Task PauseAndResume_FollowTheQueue()
+    {
+        var hold = new TaskCompletionSource();
+        (QueueViewModel viewModel, EnrichmentQueue queue) = Create(new FakeEnricher { BeforeAnswer = (_, token) => hold.Task.WaitAsync(token) });
+        viewModel.Add([_kits[0]]);
+        Assert.True(viewModel.PauseCommand.CanExecute(null));
+
+        viewModel.PauseCommand.Execute(null);
+        await queue.Idle;
+
+        Assert.True(viewModel.IsPaused);
+        Assert.True(viewModel.ResumeCommand.CanExecute(null));
+        Assert.False(viewModel.PauseCommand.CanExecute(null));
+
+        hold.SetResult();
+        viewModel.ResumeCommand.Execute(null);
+        await queue.Idle;
+        Assert.False(viewModel.HasItems);
+    }
+
+    private (QueueViewModel ViewModel, EnrichmentQueue Queue) Create(FakeEnricher? enricher)
+    {
+        var queue = new EnrichmentQueue(_catalog, () => enricher is null
+            ? null
+            : new EnrichmentRunner(_catalog, enricher, "test", id => EnrichmentRequestBuilder.Build(_catalog, id, _ => null, _ => null)));
+        var viewModel = new QueueViewModel(queue, _catalog, CardFor, new NoCovers(), _opened.Add);
+        return (viewModel, queue);
+    }
+
+    private KitCardViewModel CardFor(KitSummary summary)
+    {
+        if (!_cards.TryGetValue(summary.Id, out KitCardViewModel? card))
+        {
+            card = new KitCardViewModel(summary);
+            _cards[summary.Id] = card;
+        }
+
+        return card;
+    }
+
+    private static async Task WaitUntil(Func<bool> condition)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        while (!condition())
+        {
+            await Task.Delay(10, timeout.Token);
+        }
+    }
+
+    private sealed class NoCovers : ICoverLoader
+    {
+        public void Load(IReadOnlyList<KitCardViewModel> cards)
+        {
+        }
+
+        public void LoadOne(KitCardViewModel card)
+        {
+        }
+    }
+}
