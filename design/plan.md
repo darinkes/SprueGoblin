@@ -418,10 +418,25 @@ laptop full of models:
 - **Prompt versions:** each answer records `EnrichmentPrompt.Version`;
   older answers get the status "Older answer", so they can be found and
   described again.
-- **Open:** a built-in model (llama.cpp's server started by SprueGoblin,
-  gemma downloaded on first use) for users without Ollama. It needs the
-  maintainer's go-ahead for the test downloads, and the sample run of
-  all this in the app.
+- **Built-in AI** for users without Ollama (decided: llama.cpp's server
+  started by SprueGoblin, not LLamaSharp in the process, so a crash or a
+  full graphics card ends the server and not the app). Settings › AI
+  offers it next to an own server: the card it would run on, the
+  download (llama.cpp b12868 with CUDA or Vulkan, gemma 4 12B Q4_0 with
+  its vision part and draft heads from ggml-org, about 8 GB, pinned
+  with SHA-256), progress, removal. The server listens on 127.0.0.1
+  with a new key per start and stops after five idle minutes and with
+  the app. Measured on the RTX 2080 Ti, 30 kits: 225 s against
+  Ollama's 290 s, faction and unit type level with Ollama; about 8.6
+  GB on the card, peak 10.1 GB with the desktop. Only Windows builds
+  are pinned; Linux and macOS point to Ollama.
+- **Prompt tuning** on a 30-kit sample (all Cinder, from the maintainer's
+  library): runs are deterministic, every change flips 3 to 6 kits, so
+  a change is kept only when it fixes a whole kind of mistake. Kept:
+  the faction list in the schema only, a proxy that names a faction is
+  dropped, short names (HB, CL …) named only for kits whose title uses
+  them. Open: unit types (Lords of Change, walkers), pictures that show
+  something else, kits of other armies sorted into a Cinder folder.
 
 The rest applies to both providers; costs and the Batch API only to
 Claude, and a local run shows the expected time instead of a price.

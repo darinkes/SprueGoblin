@@ -106,7 +106,9 @@ src/
   SprueGoblin.Meshes/    No UI. STL/OBJ/3MF readers, software renderer,
                          WebP via SkiaSharp, preview store and worker
   SprueGoblin.Enrichment/ No UI. Providers: OpenAI-compatible servers
-                         (Ollama and others); Claude follows
+                         (Ollama and others), server search; Claude follows
+    BuiltIn/             The built-in AI: downloads, installer, llama.cpp's
+                         server as a separate process, its enricher
 tests/SprueGoblin.Tests/ xUnit v3 tests for Core, Meshes, Enrichment and the
                          view models; Meshes/Expected holds renders checked
                          by eye; RealLibraryTests run by hand against a real
@@ -288,7 +290,22 @@ Match the maintainer's style:
   the prompt's examples away from the kits of the ten-kit sample, or
   the models copy them and the sample looks better than it is. Read
   answers only through the `kit_answers` and `kit_answer_tags` views,
-  which lay the user's corrections over them.
+  which lay the user's corrections over them. Prompt runs are
+  deterministic, but every change flips a few kits: compare commits on
+  the 30-kit sample and keep a change only when it fixes a whole kind
+  of mistake.
+- **The built-in AI's server (llama.cpp):**
+  - It rejects WebP pictures ("Failed to load image"), so the AI gets
+    JPEG; Ollama had converted WebP silently.
+  - Without gemma's draft heads (`--spec-type draft-mtp`) it answers at
+    half Ollama's speed; Ollama passes them to its own llama.cpp.
+  - The very first start compiles kernels for the card (137 s on an RTX
+    2080 Ti), later starts take seconds.
+  - `-np 1` keeps the whole 16k context for one request.
+  - It allows every web origin, hence a new `--api-key` per start and
+    `--cors-origins localhost`.
+  - Pin a b-numbered release: the release marked "latest" held no
+    programs.
 - **CI is untested until the repository is on GitHub:** the workflow
   builds on Windows, Linux and macOS, but has never run. Expect to fix
   small things on its first run.
