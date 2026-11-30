@@ -1,0 +1,498 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+using Microsoft.Data.Sqlite;
+using SprueGoblin.Core.Scanning;
+
+namespace SprueGoblin.Core.Catalog;
+
+/// <summary>
+/// The catalog: kits and their files per library root, with a full-text index over titles, creators, tags,
+/// descriptions and part names. Paths are stored relative to the root with "/" and their case kept.
+/// A scan replaces what it found, keeping row ids stable; what the user edits lives in columns of its own that
+/// a scan never writes. Thread-safe: all access goes through one connection guarded by a lock.
+/// </summary>
+public sealed partial class CatalogDatabase : IDisposable
+{
+    private const int SchemaVersion = 1;
+    private const string DateFormat = "yyyy-MM-dd";
+    private const string MeshKinds = "('BinaryStl', 'AsciiStl', 'Obj', 'ThreeMf')";
+
+    private readonly SqliteConnection _connection;
+    private readonly Lock _lock = new();
+
+    public CatalogDatabase(string path)
+    {
+        var connectionString = new SqliteConnectionStringBuilder
+        {
+            DataSource = path,
+            Pooling = false,
+            ForeignKeys = true,
+        };
+        _connection = new SqliteConnection(connectionString.ToString());
+        _connection.Open();
+        Execute("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;");
+        Migrate();
+    }
+
+    public void Dispose()
+    {
+        _connection.Dispose();
+    }
+
+    /// <summary>
+    /// Stores the result of scanning <paramref name="rootPath"/>: kits and files found are added or updated,
+    /// those no longer found are removed. Kits of other roots stay as they are.
+    /// </summary>
+    public void SaveScan(string rootPath, IReadOnlyList<Kit> kits, DateTimeOffset scannedAt)
+    {
+        lock (_lock)
+        {
+            using SqliteTransaction transaction = _connection.BeginTransaction();
+            (long rootId, long generation) = BeginRootScan(rootPath, scannedAt);
+            foreach (Kit kit in kits)
+            {
+                long kitId = UpsertKit(rootId, generation, kit, scannedAt);
+                foreach (KitFile file in kit.Files)
+                {
+                    UpsertFile(rootId, kitId, generation, file);
+                }
+            }
+
+            RemoveUnseen(rootId, generation);
+            IndexKits("k.root_id = $root", ("$root", rootId));
+            transaction.Commit();
+        }
+    }
+
+    /// <summary>What the last scan of <paramref name="rootPath"/> learned about each file, by relative path.</summary>
+    public IReadOnlyDictionary<string, LibraryFile> GetKnownFiles(string rootPath)
+    {
+        lock (_lock)
+        {
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = """
+                SELECT f.path, f.size, f.mtime, f.kind, f.triangles, f.fingerprint
+                FROM files f JOIN roots r ON r.id = f.root_id
+                WHERE r.path_key = $key
+                """;
+            command.Parameters.AddWithValue("$key", RootKey(rootPath));
+
+            Dictionary<string, LibraryFile> files = new(StringComparer.Ordinal);
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                var file = new LibraryFile(
+                    RelativePath: reader.GetString(0),
+                    Size: reader.GetInt64(1),
+                    ModifiedUtc: new DateTime(reader.GetInt64(2), DateTimeKind.Utc),
+                    Kind: Enum.Parse<FileKind>(reader.GetString(3)),
+                    TriangleCount: reader.IsDBNull(4) ? null : reader.GetInt64(4),
+                    Fingerprint: reader.GetString(5));
+                files[file.RelativePath] = file;
+            }
+
+            return files;
+        }
+    }
+
+    /// <summary>
+    /// Kits matching every word of <paramref name="text"/>, each word also matching longer words it starts
+    /// ("blood" finds "Brass Behemoth"), best match first. Without text: every kit, by title.
+    /// </summary>
+    public IReadOnlyList<KitSummary> Search(string? text)
+    {
+        string? match = ToMatchExpression(text);
+        lock (_lock)
+        {
+            using SqliteCommand command = _connection.CreateCommand();
+            string select = """
+                SELECT k.id, ifnull(k.user_title, k.title), k.collection, k.creator, k.site,
+                       (SELECT count(*) FROM files f WHERE f.kit_id = k.id AND f.kind IN
+                """ + MeshKinds + ")";
+            if (match is null)
+            {
+                command.CommandText = select + " FROM kits k ORDER BY ifnull(k.user_title, k.title) COLLATE NOCASE, k.id";
+            }
+            else
+            {
+                command.CommandText = select + " FROM kit_search s JOIN kits k ON k.id = s.rowid WHERE kit_search MATCH $match ORDER BY s.rank, k.id";
+                command.Parameters.AddWithValue("$match", match);
+            }
+
+            List<KitSummary> kits = [];
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                kits.Add(new KitSummary(
+                    Id: reader.GetInt64(0),
+                    Title: reader.GetString(1),
+                    Collection: reader.GetString(2),
+                    Creator: NullableString(reader, 3),
+                    Site: NullableString(reader, 4),
+                    PartCount: reader.GetInt32(5)));
+            }
+
+            return kits;
+        }
+    }
+
+    public CatalogKit? GetKit(long id)
+    {
+        lock (_lock)
+        {
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = """
+                SELECT k.id, r.path, k.path, k.collection, k.title, k.user_title, k.is_loose,
+                       k.site, k.source_url, k.source_title, k.creator, k.license, k.published_on, k.description,
+                       k.downloaded_on, k.first_seen_at
+                FROM kits k JOIN roots r ON r.id = k.root_id
+                WHERE k.id = $id
+                """;
+            command.Parameters.AddWithValue("$id", id);
+
+            using SqliteDataReader reader = command.ExecuteReader();
+            if (!reader.Read())
+            {
+                return null;
+            }
+
+            var source = new SourceInfo(
+                Site: NullableString(reader, 7),
+                Url: NullableString(reader, 8),
+                Title: NullableString(reader, 9),
+                Creator: NullableString(reader, 10),
+                License: NullableString(reader, 11),
+                PublishedOn: NullableDate(reader, 12),
+                Description: NullableString(reader, 13));
+            return new CatalogKit(
+                Id: reader.GetInt64(0),
+                RootPath: reader.GetString(1),
+                RelativePath: reader.GetString(2),
+                Collection: reader.GetString(3),
+                Title: reader.GetString(4),
+                UserTitle: NullableString(reader, 5),
+                IsLooseFile: reader.GetInt64(6) != 0,
+                Source: source,
+                DownloadedOn: NullableDate(reader, 14),
+                FirstSeenAt: new DateTimeOffset(reader.GetInt64(15), TimeSpan.Zero));
+        }
+    }
+
+    /// <summary>The files of a kit, by path.</summary>
+    public IReadOnlyList<CatalogFile> GetFiles(long kitId)
+    {
+        lock (_lock)
+        {
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = """
+                SELECT id, kit_id, path, name, kind, size, triangles, fingerprint, role, support, picture_of, is_best_picture
+                FROM files
+                WHERE kit_id = $kit
+                ORDER BY path
+                """;
+            command.Parameters.AddWithValue("$kit", kitId);
+
+            List<CatalogFile> files = [];
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                files.Add(new CatalogFile(
+                    Id: reader.GetInt64(0),
+                    KitId: reader.GetInt64(1),
+                    RelativePath: reader.GetString(2),
+                    Name: reader.GetString(3),
+                    Kind: Enum.Parse<FileKind>(reader.GetString(4)),
+                    Size: reader.GetInt64(5),
+                    TriangleCount: reader.IsDBNull(6) ? null : reader.GetInt64(6),
+                    Fingerprint: reader.GetString(7),
+                    Role: Enum.Parse<PartRole>(reader.GetString(8)),
+                    Support: Enum.Parse<SupportStatus>(reader.GetString(9)),
+                    PictureOf: NullableString(reader, 10),
+                    IsBestPicture: reader.GetInt64(11) != 0));
+            }
+
+            return files;
+        }
+    }
+
+    /// <summary>Gives a kit the user's own title; null goes back to the scanned one.</summary>
+    public void SetUserTitle(long kitId, string? title)
+    {
+        lock (_lock)
+        {
+            using SqliteTransaction transaction = _connection.BeginTransaction();
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = "UPDATE kits SET user_title = $title WHERE id = $id";
+            command.Parameters.AddWithValue("$id", kitId);
+            command.Parameters.AddWithValue("$title", (object?)title ?? DBNull.Value);
+            command.ExecuteNonQuery();
+            IndexKits("k.id = $kit", ("$kit", kitId));
+            transaction.Commit();
+        }
+    }
+
+    /// <summary>
+    /// Windows paths are case-insensitive, so "D:\Minis" and "d:\minis" must be the same root. Inside a root,
+    /// paths keep their case: Linux allows "Body.STL" and "body.stl" side by side.
+    /// </summary>
+    private static string RootKey(string rootPath)
+    {
+        string fullPath = NormalizeRoot(rootPath);
+        return OperatingSystem.IsWindows() ? fullPath.ToUpperInvariant() : fullPath;
+    }
+
+    private static string NormalizeRoot(string rootPath)
+    {
+        return Path.TrimEndingDirectorySeparator(Path.GetFullPath(rootPath));
+    }
+
+    /// <summary>
+    /// Turns what the user typed into an FTS5 query: every word must match, as the start of a word. Quoting
+    /// each word keeps FTS5 syntax ("-", "*", "AND") from breaking the query.
+    /// </summary>
+    private static string? ToMatchExpression(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return null;
+        }
+
+        string[] words = [.. SearchWord().Matches(text).Select(match => match.Value)];
+        if (words.Length == 0)
+        {
+            return "\"\"";
+        }
+
+        return string.Join(' ', words.Select(word => $"\"{word}\"*"));
+    }
+
+    private static string? NullableString(SqliteDataReader reader, int ordinal)
+    {
+        return reader.IsDBNull(ordinal) ? null : reader.GetString(ordinal);
+    }
+
+    private static DateOnly? NullableDate(SqliteDataReader reader, int ordinal)
+    {
+        return reader.IsDBNull(ordinal) ? null : DateOnly.ParseExact(reader.GetString(ordinal), DateFormat, CultureInfo.InvariantCulture);
+    }
+
+    private static object DateValue(DateOnly? date)
+    {
+        return date is { } value ? value.ToString(DateFormat, CultureInfo.InvariantCulture) : DBNull.Value;
+    }
+
+    private static object TextValue(string? text)
+    {
+        return (object?)text ?? DBNull.Value;
+    }
+
+    /// <summary>Adds the root if it is new and starts a new generation: rows not touched in it are gone from disk.</summary>
+    private (long RootId, long Generation) BeginRootScan(string rootPath, DateTimeOffset scannedAt)
+    {
+        using SqliteCommand command = _connection.CreateCommand();
+        command.CommandText = """
+            INSERT INTO roots (path, path_key, generation, scanned_at) VALUES ($path, $key, 1, $scannedAt)
+            ON CONFLICT (path_key) DO UPDATE SET path = excluded.path, generation = generation + 1, scanned_at = excluded.scanned_at
+            RETURNING id, generation
+            """;
+        command.Parameters.AddWithValue("$path", NormalizeRoot(rootPath));
+        command.Parameters.AddWithValue("$key", RootKey(rootPath));
+        command.Parameters.AddWithValue("$scannedAt", scannedAt.UtcTicks);
+
+        using SqliteDataReader reader = command.ExecuteReader();
+        reader.Read();
+        return (reader.GetInt64(0), reader.GetInt64(1));
+    }
+
+    private long UpsertKit(long rootId, long generation, Kit kit, DateTimeOffset scannedAt)
+    {
+        using SqliteCommand command = _connection.CreateCommand();
+        command.CommandText = """
+            INSERT INTO kits (root_id, path, collection, title, is_loose, site, source_url, source_title, creator, license,
+                              published_on, description, downloaded_on, first_seen_at, generation)
+            VALUES ($root, $path, $collection, $title, $loose, $site, $url, $sourceTitle, $creator, $license,
+                    $published, $description, $downloaded, $seen, $generation)
+            ON CONFLICT (root_id, path) DO UPDATE SET
+                collection = excluded.collection, title = excluded.title, is_loose = excluded.is_loose,
+                site = excluded.site, source_url = excluded.source_url, source_title = excluded.source_title,
+                creator = excluded.creator, license = excluded.license, published_on = excluded.published_on,
+                description = excluded.description, downloaded_on = excluded.downloaded_on, generation = excluded.generation
+            RETURNING id
+            """;
+        command.Parameters.AddWithValue("$root", rootId);
+        command.Parameters.AddWithValue("$path", kit.RelativePath);
+        command.Parameters.AddWithValue("$collection", kit.Collection);
+        command.Parameters.AddWithValue("$title", kit.Title);
+        command.Parameters.AddWithValue("$loose", kit.IsLooseFile ? 1 : 0);
+        command.Parameters.AddWithValue("$site", TextValue(kit.Source.Site));
+        command.Parameters.AddWithValue("$url", TextValue(kit.Source.Url));
+        command.Parameters.AddWithValue("$sourceTitle", TextValue(kit.Source.Title));
+        command.Parameters.AddWithValue("$creator", TextValue(kit.Source.Creator));
+        command.Parameters.AddWithValue("$license", TextValue(kit.Source.License));
+        command.Parameters.AddWithValue("$published", DateValue(kit.Source.PublishedOn));
+        command.Parameters.AddWithValue("$description", TextValue(kit.Source.Description));
+        command.Parameters.AddWithValue("$downloaded", DateValue(kit.DownloadedOn));
+        command.Parameters.AddWithValue("$seen", scannedAt.UtcTicks);
+        command.Parameters.AddWithValue("$generation", generation);
+        return (long)command.ExecuteScalar()!;
+    }
+
+    private void UpsertFile(long rootId, long kitId, long generation, KitFile kitFile)
+    {
+        LibraryFile file = kitFile.File;
+        using SqliteCommand command = _connection.CreateCommand();
+
+        // A full hash is only valid for the content it was computed from.
+        command.CommandText = """
+            INSERT INTO files (root_id, kit_id, path, name, kind, size, mtime, fingerprint, triangles, role, support,
+                               picture_of, is_best_picture, generation)
+            VALUES ($root, $kit, $path, $name, $kind, $size, $mtime, $fingerprint, $triangles, $role, $support,
+                    $pictureOf, $best, $generation)
+            ON CONFLICT (root_id, path) DO UPDATE SET
+                kit_id = excluded.kit_id, name = excluded.name, kind = excluded.kind, size = excluded.size,
+                mtime = excluded.mtime, triangles = excluded.triangles, role = excluded.role, support = excluded.support,
+                picture_of = excluded.picture_of, is_best_picture = excluded.is_best_picture, generation = excluded.generation,
+                full_hash = CASE WHEN fingerprint = excluded.fingerprint THEN full_hash END,
+                fingerprint = excluded.fingerprint
+            """;
+        command.Parameters.AddWithValue("$root", rootId);
+        command.Parameters.AddWithValue("$kit", kitId);
+        command.Parameters.AddWithValue("$path", file.RelativePath);
+        command.Parameters.AddWithValue("$name", KitNames.CleanTitle(Path.GetFileNameWithoutExtension(file.RelativePath)));
+        command.Parameters.AddWithValue("$kind", file.Kind.ToString());
+        command.Parameters.AddWithValue("$size", file.Size);
+        command.Parameters.AddWithValue("$mtime", file.ModifiedUtc.Ticks);
+        command.Parameters.AddWithValue("$fingerprint", file.Fingerprint);
+        command.Parameters.AddWithValue("$triangles", (object?)file.TriangleCount ?? DBNull.Value);
+        command.Parameters.AddWithValue("$role", kitFile.Role.ToString());
+        command.Parameters.AddWithValue("$support", kitFile.Support.ToString());
+        command.Parameters.AddWithValue("$pictureOf", TextValue(kitFile.PictureOf));
+        command.Parameters.AddWithValue("$best", kitFile.IsBestPicture ? 1 : 0);
+        command.Parameters.AddWithValue("$generation", generation);
+        command.ExecuteNonQuery();
+    }
+
+    private void RemoveUnseen(long rootId, long generation)
+    {
+        using SqliteCommand command = _connection.CreateCommand();
+        command.CommandText = """
+            DELETE FROM kit_search WHERE rowid IN (SELECT id FROM kits WHERE root_id = $root AND generation < $generation);
+            DELETE FROM files WHERE root_id = $root AND generation < $generation;
+            DELETE FROM kits WHERE root_id = $root AND generation < $generation;
+            """;
+        command.Parameters.AddWithValue("$root", rootId);
+        command.Parameters.AddWithValue("$generation", generation);
+        command.ExecuteNonQuery();
+    }
+
+    /// <summary>Rebuilds the search index rows of the kits matching <paramref name="condition"/> (on "kits k").</summary>
+    private void IndexKits(string condition, (string Name, object Value) parameter)
+    {
+        using SqliteCommand command = _connection.CreateCommand();
+        command.CommandText = $"""
+            DELETE FROM kit_search WHERE rowid IN (SELECT k.id FROM kits k WHERE {condition});
+            INSERT INTO kit_search (rowid, title, collection, creator, tags, description, parts)
+            SELECT k.id,
+                   concat_ws(' ', k.title, k.user_title, k.source_title),
+                   k.collection,
+                   ifnull(k.creator, ''),
+                   ifnull((SELECT group_concat(t.tag, ' ') FROM kit_tags t WHERE t.kit_id = k.id), ''),
+                   ifnull(k.description, ''),
+                   ifnull((SELECT group_concat(f.name, ' ') FROM files f WHERE f.kit_id = k.id AND f.kind IN {MeshKinds}), '')
+            FROM kits k
+            WHERE {condition};
+            """;
+        command.Parameters.AddWithValue(parameter.Name, parameter.Value);
+        command.ExecuteNonQuery();
+    }
+
+    private void Migrate()
+    {
+        int version = Convert.ToInt32(Scalar("PRAGMA user_version;"), CultureInfo.InvariantCulture);
+        if (version < 1)
+        {
+            // Enums are stored by name, so reordering them can't corrupt the catalog. "generation" is the scan
+            // that last saw a row; rows an older generation saw are gone from disk.
+            Execute("""
+                CREATE TABLE roots (
+                    id         INTEGER PRIMARY KEY,
+                    path       TEXT    NOT NULL,
+                    path_key   TEXT    NOT NULL UNIQUE,
+                    generation INTEGER NOT NULL,
+                    scanned_at INTEGER NOT NULL
+                );
+                CREATE TABLE kits (
+                    id            INTEGER PRIMARY KEY,
+                    root_id       INTEGER NOT NULL REFERENCES roots (id) ON DELETE CASCADE,
+                    path          TEXT    NOT NULL,
+                    collection    TEXT    NOT NULL,
+                    title         TEXT    NOT NULL,
+                    is_loose      INTEGER NOT NULL,
+                    site          TEXT,
+                    source_url    TEXT,
+                    source_title  TEXT,
+                    creator       TEXT,
+                    license       TEXT,
+                    published_on  TEXT,
+                    description   TEXT,
+                    downloaded_on TEXT,
+                    first_seen_at INTEGER NOT NULL,
+                    generation    INTEGER NOT NULL,
+                    user_title    TEXT,
+                    UNIQUE (root_id, path)
+                );
+                CREATE TABLE files (
+                    id              INTEGER PRIMARY KEY,
+                    root_id         INTEGER NOT NULL REFERENCES roots (id) ON DELETE CASCADE,
+                    kit_id          INTEGER NOT NULL REFERENCES kits (id) ON DELETE CASCADE,
+                    path            TEXT    NOT NULL,
+                    name            TEXT    NOT NULL,
+                    kind            TEXT    NOT NULL,
+                    size            INTEGER NOT NULL,
+                    mtime           INTEGER NOT NULL,
+                    fingerprint     TEXT    NOT NULL,
+                    full_hash       TEXT,
+                    triangles       INTEGER,
+                    role            TEXT    NOT NULL,
+                    support         TEXT    NOT NULL,
+                    picture_of      TEXT,
+                    is_best_picture INTEGER NOT NULL,
+                    generation      INTEGER NOT NULL,
+                    UNIQUE (root_id, path)
+                );
+                CREATE INDEX files_kit ON files (kit_id);
+                CREATE INDEX files_fingerprint ON files (fingerprint);
+                CREATE TABLE kit_tags (
+                    kit_id INTEGER NOT NULL REFERENCES kits (id) ON DELETE CASCADE,
+                    tag    TEXT    NOT NULL,
+                    origin TEXT    NOT NULL,
+                    PRIMARY KEY (kit_id, tag, origin)
+                );
+                CREATE VIRTUAL TABLE kit_search USING fts5 (
+                    title, collection, creator, tags, description, parts,
+                    tokenize = 'unicode61 remove_diacritics 2'
+                );
+                """);
+        }
+
+        Execute($"PRAGMA user_version = {SchemaVersion};");
+    }
+
+    private void Execute(string sql)
+    {
+        using SqliteCommand command = _connection.CreateCommand();
+        command.CommandText = sql;
+        command.ExecuteNonQuery();
+    }
+
+    private object? Scalar(string sql)
+    {
+        using SqliteCommand command = _connection.CreateCommand();
+        command.CommandText = sql;
+        return command.ExecuteScalar();
+    }
+
+    // Letters and digits, so "plag-mar" searches for "plag" and "mar". The tokenizer splits the same way.
+    [GeneratedRegex(@"[\p{L}\p{N}]+")]
+    private static partial Regex SearchWord();
+}

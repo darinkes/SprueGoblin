@@ -1,0 +1,224 @@
+using SprueGoblin.Core.Catalog;
+using SprueGoblin.Core.Scanning;
+
+namespace SprueGoblin.Tests.Catalog;
+
+public sealed class CatalogDatabaseTests : IDisposable
+{
+    private static readonly DateTimeOffset s_firstScan = new(2026, 11, 1, 12, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset s_secondScan = new(2026, 11, 2, 12, 0, 0, TimeSpan.Zero);
+
+    private readonly TemporaryFolder _folder = new();
+    private readonly string _root;
+    private readonly CatalogDatabase _catalog;
+
+    public CatalogDatabaseTests()
+    {
+        _root = _folder.Combine("library");
+        _catalog = new CatalogDatabase(_folder.Combine("catalog.db"));
+    }
+
+    public void Dispose()
+    {
+        _catalog.Dispose();
+        _folder.Dispose();
+    }
+
+    [Fact]
+    public void Search_FindsKitsByTitleCreatorCollectionAndPartName()
+    {
+        _catalog.SaveScan(_root, [BrassBehemoth(), PikeGoblins()], s_firstScan);
+
+        Assert.Equal(["Brass Behemoth"], Titles(_catalog.Search("brass behemoth")));
+        Assert.Equal(["Pike goblins"], Titles(_catalog.Search("MakerMoss")));
+        Assert.Equal(["Pike goblins"], Titles(_catalog.Search("dusk guard")));
+        Assert.Equal(["Brass Behemoth"], Titles(_catalog.Search("wing")));
+    }
+
+    [Fact]
+    public void Search_MatchesTheStartOfWords()
+    {
+        _catalog.SaveScan(_root, [BrassBehemoth(), PikeGoblins()], s_firstScan);
+
+        Assert.Equal(["Brass Behemoth"], Titles(_catalog.Search("bras")));
+        Assert.Equal(["Pike goblins"], Titles(_catalog.Search("pik gob")));
+    }
+
+    [Fact]
+    public void Search_WithoutText_ListsEveryKitByTitle()
+    {
+        _catalog.SaveScan(_root, [PikeGoblins(), BrassBehemoth()], s_firstScan);
+
+        IReadOnlyList<KitSummary> kits = _catalog.Search("");
+
+        Assert.Equal(["Brass Behemoth", "Pike goblins"], Titles(kits));
+        Assert.Equal(2, kits[0].PartCount);
+    }
+
+    [Theory]
+    [InlineData("\"")]
+    [InlineData("blood*")]
+    [InlineData("-wing")]
+    [InlineData("AND OR NOT")]
+    [InlineData("(")]
+    public void Search_WithQuerySyntax_DoesNotFail(string text)
+    {
+        _catalog.SaveScan(_root, [BrassBehemoth()], s_firstScan);
+
+        _catalog.Search(text);
+    }
+
+    [Fact]
+    public void Rescan_KeepsIdsAndRemovesWhatIsGone()
+    {
+        _catalog.SaveScan(_root, [BrassBehemoth(), PikeGoblins()], s_firstScan);
+        long id = Assert.Single(_catalog.Search("brass behemoth")).Id;
+
+        _catalog.SaveScan(_root, [BrassBehemoth()], s_secondScan);
+
+        KitSummary kit = Assert.Single(_catalog.Search(""));
+        Assert.Equal(id, kit.Id);
+        Assert.Equal(s_firstScan, _catalog.GetKit(id)!.FirstSeenAt);
+        Assert.Empty(_catalog.Search("MakerMoss"));
+    }
+
+    [Fact]
+    public void UserTitle_SurvivesRescanAndIsSearchable()
+    {
+        _catalog.SaveScan(_root, [BrassBehemoth()], s_firstScan);
+        long id = Assert.Single(_catalog.Search("")).Id;
+
+        _catalog.SetUserTitle(id, "Big red angry one");
+        _catalog.SaveScan(_root, [BrassBehemoth() with { Title = "Brass Behemoth renamed" }], s_secondScan);
+
+        CatalogKit kit = _catalog.GetKit(id)!;
+        Assert.Equal("Big red angry one", kit.DisplayTitle);
+        Assert.Equal("Brass Behemoth renamed", kit.Title);
+        Assert.Equal(["Big red angry one"], Titles(_catalog.Search("angry")));
+    }
+
+    [Fact]
+    public void Kit_RoundTrips()
+    {
+        _catalog.SaveScan(_root, [PikeGoblins()], s_firstScan);
+        long id = Assert.Single(_catalog.Search("")).Id;
+
+        CatalogKit kit = _catalog.GetKit(id)!;
+
+        Assert.Equal("dusk_guard/Pike goblins", kit.RelativePath);
+        Assert.Equal("dusk_guard", kit.Collection);
+        Assert.Equal(Path.GetFullPath(_root), kit.RootPath);
+        Assert.False(kit.IsLooseFile);
+        Assert.Equal(PikeGoblins().Source, kit.Source);
+        Assert.Equal(new DateOnly(2024, 2, 27), kit.DownloadedOn);
+    }
+
+    [Fact]
+    public void Files_RoundTrip()
+    {
+        _catalog.SaveScan(_root, [PikeGoblins()], s_firstScan);
+        long id = Assert.Single(_catalog.Search("")).Id;
+
+        IReadOnlyList<CatalogFile> files = _catalog.GetFiles(id);
+
+        // Sorted by path, ordinal, as on a case-sensitive file system.
+        Assert.Equal(
+            ["dusk_guard/Pike goblins/README.txt", "dusk_guard/Pike goblins/files/Body.STL", "dusk_guard/Pike goblins/files/body.stl", "dusk_guard/Pike goblins/images/large_preview_Body.png"],
+            files.Select(file => file.RelativePath));
+        Assert.Equal(FileKind.Attachment, files[0].Kind);
+        CatalogFile body = files[1];
+        Assert.Equal(FileKind.BinaryStl, body.Kind);
+        Assert.Equal(1234, body.TriangleCount);
+        Assert.Equal(PartRole.Torso, body.Role);
+        Assert.Equal(SupportStatus.Unsupported, body.Support);
+        Assert.Equal("Body", body.Name);
+        Assert.Equal("fp-Body.STL", body.Fingerprint);
+        CatalogFile picture = files[3];
+        Assert.Equal(FileKind.Image, picture.Kind);
+        Assert.Equal("dusk_guard/Pike goblins/files/Body.STL", picture.PictureOf);
+        Assert.True(picture.IsBestPicture);
+    }
+
+    [Fact]
+    public void KnownFiles_GiveWhatTheLastScanLearned()
+    {
+        Kit kit = PikeGoblins();
+        _catalog.SaveScan(_root, [kit], s_firstScan);
+
+        IReadOnlyDictionary<string, LibraryFile> known = _catalog.GetKnownFiles(_root);
+
+        LibraryFile original = kit.Files[0].File;
+        Assert.Equal(original, known[original.RelativePath]);
+        Assert.Equal(4, known.Count);
+    }
+
+    [Fact]
+    public void Roots_AreIndependent()
+    {
+        string otherRoot = _folder.Combine("other library");
+        _catalog.SaveScan(_root, [BrassBehemoth()], s_firstScan);
+
+        _catalog.SaveScan(otherRoot, [PikeGoblins()], s_firstScan);
+
+        Assert.Equal(["Brass Behemoth", "Pike goblins"], Titles(_catalog.Search("")));
+        Assert.Single(_catalog.GetKnownFiles(_root).Values, file => file.RelativePath.Contains("Wing", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Catalog_SurvivesReopening()
+    {
+        string path = _folder.Combine("reopened.db");
+        using (var catalog = new CatalogDatabase(path))
+        {
+            catalog.SaveScan(_root, [BrassBehemoth()], s_firstScan);
+        }
+
+        using var reopened = new CatalogDatabase(path);
+
+        Assert.Equal(["Brass Behemoth"], Titles(reopened.Search("")));
+    }
+
+    private static string[] Titles(IReadOnlyList<KitSummary> kits)
+    {
+        return [.. kits.Select(kit => kit.Title)];
+    }
+
+    private static Kit BrassBehemoth()
+    {
+        return new Kit(
+            "devils/Brass Behemoth",
+            "devils",
+            "Brass Behemoth",
+            IsLooseFile: false,
+            new SourceInfo(),
+            DownloadedOn: null,
+            [
+                new KitFile(File("devils/Brass Behemoth/Unsupported/BB1_Wing_Left.stl"), PartRole.Wing, SupportStatus.Unsupported),
+                new KitFile(File("devils/Brass Behemoth/Supported/BB1_Body (Supported).stl"), PartRole.Torso, SupportStatus.Supported),
+            ]);
+    }
+
+    /// <summary>Two parts differing only in case: Linux file systems allow that, and both must be kept.</summary>
+    private static Kit PikeGoblins()
+    {
+        return new Kit(
+            "dusk_guard/Pike goblins",
+            "dusk_guard",
+            "Pike goblins",
+            IsLooseFile: false,
+            new SourceInfo("Thingiverse", "https://www.thingiverse.com/thing:1", "Pike Goblins", "MakerMoss", "CC BY", new DateOnly(2019, 5, 2), "Five soldiers."),
+            new DateOnly(2024, 2, 27),
+            [
+                new KitFile(File("dusk_guard/Pike goblins/files/Body.STL", triangles: 1234), PartRole.Torso, SupportStatus.Unsupported),
+                new KitFile(File("dusk_guard/Pike goblins/files/body.stl"), PartRole.Torso),
+                new KitFile(File("dusk_guard/Pike goblins/images/large_preview_Body.png", FileKind.Image), PictureOf: "dusk_guard/Pike goblins/files/Body.STL", IsBestPicture: true),
+                new KitFile(File("dusk_guard/Pike goblins/README.txt", FileKind.Attachment)),
+            ]);
+    }
+
+    private static LibraryFile File(string relativePath, FileKind kind = FileKind.BinaryStl, long? triangles = null)
+    {
+        DateTime modified = new(2025, 3, 4, 5, 6, 7, DateTimeKind.Utc);
+        return new LibraryFile(relativePath, 1000 + relativePath.Length, modified, kind, triangles, $"fp-{Path.GetFileName(relativePath)}");
+    }
+}
