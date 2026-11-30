@@ -1,0 +1,14 @@
+# build output
+bin/
+obj/
+artifacts/
+publish/
+releases/
+*.user
+.vs/
+.idea/
+TestResults/
+
+# secrets / local settings
+*.local.json
+*.local.props

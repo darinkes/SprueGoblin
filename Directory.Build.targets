@@ -1,0 +1,7 @@
+<Project>
+  <!-- In .targets (not .props) so IsTestProject from the project file is already known.
+       Every shipped project must stay trim/AOT safe: surface the analyzers there. -->
+  <PropertyGroup Condition="'$(IsTestProject)' != 'true'">
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+</Project>
