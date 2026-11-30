@@ -79,6 +79,96 @@ public sealed class LibraryScannerTests : IDisposable
     }
 
     [Fact]
+    public async Task UnreadableCollection_KeepsItsKitsAndTheUsersEdits()
+    {
+        using TestLibrary library = SmallLibrary();
+        await _scanner.ScanAsync(library.Root, progress: null, CancellationToken.None);
+        long kitId = _catalog.Search("pike").Single().Id;
+        _catalog.SetUserTitle(kitId, "My soldiers");
+
+        library.DenyAccess("dusk_guard");
+        ScanReport report = await _scanner.ScanAsync(library.Root, progress: null, CancellationToken.None);
+
+        Assert.Equal(1, report.UnreadableFolders);
+        Assert.Equal("My soldiers", _catalog.GetKit(kitId)?.DisplayTitle);
+        Assert.Equal(3, _catalog.GetFiles(kitId).Count);
+    }
+
+    [Fact]
+    public async Task UnreadableKitFolder_DoesNotStopTheScan()
+    {
+        using TestLibrary library = SmallLibrary();
+        await _scanner.ScanAsync(library.Root, progress: null, CancellationToken.None);
+
+        library.DenyAccess("devils/Brass Behemoth");
+        ScanReport report = await _scanner.ScanAsync(library.Root, progress: null, CancellationToken.None);
+
+        Assert.Equal(1, report.UnreadableFolders);
+        long kitId = _catalog.Search("brass behemoth").Single().Id;
+        Assert.Equal(2, _catalog.GetFiles(kitId).Count);
+    }
+
+    [Fact]
+    public async Task UnreadableKitFolder_OnTheFirstScan_IsListedEmpty()
+    {
+        using TestLibrary library = SmallLibrary().DenyAccess("devils/Brass Behemoth");
+
+        ScanReport report = await _scanner.ScanAsync(library.Root, progress: null, CancellationToken.None);
+
+        Assert.Equal(3, report.Kits);
+        Assert.Equal(1, report.UnreadableFolders);
+    }
+
+    [Fact]
+    public async Task EmptiedLibrary_LeavesTheCatalogAsItWas()
+    {
+        // An unmounted drive on Linux leaves an empty mount point; that is no reason to forget every kit.
+        using TestLibrary library = SmallLibrary();
+        await _scanner.ScanAsync(library.Root, progress: null, CancellationToken.None);
+
+        foreach (string folder in Directory.GetDirectories(library.Root))
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+
+        ScanReport report = await _scanner.ScanAsync(library.Root, progress: null, CancellationToken.None);
+
+        Assert.True(report.LibraryLooksEmpty);
+        Assert.Equal(3, _catalog.Search("").Count);
+    }
+
+    [Fact]
+    public async Task ChangedFileThatIsLocked_KeepsWhatTheCatalogKnew()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Only Windows enforces file locks.");
+        using TestLibrary library = SmallLibrary();
+        await _scanner.ScanAsync(library.Root, progress: null, CancellationToken.None);
+
+        library.Add("devils/Mutant.stl", TestFiles.BinaryStl(triangles: 9));
+        ScanReport report;
+        using (new FileStream(library.FullPath("devils/Mutant.stl"), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            report = await _scanner.ScanAsync(library.Root, progress: null, CancellationToken.None);
+        }
+
+        Assert.Equal(1, report.UnreadableFiles);
+        Assert.Single(_catalog.Search("mutant"));
+    }
+
+    [Fact]
+    public async Task FileOpenForWritingElsewhere_IsStillRead()
+    {
+        // A slicer or an unzip tool may hold a file open for writing; the scan must not get in its way or fail.
+        using TestLibrary library = SmallLibrary();
+        using var writer = new FileStream(library.FullPath("devils/Mutant.stl"), FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite | FileShare.Delete);
+
+        ScanReport report = await _scanner.ScanAsync(library.Root, progress: null, CancellationToken.None);
+
+        Assert.Equal(0, report.UnreadableFiles);
+        Assert.Single(_catalog.Search("mutant"));
+    }
+
+    [Fact]
     public async Task CancelledScan_LeavesTheCatalogAsItWas()
     {
         using TestLibrary library = SmallLibrary();

@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Globalization;
 using System.Numerics;
+using SprueGoblin.Core.Scanning;
 
 namespace SprueGoblin.Meshes;
 
@@ -36,7 +37,7 @@ internal static class BinaryStlReader
 
     internal static FileStream OpenSequential(string path)
     {
-        return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 1024 * 1024, FileOptions.SequentialScan);
+        return LibraryFiles.OpenRead(path, bufferSize: 1024 * 1024, FileOptions.SequentialScan);
     }
 
     private static Vector3 ReadVector(ReadOnlySpan<byte> bytes)

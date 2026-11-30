@@ -13,7 +13,7 @@ public static class FileFingerprint
 
     public static string Compute(string path)
     {
-        using FileStream stream = File.OpenRead(path);
+        using FileStream stream = LibraryFiles.OpenRead(path);
         long length = stream.Length;
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         byte[] buffer = new byte[EdgeLength];
@@ -39,7 +39,7 @@ public static class FileFingerprint
 
     public static string ComputeFullHash(string path)
     {
-        using FileStream stream = File.OpenRead(path);
+        using FileStream stream = LibraryFiles.OpenRead(path);
         return Convert.ToHexStringLower(SHA256.HashData(stream));
     }
 }

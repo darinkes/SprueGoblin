@@ -64,7 +64,7 @@ public static class FileClassifier
 
     public static FileClassification Classify(string path)
     {
-        using FileStream stream = File.OpenRead(path);
+        using FileStream stream = LibraryFiles.OpenRead(path);
         return Classify(stream, Path.GetFileName(path));
     }
 
@@ -117,7 +117,7 @@ public static class FileClassifier
             using var archive = new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: true);
             return archive.Entries.Any(entry => entry.FullName.Equals("3D/3dmodel.model", StringComparison.OrdinalIgnoreCase));
         }
-        catch (InvalidDataException)
+        catch (Exception e) when (e is InvalidDataException or IOException)
         {
             // A ZIP header with a broken directory: not a model we can open.
             return false;

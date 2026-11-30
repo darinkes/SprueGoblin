@@ -7,6 +7,7 @@ namespace SprueGoblin.Tests.Scanning;
 internal sealed class TestLibrary : IDisposable
 {
     private readonly TemporaryFolder _folder = new();
+    private readonly List<string> _denied = [];
 
     public TestLibrary()
     {
@@ -65,8 +66,52 @@ internal sealed class TestLibrary : IDisposable
         return new LibraryFile(relativePath, info.Length, info.LastWriteTimeUtc, classification.Kind, classification.TriangleCount, Fingerprint: "");
     }
 
+    /// <summary>
+    /// Takes away the right to list or read a folder, as macOS privacy settings or a root-owned extract do.
+    /// Given back on dispose, so the temporary folder can be deleted.
+    /// </summary>
+    public TestLibrary DenyAccess(string relativePath)
+    {
+        string path = FullPath(relativePath);
+        if (OperatingSystem.IsWindows())
+        {
+            RunIcacls($"\"{path}\" /deny *S-1-1-0:(OI)(CI)(RX)");
+        }
+        else
+        {
+            File.SetUnixFileMode(path, UnixFileMode.None);
+        }
+
+        _denied.Add(path);
+        return this;
+    }
+
     public void Dispose()
     {
+        foreach (string path in _denied)
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                RunIcacls($"\"{path}\" /remove:d *S-1-1-0");
+            }
+            else
+            {
+                File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            }
+        }
+
         _folder.Dispose();
+    }
+
+    private static void RunIcacls(string arguments)
+    {
+        using System.Diagnostics.Process process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("icacls", arguments)
+        {
+            RedirectStandardOutput = true,
+            UseShellExecute = false,
+        })!;
+        process.StandardOutput.ReadToEnd();
+        process.WaitForExit();
+        Assert.Equal(0, process.ExitCode);
     }
 }

@@ -79,7 +79,19 @@ public static class KitAnalyzer
     /// </summary>
     private static string? FindCultsCreator(string root, string kitPath, string kitName)
     {
-        string kitFolder = Path.Combine(root, kitPath);
+        try
+        {
+            return FindCultsCreatorInFolders(Path.Combine(root, kitPath), kitName);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // A kit folder that can't be read, or vanished during the scan, is simply no Cults kit.
+            return null;
+        }
+    }
+
+    private static string? FindCultsCreatorInFolders(string kitFolder, string kitName)
+    {
         string[] creatorFolders = Directory.GetDirectories(kitFolder);
         if (creatorFolders.Length != 1 || Directory.EnumerateFiles(kitFolder).Any())
         {

@@ -5,7 +5,14 @@ namespace SprueGoblin.Core.Scanning;
 public sealed record KitLocation(string Collection, string RelativePath, bool IsLooseFile, IReadOnlyList<string> Files);
 
 /// <param name="LooseFiles">Files lying directly in a collection or the root; which of them make kits depends on what they are.</param>
-public sealed record LibraryContents(IReadOnlyList<KitLocation> KitFolders, IReadOnlyList<string> LooseFiles);
+/// <param name="UnreadableFolders">
+/// Folders that could not be listed, relative to the root. What the catalog knows below them must be kept: not
+/// being able to look is no proof that the files are gone.
+/// </param>
+public sealed record LibraryContents(
+    IReadOnlyList<KitLocation> KitFolders,
+    IReadOnlyList<string> LooseFiles,
+    IReadOnlyList<string> UnreadableFolders);
 
 /// <summary>
 /// The shape of a library: first-level folders are collections, second-level folders are kits, and a model file
@@ -15,39 +22,39 @@ public sealed record LibraryContents(IReadOnlyList<KitLocation> KitFolders, IRea
 public static class LibraryLayout
 {
     // Junk such as ._ files is filtered by name later, so hidden and system files are listed like any other.
-    private static readonly EnumerationOptions s_allFiles = new()
-    {
-        RecurseSubdirectories = true,
-        IgnoreInaccessible = true,
-        AttributesToSkip = FileAttributes.None,
-    };
-
+    // Access problems are not ignored but caught per folder, so the scan knows what it could not see.
     private static readonly EnumerationOptions s_oneLevel = new()
     {
-        IgnoreInaccessible = true,
+        IgnoreInaccessible = false,
         AttributesToSkip = FileAttributes.None,
     };
 
+    /// <summary>Lists the library. Throws when the root itself can't be read: then nothing is known at all.</summary>
     public static LibraryContents Read(string root)
     {
-        List<KitLocation> kitFolders = [];
+        var walk = new Walk(root);
         List<string> looseFiles = [.. Directory.EnumerateFiles(root, "*", s_oneLevel).Select(path => RelativePath(root, path))];
+        List<KitLocation> kitFolders = [];
 
         foreach (string collectionPath in Directory.EnumerateDirectories(root, "*", s_oneLevel))
         {
             string collection = Path.GetFileName(collectionPath);
-            looseFiles.AddRange(Directory.EnumerateFiles(collectionPath, "*", s_oneLevel).Select(path => RelativePath(root, path)));
-            foreach (string kitPath in Directory.EnumerateDirectories(collectionPath, "*", s_oneLevel))
+            walk.TryList(collectionPath, folder =>
             {
-                List<string> files = [.. Directory.EnumerateFiles(kitPath, "*", s_allFiles).Select(path => RelativePath(root, path))];
-                files.Sort(StringComparer.Ordinal);
-                kitFolders.Add(new KitLocation(collection, RelativePath(root, kitPath), IsLooseFile: false, files));
-            }
+                looseFiles.AddRange(Directory.EnumerateFiles(folder, "*", s_oneLevel).Select(path => RelativePath(root, path)));
+                foreach (string kitPath in Directory.EnumerateDirectories(folder, "*", s_oneLevel))
+                {
+                    List<string> files = [];
+                    walk.CollectFiles(kitPath, files);
+                    files.Sort(StringComparer.Ordinal);
+                    kitFolders.Add(new KitLocation(collection, RelativePath(root, kitPath), IsLooseFile: false, files));
+                }
+            });
         }
 
         kitFolders.Sort((first, second) => string.CompareOrdinal(first.RelativePath, second.RelativePath));
         looseFiles.Sort(StringComparer.Ordinal);
-        return new LibraryContents(kitFolders, looseFiles);
+        return new LibraryContents(kitFolders, looseFiles, walk.UnreadableFolders);
     }
 
     /// <summary>
@@ -83,5 +90,35 @@ public static class LibraryLayout
     {
         int slash = relativePath.LastIndexOf('/');
         return slash < 0 ? "" : relativePath[..slash];
+    }
+
+    /// <summary>Lists folders one by one and remembers those it was not allowed to read or that vanished meanwhile.</summary>
+    private sealed class Walk(string root)
+    {
+        public List<string> UnreadableFolders { get; } = [];
+
+        public void TryList(string folder, Action<string> list)
+        {
+            try
+            {
+                list(folder);
+            }
+            catch (Exception e) when (e is UnauthorizedAccessException or IOException)
+            {
+                UnreadableFolders.Add(RelativePath(root, folder));
+            }
+        }
+
+        public void CollectFiles(string folder, List<string> files)
+        {
+            TryList(folder, current =>
+            {
+                files.AddRange(Directory.EnumerateFiles(current, "*", s_oneLevel).Select(path => RelativePath(root, path)));
+                foreach (string subfolder in Directory.EnumerateDirectories(current, "*", s_oneLevel))
+                {
+                    CollectFiles(subfolder, files);
+                }
+            });
+        }
     }
 }

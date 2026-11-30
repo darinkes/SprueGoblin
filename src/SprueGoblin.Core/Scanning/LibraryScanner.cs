@@ -8,7 +8,17 @@ public sealed record ScanProgress(int FilesDone, int FilesTotal);
 
 /// <summary>What a scan found.</summary>
 /// <param name="FilesRead">Files that were new or changed and had to be read; 0 on a rescan of an unchanged library.</param>
-/// <param name="UnreadableFiles">Files that could not be opened, e.g. locked or without permission; they are left out.</param>
+/// <param name="UnreadableFiles">
+/// Files that could not be opened, e.g. locked or without permission. What the catalog knew about them is kept.
+/// </param>
+/// <param name="UnreadableFolders">Folders that could not be listed; what the catalog knew below them is kept.</param>
+/// <param name="OfflineFiles">
+/// Cloud placeholders (OneDrive, Dropbox) that reading would download; they are left alone.
+/// </param>
+/// <param name="LibraryLooksEmpty">
+/// True when the library had kits before and now shows none, as an unmounted drive's empty mount point does. The
+/// catalog is then left as it was; forgetting the library is the user's decision.
+/// </param>
 /// <param name="DuplicateGroups">Sets of identical meshes, across the whole catalog.</param>
 public sealed record ScanReport(
     int Kits,
@@ -18,13 +28,18 @@ public sealed record ScanReport(
     int JunkFiles,
     int FilesRead,
     int UnreadableFiles,
+    int UnreadableFolders,
+    int OfflineFiles,
+    bool LibraryLooksEmpty,
     int DuplicateGroups,
     TimeSpan Elapsed);
 
 /// <summary>
 /// Scans a library into the catalog. Files whose size and modification time are unchanged since the last scan
 /// are taken from the catalog, so a rescan only reads what is new. The catalog changes in one step at the end:
-/// a cancelled scan leaves it as it was. Only reads the library, never writes to it.
+/// a cancelled scan leaves it as it was. Whatever could not be looked at keeps its catalog entry, so a folder
+/// without permission or a locked file is never mistaken for a deleted one. Only reads the library, never
+/// writes to it.
 /// </summary>
 public sealed class LibraryScanner(CatalogDatabase catalog, TimeProvider? timeProvider = null)
 {
@@ -42,7 +57,8 @@ public sealed class LibraryScanner(CatalogDatabase catalog, TimeProvider? timePr
         cancellationToken.ThrowIfCancellationRequested();
         var stopwatch = Stopwatch.StartNew();
         LibraryContents contents = LibraryLayout.Read(root);
-        var reader = new FileReader(root, catalog.GetKnownFiles(root), contents, progress, cancellationToken);
+        IReadOnlyDictionary<string, LibraryFile> knownFiles = catalog.GetKnownFiles(root);
+        var reader = new FileReader(root, knownFiles, contents, progress, cancellationToken);
 
         List<Kit> kits = [];
         foreach (KitLocation location in contents.KitFolders)
@@ -51,14 +67,20 @@ public sealed class LibraryScanner(CatalogDatabase catalog, TimeProvider? timePr
         }
 
         IReadOnlyList<LibraryFile> looseFiles = reader.Read(contents.LooseFiles);
+        var looseFilesByPath = looseFiles.ToDictionary(file => file.RelativePath, StringComparer.Ordinal);
         foreach (KitLocation location in LibraryLayout.LooseKits(looseFiles))
         {
-            LibraryFile[] files = [.. location.Files.Select(path => looseFiles.First(file => file.RelativePath == path))];
+            LibraryFile[] files = [.. location.Files.Select(path => looseFilesByPath[path])];
             kits.Add(KitAnalyzer.Analyze(root, location, files));
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        catalog.SaveScan(root, kits, _time.GetUtcNow());
+        bool looksEmpty = kits.Count == 0 && knownFiles.Count > 0;
+        if (!looksEmpty)
+        {
+            catalog.SaveScan(root, kits, _time.GetUtcNow(), contents.UnreadableFolders);
+        }
+
         int duplicateGroups = ConfirmDuplicates(cancellationToken);
 
         KitFile[] kitFiles = [.. kits.SelectMany(kit => kit.Files)];
@@ -70,6 +92,9 @@ public sealed class LibraryScanner(CatalogDatabase catalog, TimeProvider? timePr
             JunkFiles: reader.JunkFiles,
             FilesRead: reader.FilesRead,
             UnreadableFiles: reader.UnreadableFiles,
+            UnreadableFolders: contents.UnreadableFolders.Count,
+            OfflineFiles: reader.OfflineFiles,
+            LibraryLooksEmpty: looksEmpty,
             DuplicateGroups: duplicateGroups,
             Elapsed: stopwatch.Elapsed);
     }
@@ -113,6 +138,8 @@ public sealed class LibraryScanner(CatalogDatabase catalog, TimeProvider? timePr
 
         public int UnreadableFiles { get; private set; }
 
+        public int OfflineFiles { get; private set; }
+
         public IReadOnlyList<LibraryFile> Read(IReadOnlyList<string> relativePaths)
         {
             List<LibraryFile> files = [];
@@ -134,19 +161,28 @@ public sealed class LibraryScanner(CatalogDatabase catalog, TimeProvider? timePr
             return files;
         }
 
+        /// <summary>
+        /// Describes a file, from the catalog when it is unchanged. A file that can't be read keeps what the
+        /// catalog knew (null for a new one), so a lock or a missing permission does not drop it.
+        /// </summary>
         private LibraryFile? Describe(string relativePath)
         {
             string path = Path.Combine(root, relativePath);
+            knownFiles.TryGetValue(relativePath, out LibraryFile? known);
             try
             {
                 var info = new FileInfo(path);
                 long size = info.Length;
                 DateTime modified = info.LastWriteTimeUtc;
-                bool isUnchanged = knownFiles.TryGetValue(relativePath, out LibraryFile? known)
-                    && known.Size == size
-                    && known.ModifiedUtc == modified;
+                bool isUnchanged = known is not null && known.Size == size && known.ModifiedUtc == modified;
                 if (isUnchanged)
                 {
+                    return known;
+                }
+
+                if (IsCloudPlaceholder(info.Attributes))
+                {
+                    OfflineFiles++;
                     return known;
                 }
 
@@ -157,8 +193,19 @@ public sealed class LibraryScanner(CatalogDatabase catalog, TimeProvider? timePr
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
                 UnreadableFiles++;
-                return null;
+                return known;
             }
+        }
+
+        /// <summary>
+        /// A OneDrive or Dropbox file that is only in the cloud: even reading its first bytes would download all of
+        /// it, and a library can hold 54 GB of those.
+        /// </summary>
+        private static bool IsCloudPlaceholder(FileAttributes attributes)
+        {
+            const FileAttributes RecallOnOpen = (FileAttributes)0x00040000;
+            const FileAttributes RecallOnDataAccess = (FileAttributes)0x00400000;
+            return (attributes & (FileAttributes.Offline | RecallOnOpen | RecallOnDataAccess)) != 0;
         }
 
         private void ReportProgress()

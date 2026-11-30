@@ -41,9 +41,10 @@ public sealed partial class CatalogDatabase : IDisposable
 
     /// <summary>
     /// Stores the result of scanning <paramref name="rootPath"/>: kits and files found are added or updated,
-    /// those no longer found are removed. Kits of other roots stay as they are.
+    /// those no longer found are removed, except below <paramref name="unreadableFolders"/>, which the scan could
+    /// not look into. Kits of other roots stay as they are.
     /// </summary>
-    public void SaveScan(string rootPath, IReadOnlyList<Kit> kits, DateTimeOffset scannedAt)
+    public void SaveScan(string rootPath, IReadOnlyList<Kit> kits, DateTimeOffset scannedAt, IReadOnlyList<string>? unreadableFolders = null)
     {
         lock (_lock)
         {
@@ -58,7 +59,7 @@ public sealed partial class CatalogDatabase : IDisposable
                 }
             }
 
-            RemoveUnseen(rootId, generation);
+            RemoveUnseen(rootId, generation, unreadableFolders ?? []);
             IndexKits("k.root_id = $root", ("$root", rootId));
             transaction.Commit();
         }
@@ -452,13 +453,40 @@ public sealed partial class CatalogDatabase : IDisposable
         command.ExecuteNonQuery();
     }
 
-    private void RemoveUnseen(long rootId, long generation)
+    /// <summary>
+    /// Removes what this scan did not see, except what lies in or below a folder it could not read. Such rows
+    /// keep their old generation and are removed by the first scan that can look again and doesn't find them.
+    /// </summary>
+    private void RemoveUnseen(long rootId, long generation, IReadOnlyList<string> unreadableFolders)
     {
         using SqliteCommand command = _connection.CreateCommand();
         command.CommandText = """
-            DELETE FROM kit_search WHERE rowid IN (SELECT id FROM kits WHERE root_id = $root AND generation < $generation);
-            DELETE FROM files WHERE root_id = $root AND generation < $generation;
-            DELETE FROM kits WHERE root_id = $root AND generation < $generation;
+            CREATE TEMP TABLE IF NOT EXISTS unreadable_folders (path TEXT NOT NULL);
+            DELETE FROM unreadable_folders;
+            """;
+        command.ExecuteNonQuery();
+
+        command.CommandText = "INSERT INTO unreadable_folders (path) VALUES ($path)";
+        SqliteParameter pathParameter = command.Parameters.Add("$path", SqliteType.Text);
+        foreach (string folder in unreadableFolders)
+        {
+            pathParameter.Value = folder;
+            command.ExecuteNonQuery();
+        }
+
+        command.Parameters.Clear();
+        const string IsReadable = """
+            NOT EXISTS (SELECT 1 FROM unreadable_folders u
+                        WHERE {0}.path = u.path OR substr({0}.path, 1, length(u.path) + 1) = u.path || '/')
+            """;
+        string filesReadable = string.Format(CultureInfo.InvariantCulture, IsReadable, "files");
+        string kitsReadable = string.Format(CultureInfo.InvariantCulture, IsReadable, "kits");
+        command.CommandText = $"""
+            DELETE FROM kit_search WHERE rowid IN (
+                SELECT id FROM kits WHERE root_id = $root AND generation < $generation AND {kitsReadable});
+            DELETE FROM files WHERE root_id = $root AND generation < $generation AND {filesReadable};
+            DELETE FROM kits WHERE root_id = $root AND generation < $generation AND {kitsReadable}
+                AND NOT EXISTS (SELECT 1 FROM files WHERE files.kit_id = kits.id);
             """;
         command.Parameters.AddWithValue("$root", rootId);
         command.Parameters.AddWithValue("$generation", generation);

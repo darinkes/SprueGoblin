@@ -2,6 +2,7 @@ using System.Globalization;
 using System.IO.Compression;
 using System.Numerics;
 using System.Xml;
+using SprueGoblin.Core.Scanning;
 
 namespace SprueGoblin.Meshes;
 
@@ -30,7 +31,7 @@ internal static class ThreeMfReader
 
     public static IEnumerable<Triangle> Read(string path)
     {
-        using ZipArchive archive = ZipFile.OpenRead(path);
+        using var archive = new ZipArchive(LibraryFiles.OpenRead(path), ZipArchiveMode.Read);
         var package = new Package(archive);
         Model root = package.Load(RootModelPath);
         var toMillimetres = Matrix4x4.CreateScale(root.MillimetresPerUnit);
@@ -220,7 +221,7 @@ public static class ThreeMfThumbnail
 
     public static byte[]? Read(string path)
     {
-        using ZipArchive archive = ZipFile.OpenRead(path);
+        using var archive = new ZipArchive(LibraryFiles.OpenRead(path), ZipArchiveMode.Read);
         foreach (string candidate in s_candidates)
         {
             ZipArchiveEntry? entry = archive.Entries.FirstOrDefault(entry => entry.FullName.Equals(candidate, StringComparison.OrdinalIgnoreCase));
