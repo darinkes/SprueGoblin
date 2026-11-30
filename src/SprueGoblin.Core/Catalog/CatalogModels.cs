@@ -34,7 +34,10 @@ public enum KitSort
     MostParts,
 }
 
-/// <summary>What to show in the library: search text and filters, each null or Any for "all".</summary>
+/// <summary>
+/// What to show in the library: search text and filters, each null or Any for "all". A kit must have every one of
+/// <paramref name="Tags"/>.
+/// </summary>
 public sealed record KitQuery(
     string? Text = null,
     string? Collection = null,
@@ -44,7 +47,8 @@ public sealed record KitQuery(
     SupportFilter Supports = SupportFilter.Any,
     PartRole? Role = null,
     KitSort Sort = KitSort.BestMatch,
-    string? Faction = null);
+    string? Faction = null,
+    IReadOnlyList<KitTag>? Tags = null);
 
 /// <summary>The values the library's filters can offer, as found in the catalog, sorted.</summary>
 /// <param name="Factions">The factions the AI named for the kits it described.</param>

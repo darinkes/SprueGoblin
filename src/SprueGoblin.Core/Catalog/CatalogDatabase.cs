@@ -16,9 +16,43 @@ namespace SprueGoblin.Core.Catalog;
 /// </summary>
 public sealed partial class CatalogDatabase : IDisposable
 {
-    private const int SchemaVersion = 3;
+    private const int SchemaVersion = 4;
     private const string DateFormat = "yyyy-MM-dd";
     private const string MeshKinds = "('BinaryStl', 'AsciiStl', 'Obj', 'ThreeMf')";
+
+    /// <summary>
+    /// Every tag of every kit as (kit_id, kind, name), kinds and fixed names as in <see cref="TagKind"/> and
+    /// <see cref="KitTags"/>. A common table expression, so filters and counts read tags the same way.
+    /// </summary>
+    private const string TagRows = $"""
+        tag_rows (kit_id, kind, name) AS (
+            SELECT k.id, 'Status', CASE WHEN e.content_key IS NULL THEN 'NotDescribed' ELSE 'Described' END
+            FROM kits k LEFT JOIN kit_enrichments e ON e.content_key = k.content_key
+            WHERE k.content_key IS NOT NULL
+            UNION ALL
+            SELECT k.id, 'Status', 'Queued' FROM kits k JOIN enrichment_queue q ON q.content_key = k.content_key
+            UNION ALL
+            SELECT k.id, 'Faction', e.faction FROM kits k JOIN kit_enrichments e ON e.content_key = k.content_key WHERE e.faction <> ''
+            UNION ALL
+            SELECT k.id, 'UnitType', e.unit_type FROM kits k JOIN kit_enrichments e ON e.content_key = k.content_key WHERE e.unit_type <> ''
+            UNION ALL
+            SELECT k.id, 'AiTag', t.tag FROM kits k JOIN kit_enrichment_tags t ON t.content_key = k.content_key
+            UNION ALL
+            SELECT DISTINCT t.kit_id, 'UserTag', t.tag FROM kit_tags t
+            UNION ALL
+            SELECT DISTINCT f.kit_id, 'FileType', CASE f.kind WHEN 'Obj' THEN 'Obj' WHEN 'ThreeMf' THEN 'ThreeMf' ELSE 'Stl' END
+            FROM files f WHERE f.kind IN {MeshKinds}
+            UNION ALL
+            SELECT DISTINCT f.kit_id, 'Support', CASE WHEN f.support IN ('Supported', 'Presupported') THEN 'Supported' ELSE 'Unsupported' END
+            FROM files f WHERE f.kind IN {MeshKinds}
+            UNION ALL
+            SELECT DISTINCT f.kit_id, 'Part', f.role FROM files f WHERE f.kind IN {MeshKinds} AND f.role <> 'Unknown'
+            UNION ALL
+            SELECT k.id, 'Creator', k.creator FROM kits k WHERE k.creator IS NOT NULL
+            UNION ALL
+            SELECT k.id, 'Source', k.site FROM kits k WHERE k.site IS NOT NULL
+        )
+        """;
 
     private readonly SqliteConnection _connection;
     private readonly Lock _lock = new();
@@ -128,6 +162,7 @@ public sealed partial class CatalogDatabase : IDisposable
             // Cover: a picture of the whole kit before one of a part, the bigger file the bigger picture. For a
             // render, the largest part, unsupported first, since supports hide the model.
             StringBuilder sql = new($"""
+                WITH {TagRows}
                 SELECT k.id, ifnull(k.user_title, k.title) AS shown_title, k.collection, k.creator, k.site,
                        (SELECT count(*) FROM files f WHERE f.kit_id = k.id AND f.kind IN {MeshKinds}) AS part_count,
                        (SELECT r.path FROM roots r WHERE r.id = k.root_id),
@@ -138,17 +173,7 @@ public sealed partial class CatalogDatabase : IDisposable
                         WHERE f.kit_id = k.id AND f.kind IN {MeshKinds}
                         ORDER BY f.support IN ('Supported', 'Presupported'), f.size DESC, f.path LIMIT 1)
                 """);
-            if (match is null)
-            {
-                sql.Append(" FROM kits k WHERE 1 = 1");
-            }
-            else
-            {
-                sql.Append(" FROM kit_search s JOIN kits k ON k.id = s.rowid WHERE kit_search MATCH $match");
-                command.Parameters.AddWithValue("$match", match);
-            }
-
-            AppendFilters(sql, command, query);
+            AppendKitsMatching(sql, command, query, match);
             sql.Append(OrderBy(query.Sort, isSearching: match is not null));
             command.CommandText = sql.ToString();
 
@@ -169,6 +194,138 @@ public sealed partial class CatalogDatabase : IDisposable
             }
 
             return kits;
+        }
+    }
+
+    /// <summary>
+    /// Every tag the kits matching <paramref name="query"/> have, with how many of them have it: by kind, most
+    /// used first. Tags no kit in the view has are left out, so choosing one never leads to an empty view. A kind
+    /// with active tags is counted as if they were not: its other tags widen the view, and should show.
+    /// </summary>
+    public IReadOnlyList<TagCount> GetTagCounts(KitQuery query)
+    {
+        IReadOnlyList<KitTag> active = query.Tags ?? [];
+        HashSet<TagKind> activeKinds = [.. active.Select(tag => tag.Kind)];
+        List<TagCount> counts = [.. CountTags(query).Where(count => !activeKinds.Contains(count.Kind))];
+        foreach (TagKind kind in activeKinds)
+        {
+            KitQuery withoutKind = query with { Tags = [.. active.Where(tag => tag.Kind != kind)] };
+            counts.AddRange(CountTags(withoutKind).Where(count => count.Kind == kind));
+        }
+
+        // Stable, so each kind keeps its most-used-first order.
+        return [.. counts.OrderBy(count => count.Kind)];
+    }
+
+    private List<TagCount> CountTags(KitQuery query)
+    {
+        string? match = ToMatchExpression(query.Text);
+        lock (_lock)
+        {
+            using SqliteCommand command = _connection.CreateCommand();
+            StringBuilder sql = new($"""
+                WITH {TagRows}
+                SELECT t.kind, t.name, count(DISTINCT t.kit_id) AS kits FROM tag_rows t
+                WHERE t.kit_id IN (SELECT k.id
+                """);
+            AppendKitsMatching(sql, command, query, match);
+            sql.Append(") GROUP BY t.kind, t.name ORDER BY kits DESC, t.name COLLATE NOCASE");
+            command.CommandText = sql.ToString();
+
+            List<TagCount> counts = [];
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                counts.Add(new TagCount(Enum.Parse<TagKind>(reader.GetString(0)), reader.GetString(1), reader.GetInt32(2)));
+            }
+
+            return counts;
+        }
+    }
+
+    /// <summary>Puts kits at the end of the AI's queue, or at its start; a kit already in it moves only to the start.</summary>
+    public void AddToQueue(IReadOnlyList<long> kitIds, bool first = false)
+    {
+        lock (_lock)
+        {
+            using SqliteTransaction transaction = _connection.BeginTransaction();
+            IEnumerable<long> inOrder = first ? kitIds.Reverse() : kitIds;
+            foreach (long kitId in inOrder)
+            {
+                using SqliteCommand command = _connection.CreateCommand();
+                command.CommandText = first
+                    ? """
+                      INSERT INTO enrichment_queue (content_key, position)
+                      SELECT content_key, ifnull((SELECT min(position) FROM enrichment_queue), 1) - 1
+                      FROM kits WHERE id = $kit AND content_key IS NOT NULL
+                      ON CONFLICT (content_key) DO UPDATE SET position = excluded.position, problem = NULL
+                      """
+                    : """
+                      INSERT OR IGNORE INTO enrichment_queue (content_key, position)
+                      SELECT content_key, ifnull((SELECT max(position) FROM enrichment_queue), 0) + 1
+                      FROM kits WHERE id = $kit AND content_key IS NOT NULL
+                      """;
+                command.Parameters.AddWithValue("$kit", kitId);
+                command.ExecuteNonQuery();
+            }
+
+            transaction.Commit();
+        }
+    }
+
+    public void RemoveFromQueue(IReadOnlyList<long> kitIds)
+    {
+        lock (_lock)
+        {
+            using SqliteTransaction transaction = _connection.BeginTransaction();
+            foreach (long kitId in kitIds)
+            {
+                using SqliteCommand command = _connection.CreateCommand();
+                command.CommandText = "DELETE FROM enrichment_queue WHERE content_key = (SELECT content_key FROM kits WHERE id = $kit)";
+                command.Parameters.AddWithValue("$kit", kitId);
+                command.ExecuteNonQuery();
+            }
+
+            transaction.Commit();
+        }
+    }
+
+    /// <summary>
+    /// The kits waiting for the AI, first to last. Copies share a place in the queue; the first of them stands for
+    /// all. Content no kit has any more is left out until a kit with it turns up again.
+    /// </summary>
+    public IReadOnlyList<QueueEntry> GetQueue()
+    {
+        lock (_lock)
+        {
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = """
+                SELECT (SELECT min(k.id) FROM kits k WHERE k.content_key = q.content_key) AS kit_id, q.problem
+                FROM enrichment_queue q
+                WHERE kit_id IS NOT NULL
+                ORDER BY q.position
+                """;
+            List<QueueEntry> entries = [];
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                entries.Add(new QueueEntry(reader.GetInt64(0), NullableString(reader, 1)));
+            }
+
+            return entries;
+        }
+    }
+
+    /// <summary>Notes why the AI could not describe a queued kit; null clears it for another try.</summary>
+    public void SetQueueProblem(long kitId, string? problem)
+    {
+        lock (_lock)
+        {
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = "UPDATE enrichment_queue SET problem = $problem WHERE content_key = (SELECT content_key FROM kits WHERE id = $kit)";
+            command.Parameters.AddWithValue("$kit", kitId);
+            command.Parameters.AddWithValue("$problem", TextValue(problem));
+            command.ExecuteNonQuery();
         }
     }
 
@@ -516,12 +673,32 @@ public sealed partial class CatalogDatabase : IDisposable
             command.Parameters.AddWithValue("$unitType", enrichment.UnitType);
             command.Parameters.AddWithValue("$proxyFor", enrichment.ProxyFor);
             command.Parameters.AddWithValue("$description", enrichment.Description);
-            command.Parameters.AddWithValue("$tags", string.Join('\n', enrichment.Tags));
+            command.Parameters.AddWithValue("$tags", string.Join('\n', enrichment.Tags.Select(tag => tag.ToLowerInvariant())));
             command.Parameters.AddWithValue("$nsfw", enrichment.IsNsfw ? 1 : 0);
             command.Parameters.AddWithValue("$confidence", enrichment.Confidence);
             command.Parameters.AddWithValue("$parts", JsonSerializer.Serialize([.. enrichment.Parts], CatalogJsonContext.Default.ListPartEnrichment));
             command.Parameters.AddWithValue("$createdAt", createdAt.UtcTicks);
             command.ExecuteNonQuery();
+
+            // The tags one per row for counting and filtering, and the kit leaves the AI's queue: it is done.
+            using SqliteCommand tags = _connection.CreateCommand();
+            tags.CommandText = """
+                DELETE FROM kit_enrichment_tags WHERE content_key = (SELECT content_key FROM kits WHERE id = $kit);
+                DELETE FROM enrichment_queue WHERE content_key = (SELECT content_key FROM kits WHERE id = $kit);
+                """;
+            tags.Parameters.AddWithValue("$kit", kitId);
+            tags.ExecuteNonQuery();
+            foreach (string tag in enrichment.Tags.Select(tag => tag.ToLowerInvariant()).Distinct())
+            {
+                using SqliteCommand insert = _connection.CreateCommand();
+                insert.CommandText = """
+                    INSERT OR IGNORE INTO kit_enrichment_tags (content_key, tag)
+                    SELECT content_key, $tag FROM kits WHERE id = $kit AND content_key IS NOT NULL
+                    """;
+                insert.Parameters.AddWithValue("$kit", kitId);
+                insert.Parameters.AddWithValue("$tag", tag);
+                insert.ExecuteNonQuery();
+            }
 
             // Copies share the answer, so every kit with the same content gets it in its search row.
             IndexKits("k.content_key = (SELECT content_key FROM kits WHERE id = $kit)", ("$kit", kitId));
@@ -721,6 +898,42 @@ public sealed partial class CatalogDatabase : IDisposable
         }
 
         return string.Join(' ', words.Select(word => $"\"{word}\"*"));
+    }
+
+    /// <summary>
+    /// Appends " FROM … WHERE …" for the kits (as "k") matching the search text and every filter; the statement must
+    /// start with "WITH <see cref="TagRows"/>".
+    /// </summary>
+    private static void AppendKitsMatching(StringBuilder sql, SqliteCommand command, KitQuery query, string? match)
+    {
+        if (match is null)
+        {
+            sql.Append(" FROM kits k WHERE 1 = 1");
+        }
+        else
+        {
+            sql.Append(" FROM kit_search s JOIN kits k ON k.id = s.rowid WHERE kit_search MATCH $match");
+            command.Parameters.AddWithValue("$match", match);
+        }
+
+        AppendFilters(sql, command, query);
+
+        // Tags of one kind widen the view (Dusk Guard or Tower Sons), different kinds narrow it.
+        int index = 0;
+        foreach (IGrouping<TagKind, KitTag> kind in (query.Tags ?? []).GroupBy(tag => tag.Kind))
+        {
+            List<string> names = [];
+            foreach (KitTag tag in kind)
+            {
+                string name = $"$tagName{index++}";
+                names.Add(name);
+                command.Parameters.AddWithValue(name, tag.Name);
+            }
+
+            string kindParameter = $"$tagKind{index++}";
+            command.Parameters.AddWithValue(kindParameter, kind.Key.ToString());
+            sql.Append(CultureInfo.InvariantCulture, $" AND k.id IN (SELECT kit_id FROM tag_rows WHERE kind = {kindParameter} AND name IN ({string.Join(", ", names)}))");
+        }
     }
 
     /// <summary>Adds a condition per filter that is set, each value as a parameter.</summary>
@@ -1091,6 +1304,33 @@ public sealed partial class CatalogDatabase : IDisposable
                     confidence  REAL    NOT NULL,
                     parts       TEXT    NOT NULL,
                     created_at  INTEGER NOT NULL
+                );
+                """);
+        }
+
+        if (version < 4)
+        {
+            // The AI's tags one per row, so the library can count and filter by them; filled from the answers
+            // stored so far. The queue of kits waiting for the AI, by content like the answers, so a rescan or
+            // a renamed folder doesn't lose a kit's place.
+            MigrateTo(4, """
+                CREATE TABLE kit_enrichment_tags (
+                    content_key TEXT NOT NULL,
+                    tag         TEXT NOT NULL,
+                    PRIMARY KEY (content_key, tag)
+                ) WITHOUT ROWID;
+                INSERT OR IGNORE INTO kit_enrichment_tags (content_key, tag)
+                WITH RECURSIVE split (content_key, tag, rest) AS (
+                    SELECT content_key, '', tags || char(10) FROM kit_enrichments
+                    UNION ALL
+                    SELECT content_key, substr(rest, 1, instr(rest, char(10)) - 1), substr(rest, instr(rest, char(10)) + 1)
+                    FROM split WHERE rest <> ''
+                )
+                SELECT content_key, lower(tag) FROM split WHERE tag <> '';
+                CREATE TABLE enrichment_queue (
+                    content_key TEXT    PRIMARY KEY,
+                    position    INTEGER NOT NULL,
+                    problem     TEXT
                 );
                 """);
         }

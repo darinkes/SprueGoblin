@@ -113,6 +113,71 @@ public sealed class EnrichmentStorageTests : IDisposable
         Assert.Equal(["Devil"], _catalog.Search(new KitQuery(Faction: "Cinder Devils (Kiln)")).Select(kit => kit.Title));
     }
 
+    [Fact]
+    public void Queue_KeepsItsOrder_AndTakesEachKitOnce()
+    {
+        (long a, long b, long c) = SaveThree();
+
+        _catalog.AddToQueue([a, b]);
+        _catalog.AddToQueue([b, c]);
+
+        Assert.Equal([a, b, c], _catalog.GetQueue().Select(entry => entry.KitId));
+    }
+
+    [Fact]
+    public void Queue_CanTakeKitsFirst()
+    {
+        (long a, long b, long c) = SaveThree();
+        _catalog.AddToQueue([a, b]);
+
+        _catalog.AddToQueue([c, b], first: true);
+
+        Assert.Equal([c, b, a], _catalog.GetQueue().Select(entry => entry.KitId));
+    }
+
+    [Fact]
+    public void Queue_LosesAKitWhenRemovedOrAnswered()
+    {
+        (long a, long b, long c) = SaveThree();
+        _catalog.AddToQueue([a, b, c]);
+
+        _catalog.RemoveFromQueue([a]);
+        _catalog.SaveEnrichment(b, "ollama", "qwen", s_answer, s_enrichedAt);
+
+        Assert.Equal([c], _catalog.GetQueue().Select(entry => entry.KitId));
+    }
+
+    [Fact]
+    public void Queue_RemembersWhyAKitFailed_UntilItIsAddedFirstAgain()
+    {
+        (long a, _, _) = SaveThree();
+        _catalog.AddToQueue([a]);
+
+        _catalog.SetQueueProblem(a, "No answer within 300 seconds.");
+        Assert.Equal("No answer within 300 seconds.", Assert.Single(_catalog.GetQueue()).Problem);
+
+        _catalog.AddToQueue([a], first: true);
+        Assert.Null(Assert.Single(_catalog.GetQueue()).Problem);
+    }
+
+    [Fact]
+    public void Queue_SurvivesARenamedFolder()
+    {
+        long oldId = Save(Kit("dusk_guard/Squad"));
+        _catalog.AddToQueue([oldId]);
+
+        long newId = Save(Kit("dusk_guard/Renamed squad"));
+
+        Assert.Equal([newId], _catalog.GetQueue().Select(entry => entry.KitId));
+    }
+
+    private (long A, long B, long C) SaveThree()
+    {
+        Save(Kit("dusk_guard/A"), Kit("dusk_guard/B", extraPart: "files/b.stl"), Kit("dusk_guard/C", extraPart: "files/c.stl"));
+        IReadOnlyList<KitSummary> kits = _catalog.Search("");
+        return (kits.Single(kit => kit.Title == "A").Id, kits.Single(kit => kit.Title == "B").Id, kits.Single(kit => kit.Title == "C").Id);
+    }
+
     private long Save(params Kit[] kits)
     {
         _catalog.SaveScan(_root, kits, s_scannedAt);
