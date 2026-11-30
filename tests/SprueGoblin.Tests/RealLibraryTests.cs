@@ -96,7 +96,8 @@ public sealed class RealLibraryTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// Asks a model about ten varied kits and writes the answers to SPRUEGOBLIN_RENDER_OUTPUT/enrichment-sample.md.
+    /// Asks a model about ten varied kits and writes the answers to
+    /// SPRUEGOBLIN_RENDER_OUTPUT/enrichment-sample-&lt;model&gt;.md.
     /// SPRUEGOBLIN_DATA is an app data folder whose previews are rendered; the answers are saved in its catalog.
     /// SPRUEGOBLIN_ENDPOINT and SPRUEGOBLIN_MODEL choose the OpenAI-compatible server, by default Ollama through a
     /// tunnel on this machine.
@@ -160,7 +161,9 @@ public sealed class RealLibraryTests(ITestOutputHelper output)
             output.WriteLine($"{title}: {stopwatch.Elapsed.TotalSeconds:F1} s");
         }
 
-        string reportPath = Path.Combine(outputFolder, "enrichment-sample.md");
+        // One report per model, so the answers of two models can be laid side by side.
+        string modelInFileName = string.Join("-", model.Split([.. Path.GetInvalidFileNameChars(), ':']));
+        string reportPath = Path.Combine(outputFolder, $"enrichment-sample-{modelInFileName}.md");
         File.WriteAllText(reportPath, report.ToString());
         output.WriteLine($"written to {reportPath}");
     }
