@@ -1,0 +1,67 @@
+using SprueGoblin.Core.Scanning;
+
+namespace SprueGoblin.Core.Enrichment;
+
+/// <summary>A picture sent along: a contact sheet of a part, or a picture that came with the kit.</summary>
+/// <param name="Caption">What the picture shows, so the model can tell the pictures apart.</param>
+public sealed record EnrichmentPicture(byte[] Content, string MediaType, string Caption);
+
+/// <param name="Name">The part's path inside the kit, e.g. "Unsupported/BB1_Body.stl".</param>
+/// <param name="SizeText">"24 × 28 × 28 mm" once measured; null before.</param>
+public sealed record EnrichmentPart(string Name, PartRole GuessedRole, SupportStatus Support, string? SizeText);
+
+/// <summary>Everything a model is told about one kit. Only names, texts and pictures, never model files.</summary>
+public sealed record EnrichmentRequest(
+    long KitId,
+    string Title,
+    string Collection,
+    string? Creator,
+    string? Site,
+    string? License,
+    string? SourceDescription,
+    IReadOnlyList<EnrichmentPart> Parts,
+    IReadOnlyList<EnrichmentPicture> Pictures);
+
+/// <param name="Name">The part's path inside the kit, as in the request.</param>
+public sealed record PartEnrichment(string Name, PartRole Role, string Description);
+
+/// <summary>What a model said about a kit.</summary>
+/// <param name="ProxyFor">The official unit the kit stands in for; empty when none.</param>
+/// <param name="Confidence">How sure the model says it is, from 0 to 1.</param>
+public sealed record KitEnrichment(
+    string Faction,
+    string UnitType,
+    string ProxyFor,
+    string Description,
+    IReadOnlyList<string> Tags,
+    bool IsNsfw,
+    double Confidence,
+    IReadOnlyList<PartEnrichment> Parts);
+
+/// <summary>Turns kits into answers: a local model or Claude.</summary>
+public interface IKitEnricher
+{
+    /// <summary>The model's name as stored with each answer, e.g. "qwen3.5:35b-a3b".</summary>
+    string ModelName { get; }
+
+    /// <exception cref="EnrichmentException">The model could not be reached or gave no usable answer.</exception>
+    Task<KitEnrichment> EnrichAsync(EnrichmentRequest request, CancellationToken cancellationToken);
+}
+
+/// <summary>A kit could not be enriched; it stays as it was and can be tried again.</summary>
+public sealed class EnrichmentException : Exception
+{
+    public EnrichmentException()
+    {
+    }
+
+    public EnrichmentException(string message)
+        : base(message)
+    {
+    }
+
+    public EnrichmentException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
+}

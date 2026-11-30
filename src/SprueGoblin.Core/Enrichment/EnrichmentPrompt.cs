@@ -1,0 +1,222 @@
+using System.Globalization;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using SprueGoblin.Core.Scanning;
+
+namespace SprueGoblin.Core.Enrichment;
+
+/// <summary>
+/// The question every provider asks and how its answer is read, so a local model and Claude are asked alike and
+/// their answers can be compared.
+/// </summary>
+public static class EnrichmentPrompt
+{
+    /// <summary>A kit with hundreds of parts would drown the question; the first ones show what kind of kit it is.</summary>
+    public const int MaximumListedParts = 80;
+
+    private const int MaximumSourceDescription = 1500;
+    private const int MaximumTags = 12;
+
+    private static readonly string[] s_roles =
+        ["head", "torso", "arm", "leg", "backpack", "shoulder", "wing", "shield", "weapon", "base", "model", "other"];
+
+    /// <summary>The JSON schema the answer must follow; OpenAI's strict mode wants every field required.</summary>
+    public static string AnswerSchema { get; } = $$"""
+        {
+          "type": "object",
+          "properties": {
+            "faction": { "type": "string" },
+            "unit_type": { "type": "string" },
+            "proxy_for": { "type": "string" },
+            "description": { "type": "string" },
+            "tags": { "type": "array", "items": { "type": "string" } },
+            "nsfw": { "type": "boolean" },
+            "confidence": { "type": "number" },
+            "parts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "number": { "type": "integer" },
+                  "role": { "type": "string", "enum": [{{string.Join(", ", s_roles.Select(role => $"\"{role}\""))}}] },
+                  "description": { "type": "string" }
+                },
+                "required": ["number", "role", "description"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": ["faction", "unit_type", "proxy_for", "description", "tags", "nsfw", "confidence", "parts"],
+          "additionalProperties": false
+        }
+        """;
+
+    public static string Build(EnrichmentRequest request)
+    {
+        var prompt = new StringBuilder();
+        prompt.AppendLine("""
+            You catalog 3D-printable miniatures for tabletop wargames such as fantasy and sci-fi wargames.
+            Below are the facts of one downloaded kit and pictures of its main parts, each rendered in plain grey
+            from four sides (front, front left, front right, back). Pictures that came with the kit may follow.
+            Answer with JSON:
+            - faction: the most specific faction, e.g. "Dusk Guard" rather than "Cinder"; empty if unclear.
+            - unit_type: e.g. Infantry, Character, Monster, Vehicle, Terrain or Bits.
+            - proxy_for: the official unit this kit can stand in for; empty if none.
+            - description: one or two sentences on what the kit contains.
+            - tags: up to 10 short lowercase search words: weapons, pose, god, role, notable features.
+            - nsfw: true for nudity or sexual content.
+            - confidence: from 0 to 1, how sure you are about faction and proxy.
+            - parts: for each numbered part, its role and a few words on it. "model" is a complete miniature,
+              "other" anything that fits no role.
+            """);
+
+        prompt.AppendLine("Facts:");
+        AppendFact(prompt, "Title", request.Title);
+        AppendFact(prompt, "Collection folder", request.Collection);
+        AppendFact(prompt, "Creator", request.Creator);
+        AppendFact(prompt, "Source", request.Site);
+        AppendFact(prompt, "License", request.License);
+        AppendFact(prompt, "Description from the download", Shorten(request.SourceDescription, MaximumSourceDescription));
+
+        prompt.AppendLine(CultureInfo.InvariantCulture, $"Parts ({request.Parts.Count}):");
+        for (int index = 0; index < Math.Min(request.Parts.Count, MaximumListedParts); index++)
+        {
+            prompt.AppendLine(CultureInfo.InvariantCulture, $"{index + 1}. {DescribePart(request.Parts[index])}");
+        }
+
+        if (request.Parts.Count > MaximumListedParts)
+        {
+            prompt.AppendLine(CultureInfo.InvariantCulture, $"... and {request.Parts.Count - MaximumListedParts} more parts, not listed.");
+        }
+
+        for (int index = 0; index < request.Pictures.Count; index++)
+        {
+            prompt.AppendLine(CultureInfo.InvariantCulture, $"Picture {index + 1}: {request.Pictures[index].Caption}");
+        }
+
+        return prompt.ToString();
+    }
+
+    /// <summary>Reads a model's answer; parts are matched to the request by their numbers.</summary>
+    /// <exception cref="EnrichmentException">The answer is no JSON object of the expected shape.</exception>
+    public static KitEnrichment ReadAnswer(string answer, EnrichmentRequest request)
+    {
+        Answer? parsed;
+        try
+        {
+            parsed = JsonSerializer.Deserialize(StripCodeFence(answer), EnrichmentJsonContext.Default.Answer);
+        }
+        catch (JsonException e)
+        {
+            throw new EnrichmentException("The model's answer is not the expected JSON.", e);
+        }
+
+        if (parsed is null)
+        {
+            throw new EnrichmentException("The model gave an empty answer.");
+        }
+
+        return new KitEnrichment(
+            Faction: parsed.Faction?.Trim() ?? "",
+            UnitType: parsed.UnitType?.Trim() ?? "",
+            ProxyFor: parsed.ProxyFor?.Trim() ?? "",
+            Description: parsed.Description?.Trim() ?? "",
+            Tags: CleanTags(parsed.Tags),
+            IsNsfw: parsed.Nsfw,
+            Confidence: Math.Clamp(parsed.Confidence, 0, 1),
+            Parts: MatchParts(parsed.Parts, request.Parts));
+    }
+
+    private static void AppendFact(StringBuilder prompt, string label, string? value)
+    {
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            prompt.AppendLine(CultureInfo.InvariantCulture, $"{label}: {value.Trim()}");
+        }
+    }
+
+    private static string? Shorten(string? text, int maximumLength)
+    {
+        return text is { Length: > 0 } && text.Length > maximumLength ? text[..maximumLength] + "…" : text;
+    }
+
+    private static string DescribePart(EnrichmentPart part)
+    {
+        List<string> notes = [];
+        if (part.GuessedRole != PartRole.Unknown)
+        {
+            notes.Add($"guessed: {part.GuessedRole.ToString().ToLowerInvariant()}");
+        }
+
+        if (part.Support != SupportStatus.Unknown)
+        {
+            notes.Add(part.Support.ToString().ToLowerInvariant());
+        }
+
+        if (part.SizeText is { } size)
+        {
+            notes.Add(size);
+        }
+
+        return notes.Count == 0 ? part.Name : $"{part.Name} ({string.Join("; ", notes)})";
+    }
+
+    /// <summary>Some servers ignore the schema and wrap the JSON in a Markdown code fence.</summary>
+    private static string StripCodeFence(string answer)
+    {
+        string text = answer.Trim();
+        if (!text.StartsWith("```", StringComparison.Ordinal))
+        {
+            return text;
+        }
+
+        int firstLineEnd = text.IndexOf('\n', StringComparison.Ordinal);
+        int fenceEnd = text.LastIndexOf("```", StringComparison.Ordinal);
+        return firstLineEnd > 0 && fenceEnd > firstLineEnd ? text[(firstLineEnd + 1)..fenceEnd].Trim() : text;
+    }
+
+    private static List<string> CleanTags(IReadOnlyList<string>? tags)
+    {
+        HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase);
+        return [.. (tags ?? []).Select(tag => tag.Trim()).Where(tag => tag.Length > 0 && seen.Add(tag)).Take(MaximumTags)];
+    }
+
+    /// <summary>Each known part once, in the answer's order; numbers that name no part are dropped.</summary>
+    private static List<PartEnrichment> MatchParts(IReadOnlyList<AnswerPart>? answered, IReadOnlyList<EnrichmentPart> parts)
+    {
+        List<PartEnrichment> matched = [];
+        HashSet<int> seen = [];
+        foreach (AnswerPart part in answered ?? [])
+        {
+            bool isKnown = part.Number >= 1 && part.Number <= Math.Min(parts.Count, MaximumListedParts);
+            if (isKnown && seen.Add(part.Number))
+            {
+                matched.Add(new PartEnrichment(parts[part.Number - 1].Name, ToRole(part.Role), part.Description?.Trim() ?? ""));
+            }
+        }
+
+        return matched;
+    }
+
+    private static PartRole ToRole(string? role)
+    {
+        return Enum.TryParse(role, ignoreCase: true, out PartRole parsed) ? parsed : PartRole.Unknown;
+    }
+
+    internal sealed record Answer(
+        string? Faction,
+        string? UnitType,
+        string? ProxyFor,
+        string? Description,
+        IReadOnlyList<string>? Tags,
+        bool Nsfw,
+        double Confidence,
+        IReadOnlyList<AnswerPart>? Parts);
+
+    internal sealed record AnswerPart(int Number, string? Role, string? Description);
+}
+
+[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.SnakeCaseLower)]
+[JsonSerializable(typeof(EnrichmentPrompt.Answer))]
+internal sealed partial class EnrichmentJsonContext : JsonSerializerContext;

@@ -1,0 +1,108 @@
+using SprueGoblin.Core.Enrichment;
+using SprueGoblin.Core.Scanning;
+
+namespace SprueGoblin.Tests.Enrichment;
+
+public sealed class EnrichmentPromptTests
+{
+    private static readonly EnrichmentRequest s_request = new(
+        KitId: 7,
+        Title: "Grimy Remix Squad",
+        Collection: "cinder_soldier_generic",
+        Creator: "SculptorMike",
+        Site: "Thingiverse",
+        License: "CC BY-NC-SA",
+        SourceDescription: "Five soldiers with pike knives.",
+        Parts:
+        [
+            new EnrichmentPart("Goblin1_No_Shield.stl", PartRole.Unknown, SupportStatus.Unknown, "24 × 28 × 28 mm"),
+            new EnrichmentPart("Backpack.stl", PartRole.Backpack, SupportStatus.Unknown, null),
+        ],
+        Pictures: [new EnrichmentPicture([1, 2, 3], "image/webp", "Part 1, Goblin1_No_Shield.stl, from four sides")]);
+
+    [Fact]
+    public void Prompt_NamesTheKitsFactsAndNumbersTheParts()
+    {
+        string prompt = EnrichmentPrompt.Build(s_request);
+
+        Assert.Contains("Title: Grimy Remix Squad", prompt, StringComparison.Ordinal);
+        Assert.Contains("Creator: SculptorMike", prompt, StringComparison.Ordinal);
+        Assert.Contains("Five soldiers with pike knives.", prompt, StringComparison.Ordinal);
+        Assert.Contains("1. Goblin1_No_Shield.stl (24 × 28 × 28 mm)", prompt, StringComparison.Ordinal);
+        Assert.Contains("2. Backpack.stl (guessed: backpack)", prompt, StringComparison.Ordinal);
+        Assert.Contains("Picture 1: Part 1, Goblin1_No_Shield.stl, from four sides", prompt, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Prompt_LeavesOutWhatIsUnknown()
+    {
+        EnrichmentRequest bare = s_request with { Creator = null, Site = null, License = null, SourceDescription = null };
+
+        string prompt = EnrichmentPrompt.Build(bare);
+
+        Assert.DoesNotContain("Creator:", prompt, StringComparison.Ordinal);
+        Assert.DoesNotContain("License:", prompt, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Prompt_ForAHugeKit_ListsOnlySomeParts()
+    {
+        EnrichmentPart[] parts = [.. Enumerable.Range(1, 300).Select(index => new EnrichmentPart($"bit {index}.stl", PartRole.Unknown, SupportStatus.Unknown, null))];
+
+        string prompt = EnrichmentPrompt.Build(s_request with { Parts = parts });
+
+        Assert.Contains($"{EnrichmentPrompt.MaximumListedParts}. bit {EnrichmentPrompt.MaximumListedParts}.stl", prompt, StringComparison.Ordinal);
+        Assert.DoesNotContain($"{EnrichmentPrompt.MaximumListedParts + 1}. bit", prompt, StringComparison.Ordinal);
+        Assert.Contains("and 220 more parts", prompt, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Schema_IsValidJson()
+    {
+        using var schema = System.Text.Json.JsonDocument.Parse(EnrichmentPrompt.AnswerSchema);
+
+        Assert.Equal("object", schema.RootElement.GetProperty("type").GetString());
+    }
+
+    [Fact]
+    public void Answer_IsReadWithItsParts()
+    {
+        const string Answer = """
+            {"faction":"Dusk Guard","unit_type":"Infantry","proxy_for":"Pike Goblins","description":"Five pike goblins.",
+             "tags":["nettle","pike soldier","  ","Nettle"],"nsfw":false,"confidence":0.8,
+             "parts":[{"number":1,"role":"model","description":"A kneeling soldier."},
+                      {"number":2,"role":"backpack","description":"A pack."},
+                      {"number":9,"role":"arm","description":"No such part."},
+                      {"number":1,"role":"nonsense","description":"Twice."}]}
+            """;
+
+        KitEnrichment enrichment = EnrichmentPrompt.ReadAnswer(Answer, s_request);
+
+        Assert.Equal("Dusk Guard", enrichment.Faction);
+        Assert.Equal("Pike Goblins", enrichment.ProxyFor);
+        Assert.Equal(["nettle", "pike soldier"], enrichment.Tags);
+        Assert.Equal(0.8, enrichment.Confidence);
+        Assert.Equal(
+            [new PartEnrichment("Goblin1_No_Shield.stl", PartRole.Model, "A kneeling soldier."), new PartEnrichment("Backpack.stl", PartRole.Backpack, "A pack.")],
+            enrichment.Parts);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("not json")]
+    [InlineData("[1, 2]")]
+    [InlineData("{\"faction\": 5}")]
+    public void BrokenAnswer_IsReported(string answer)
+    {
+        Assert.Throws<EnrichmentException>(() => EnrichmentPrompt.ReadAnswer(answer, s_request));
+    }
+
+    [Fact]
+    public void AnswerInACodeFence_IsStillRead()
+    {
+        // Some servers ignore the schema and wrap the JSON in Markdown.
+        string answer = "```json\n{\"faction\":\"Dusk Guard\",\"unit_type\":\"\",\"proxy_for\":\"\",\"description\":\"\",\"tags\":[],\"nsfw\":false,\"confidence\":1}\n```";
+
+        Assert.Equal("Dusk Guard", EnrichmentPrompt.ReadAnswer(answer, s_request).Faction);
+    }
+}

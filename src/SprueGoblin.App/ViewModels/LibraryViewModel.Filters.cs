@@ -44,7 +44,7 @@ public sealed partial class LibraryViewModel
             (PartRole.Head, KitStrings.RoleHead), (PartRole.Torso, KitStrings.RoleTorso), (PartRole.Arm, KitStrings.RoleArm),
             (PartRole.Leg, KitStrings.RoleLeg), (PartRole.Backpack, KitStrings.RoleBackpack), (PartRole.Shoulder, KitStrings.RoleShoulder),
             (PartRole.Wing, KitStrings.RoleWing), (PartRole.Shield, KitStrings.RoleShield), (PartRole.Weapon, KitStrings.RoleWeapon),
-            (PartRole.Base, KitStrings.RoleBase),
+            (PartRole.Base, KitStrings.RoleBase), (PartRole.Model, KitStrings.RoleModel),
         }.Select(role => new FilterChoice(Texts.Format(LibraryStrings.HasRole, role.Item2), role.Item1)),
     ];
 

@@ -114,6 +114,9 @@
   <data name="RoleWeapon" xml:space="preserve">
     <value>Weapon</value>
   </data>
+  <data name="RoleModel" xml:space="preserve">
+    <value>Whole model</value>
+  </data>
   <data name="RoleBase" xml:space="preserve">
     <value>Base</value>
   </data>

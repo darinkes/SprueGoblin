@@ -66,6 +66,7 @@ public sealed partial class PartViewModel(CatalogFile file, string fullPath, str
             PartRole.Shield => KitStrings.RoleShield,
             PartRole.Weapon => KitStrings.RoleWeapon,
             PartRole.Base => KitStrings.RoleBase,
+            PartRole.Model => KitStrings.RoleModel,
             _ => null,
         };
     }

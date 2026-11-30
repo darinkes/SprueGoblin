@@ -16,6 +16,9 @@ public enum PartRole
     Shield,
     Weapon,
     Base,
+
+    /// <summary>A complete miniature in one file; only the enrichment tells, names rarely do.</summary>
+    Model,
 }
 
 public static partial class PartRoles
