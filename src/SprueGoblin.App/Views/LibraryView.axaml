@@ -102,25 +102,48 @@
         <ComboBox Classes="filter" ItemsSource="{Binding SortChoices}" SelectedItem="{Binding SelectedSort}" />
       </WrapPanel>
 
-      <!-- Status line, and describing every kit the AI has not seen yet. -->
-      <Border DockPanel.Dock="Bottom" Background="{StaticResource PanelBrush}" Padding="26,6">
-        <DockPanel>
-          <Panel DockPanel.Dock="Right" Margin="16,0,0,0">
-            <Panel IsVisible="{Binding CanDescribeAll}">
-              <Button Classes="subtle" Content="{Binding DescribeAllText}" Command="{Binding DescribeAllCommand}"
-                      IsVisible="{Binding !DescribeAllCommand.IsRunning}" />
+      <!-- Status line, and describing every kit the AI has not seen yet. A run takes up to hours, so it
+           shows as a strip along the top of the bar, sweeping until the first kit is done. -->
+      <StackPanel DockPanel.Dock="Bottom">
+        <ProgressBar Height="3" MinHeight="3" CornerRadius="0" Background="{StaticResource PanelBrush}"
+                     Maximum="{Binding DescribeTotal}" Value="{Binding DescribeDone}"
+                     IsIndeterminate="{Binding DescribeDone, Converter={x:Static views:NumberConverters.IsZero}}"
+                     IsVisible="{Binding DescribeAllCommand.IsRunning}" />
+        <Border Background="{StaticResource PanelBrush}" Padding="26,6">
+          <DockPanel>
+            <Panel DockPanel.Dock="Right" Margin="16,0,0,0">
+              <Panel IsVisible="{Binding CanDescribeAll}">
+                <Button Classes="subtle" Command="{Binding DescribeAllCommand}"
+                        AutomationProperties.Name="{Binding DescribeAllText}"
+                        IsVisible="{Binding !DescribeAllCommand.IsRunning}">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <ic:SymbolIcon Symbol="Sparkle" FontSize="16" Foreground="{StaticResource GoblinGreenBrush}" />
+                    <TextBlock Text="{Binding DescribeAllText}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+              </Panel>
+              <Button Classes="subtle" Command="{Binding DescribeAllCancelCommand}"
+                      AutomationProperties.Name="{x:Static res:LibraryStrings.StopDescribing}"
+                      IsVisible="{Binding DescribeAllCommand.IsRunning}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <ic:SymbolIcon Symbol="Stop" IconVariant="Filled" FontSize="14" Foreground="{StaticResource DangerBrush}" />
+                  <TextBlock Text="{x:Static res:LibraryStrings.StopDescribing}" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
             </Panel>
-            <Button Classes="subtle" Content="{x:Static res:LibraryStrings.StopDescribing}" Command="{Binding DescribeAllCancelCommand}"
-                    IsVisible="{Binding DescribeAllCommand.IsRunning}" />
-          </Panel>
-          <StackPanel VerticalAlignment="Center" Spacing="2">
-            <TextBlock Classes="muted" Text="{Binding Status}" TextTrimming="CharacterEllipsis" />
-            <TextBlock Text="{Binding DescribeProblem}" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap"
-                       FontSize="{StaticResource CaptionFontSize}"
-                       IsVisible="{Binding DescribeProblem, Converter={x:Static ObjectConverters.IsNotNull}}" />
-          </StackPanel>
-        </DockPanel>
-      </Border>
+            <StackPanel VerticalAlignment="Center" Spacing="2">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <ic:SymbolIcon Symbol="Sparkle" FontSize="14" Foreground="{StaticResource GoblinGreenBrush}"
+                               IsVisible="{Binding DescribeAllCommand.IsRunning}" />
+                <TextBlock Classes="muted" Text="{Binding Status}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+              </StackPanel>
+              <TextBlock Text="{Binding DescribeProblem}" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap"
+                         FontSize="{StaticResource CaptionFontSize}"
+                         IsVisible="{Binding DescribeProblem, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            </StackPanel>
+          </DockPanel>
+        </Border>
+      </StackPanel>
 
       <Panel>
         <ListBox x:Name="KitList" ItemsSource="{Binding Kits}" Background="Transparent" Padding="19,4,12,20"
@@ -155,10 +178,13 @@
           </ListBox.ItemTemplate>
         </ListBox>
 
-        <TextBlock Text="{Binding EmptyText}" IsVisible="{Binding EmptyText, Converter={x:Static ObjectConverters.IsNotNull}}"
-                   Foreground="{StaticResource MutedTextBrush}" FontSize="{StaticResource BodyFontSize}"
-                   HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="480"
-                   TextAlignment="Center" />
+        <!-- Nothing to show, whether before the first scan or for a search: the goblin keeps the space company. -->
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12" MaxWidth="480"
+                    IsVisible="{Binding EmptyText, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <Image Source="avares://SprueGoblin/Assets/mascot-512.png" Width="160" Height="160" Opacity="0.85" />
+          <TextBlock Text="{Binding EmptyText}" Foreground="{StaticResource MutedTextBrush}" FontSize="{StaticResource SubtitleFontSize}"
+                     TextWrapping="Wrap" TextAlignment="Center" />
+        </StackPanel>
       </Panel>
     </DockPanel>
 
