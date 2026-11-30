@@ -29,6 +29,11 @@ public enum TagKind
 /// <summary>One tag: a kind and a name. Names of the fixed kinds are the constants in <see cref="KitTags"/>.</summary>
 public sealed record KitTag(TagKind Kind, string Name);
 
+/// <summary>A tag the user gives kits, for the settings' list of tags.</summary>
+/// <param name="KitCount">How many kits have it.</param>
+/// <param name="Tone">The colour the user chose for it, by name; null for the default look.</param>
+public sealed record UserTag(string Name, int KitCount, string? Tone);
+
 /// <param name="Name">The top folder's name; "" for kits lying at the top of the model folder.</param>
 public sealed record CollectionCount(string Name, int Count);
 

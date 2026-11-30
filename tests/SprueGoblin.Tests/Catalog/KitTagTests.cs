@@ -166,7 +166,7 @@ public sealed class KitTagTests : IDisposable
         {
             connection.Open();
             using SqliteCommand command = connection.CreateCommand();
-            command.CommandText = "DROP TABLE kit_enrichment_tags; DROP TABLE enrichment_queue; PRAGMA user_version = 3;";
+            command.CommandText = "DROP TABLE kit_enrichment_tags; DROP TABLE enrichment_queue; DROP TABLE user_tag_tones; PRAGMA user_version = 3;";
             command.ExecuteNonQuery();
         }
 

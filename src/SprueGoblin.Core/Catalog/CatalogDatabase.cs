@@ -16,7 +16,7 @@ namespace SprueGoblin.Core.Catalog;
 /// </summary>
 public sealed partial class CatalogDatabase : IDisposable
 {
-    private const int SchemaVersion = 4;
+    private const int SchemaVersion = 5;
     private const string DateFormat = "yyyy-MM-dd";
     private const string MeshKinds = "('BinaryStl', 'AsciiStl', 'Obj', 'ThreeMf')";
 
@@ -826,6 +826,129 @@ public sealed partial class CatalogDatabase : IDisposable
         }
     }
 
+    /// <summary>Every tag the user gave kits, by name, with how many kits have it and the colour chosen for it.</summary>
+    public IReadOnlyList<UserTag> GetUserTags()
+    {
+        lock (_lock)
+        {
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = """
+                SELECT t.tag, count(DISTINCT t.kit_id), (SELECT c.tone FROM user_tag_tones c WHERE c.tag = t.tag)
+                FROM kit_tags t WHERE t.origin = 'user'
+                GROUP BY t.tag ORDER BY t.tag COLLATE NOCASE
+                """;
+            List<UserTag> tags = [];
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                tags.Add(new UserTag(reader.GetString(0), reader.GetInt32(1), NullableString(reader, 2)));
+            }
+
+            return tags;
+        }
+    }
+
+    /// <summary>Gives several kits one of the user's tags, e.g. from the library's selection.</summary>
+    public void AddUserTag(IReadOnlyList<long> kitIds, string tag)
+    {
+        ChangeUserTag(kitIds, "INSERT OR IGNORE INTO kit_tags (kit_id, tag, origin) VALUES ($kit, $tag, 'user')", tag.Trim());
+    }
+
+    public void RemoveUserTag(IReadOnlyList<long> kitIds, string tag)
+    {
+        ChangeUserTag(kitIds, "DELETE FROM kit_tags WHERE kit_id = $kit AND tag = $tag AND origin = 'user'", tag);
+    }
+
+    /// <summary>
+    /// Renames one of the user's tags on every kit; when the new name is a tag already, the two become one. The
+    /// colour goes with the name unless the other tag has one.
+    /// </summary>
+    public void RenameUserTag(string oldName, string newName)
+    {
+        newName = newName.Trim();
+        if (newName.Length == 0 || newName == oldName)
+        {
+            return;
+        }
+
+        lock (_lock)
+        {
+            using SqliteTransaction transaction = _connection.BeginTransaction();
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = """
+                INSERT OR IGNORE INTO kit_tags (kit_id, tag, origin) SELECT kit_id, $new, 'user' FROM kit_tags WHERE tag = $old AND origin = 'user';
+                DELETE FROM kit_tags WHERE tag = $old AND origin = 'user';
+                INSERT OR IGNORE INTO user_tag_tones (tag, tone) SELECT $new, tone FROM user_tag_tones WHERE tag = $old;
+                DELETE FROM user_tag_tones WHERE tag = $old;
+                """;
+            command.Parameters.AddWithValue("$old", oldName);
+            command.Parameters.AddWithValue("$new", newName);
+            command.ExecuteNonQuery();
+            IndexKits("k.id IN (SELECT kit_id FROM kit_tags WHERE tag = $new)", ("$new", newName));
+            transaction.Commit();
+        }
+    }
+
+    /// <summary>Takes one of the user's tags off every kit.</summary>
+    public void DeleteUserTag(string tag)
+    {
+        lock (_lock)
+        {
+            using SqliteTransaction transaction = _connection.BeginTransaction();
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = """
+                CREATE TEMP TABLE IF NOT EXISTS tagged (kit_id INTEGER PRIMARY KEY);
+                DELETE FROM tagged;
+                INSERT OR IGNORE INTO tagged SELECT kit_id FROM kit_tags WHERE tag = $tag AND origin = 'user';
+                DELETE FROM kit_tags WHERE tag = $tag AND origin = 'user';
+                DELETE FROM user_tag_tones WHERE tag = $tag;
+                """;
+            command.Parameters.AddWithValue("$tag", tag);
+            command.ExecuteNonQuery();
+            IndexKits("k.id IN (SELECT kit_id FROM tagged) AND $unused IS NULL", ("$unused", DBNull.Value));
+            transaction.Commit();
+        }
+    }
+
+    /// <summary>The colour of one of the user's tags, by name; null for the default look.</summary>
+    public void SetUserTagTone(string tag, string? tone)
+    {
+        lock (_lock)
+        {
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = tone is null
+                ? "DELETE FROM user_tag_tones WHERE tag = $tag"
+                : "INSERT INTO user_tag_tones (tag, tone) VALUES ($tag, $tone) ON CONFLICT (tag) DO UPDATE SET tone = excluded.tone";
+            command.Parameters.AddWithValue("$tag", tag);
+            command.Parameters.AddWithValue("$tone", TextValue(tone));
+            command.ExecuteNonQuery();
+        }
+    }
+
+    private void ChangeUserTag(IReadOnlyList<long> kitIds, string sql, string tag)
+    {
+        if (tag.Length == 0)
+        {
+            return;
+        }
+
+        lock (_lock)
+        {
+            using SqliteTransaction transaction = _connection.BeginTransaction();
+            foreach (long kitId in kitIds)
+            {
+                using SqliteCommand command = _connection.CreateCommand();
+                command.CommandText = sql;
+                command.Parameters.AddWithValue("$kit", kitId);
+                command.Parameters.AddWithValue("$tag", tag);
+                command.ExecuteNonQuery();
+                IndexKits("k.id = $kit", ("$kit", kitId));
+            }
+
+            transaction.Commit();
+        }
+    }
+
     /// <summary>Gives a kit the user's own title; null goes back to the scanned one.</summary>
     public void SetUserTitle(long kitId, string? title)
     {
@@ -1301,6 +1424,17 @@ public sealed partial class CatalogDatabase : IDisposable
                     position    INTEGER NOT NULL,
                     problem     TEXT
                 );
+                """);
+        }
+
+        if (version < 5)
+        {
+            // The colour the user chose for one of their tags, by the tag's name and the tone's name.
+            MigrateTo(5, """
+                CREATE TABLE user_tag_tones (
+                    tag  TEXT PRIMARY KEY,
+                    tone TEXT NOT NULL
+                ) WITHOUT ROWID;
                 """);
         }
     }
