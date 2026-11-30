@@ -73,7 +73,7 @@ public static class EnrichmentPrompt
             Below are the facts of one downloaded kit and pictures of its main parts, each rendered in plain grey
             from four sides (front, front left, front right, back). Pictures that came with the kit may follow.
             Answer with JSON:
-            - faction: the most specific faction from the list below; empty if unclear or none fits. For Cinder name
+            - faction: the most specific faction as on the data sheets; empty if unclear or none fits. For Cinder name
               the army of the god: Dusk Guard, Tower Sons, Blood Reavers or Silk Revelers for soldiers of
               Nettle, Tempest, Kiln or Silk (Peat Walkers and Pike Goblins are Dusk Guard, not devils);
               "Cinder Devils (Nettle)" and so on for devils of one god, in both games; "Cinder Devils" for devils
@@ -97,7 +97,6 @@ public static class EnrichmentPrompt
               is (arm, leg, head, body, backpack), that is its role. "model" is a complete miniature in one file,
               "other" anything that fits no role.
             """);
-        prompt.AppendLine(CultureInfo.InvariantCulture, $"Factions: {string.Join(", ", AnswerLists.Factions)}.");
 
         if (request.AnswerLanguage != "English")
         {

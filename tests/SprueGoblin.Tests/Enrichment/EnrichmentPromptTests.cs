@@ -183,11 +183,12 @@ public sealed class EnrichmentPromptTests
     }
 
     [Fact]
-    public void Prompt_ListsTheFactions_AndNamesTheKitsFolders()
+    public void Prompt_LeavesTheFactionListToTheSchema_AndNamesTheKitsFolders()
     {
         string prompt = EnrichmentPrompt.Build(s_request with { Folder = "cinder_soldier_generic/Nettle/Grimy Remix Squad" });
 
-        Assert.Contains("Cinder Devils (Tempest)", prompt, StringComparison.Ordinal);
+        // Sixty names in the text cost 300 tokens and made gemma4:12b drop the Cutthroats proxy; the enum is enough.
+        Assert.DoesNotContain("Storm Guard", prompt, StringComparison.Ordinal);
         Assert.Contains("Folder: cinder_soldier_generic/Nettle/Grimy Remix Squad", prompt, StringComparison.Ordinal);
         Assert.Contains("Folder names often name the faction", prompt, StringComparison.Ordinal);
     }
