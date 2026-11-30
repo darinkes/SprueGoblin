@@ -49,14 +49,21 @@ public sealed class LibraryScanner(CatalogDatabase catalog, TimeProvider? timePr
 
     public Task<ScanReport> ScanAsync(string root, IProgress<ScanProgress>? progress, CancellationToken cancellationToken)
     {
+        return ScanAsync(new ScanRoot(root), progress, cancellationToken);
+    }
+
+    /// <summary>Scans a library, or the kits, collections and files the user chose in one folder.</summary>
+    public Task<ScanReport> ScanAsync(ScanRoot root, IProgress<ScanProgress>? progress, CancellationToken cancellationToken)
+    {
         return Task.Run(() => Scan(root, progress, cancellationToken), cancellationToken);
     }
 
-    private ScanReport Scan(string root, IProgress<ScanProgress>? progress, CancellationToken cancellationToken)
+    private ScanReport Scan(ScanRoot scanRoot, IProgress<ScanProgress>? progress, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var stopwatch = Stopwatch.StartNew();
-        LibraryContents contents = LibraryLayout.Read(root);
+        string root = scanRoot.Directory;
+        LibraryContents contents = LibraryLayout.Read(scanRoot);
         IReadOnlyDictionary<string, LibraryFile> knownFiles = catalog.GetKnownFiles(root);
         var reader = new FileReader(root, knownFiles, contents, progress, cancellationToken);
 

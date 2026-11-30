@@ -40,20 +40,73 @@ public static class LibraryLayout
 
         foreach (string collectionPath in walk.Subfolders(root))
         {
-            string collection = Path.GetFileName(collectionPath);
-            walk.TryList(collectionPath, folder =>
-            {
-                looseFiles.AddRange(Directory.EnumerateFiles(folder, "*", s_oneLevel).Select(path => RelativePath(root, path)));
-                foreach (string kitPath in walk.Subfolders(folder))
-                {
-                    List<string> files = [];
-                    walk.CollectFiles(kitPath, files);
-                    files.Sort(StringComparer.Ordinal);
-                    kitFolders.Add(new KitLocation(collection, RelativePath(root, kitPath), IsLooseFile: false, files));
-                }
-            });
+            ReadCollection(walk, root, collectionPath, kitFolders, looseFiles);
         }
 
+        return Sorted(kitFolders, looseFiles, walk);
+    }
+
+    /// <summary>
+    /// Lists what a scan root holds: a whole library, or only the kits, collections and files chosen in its
+    /// directory. Kits and files chosen on their own belong to no collection.
+    /// </summary>
+    public static LibraryContents Read(ScanRoot scanRoot)
+    {
+        if (scanRoot.Selection is null)
+        {
+            return Read(scanRoot.Directory);
+        }
+
+        string root = scanRoot.Directory;
+        var walk = new Walk(root);
+        List<string> looseFiles = [];
+        List<KitLocation> kitFolders = [];
+        foreach (SourceSelection selection in scanRoot.Selection)
+        {
+            string path = Path.Combine(root, selection.Name);
+            switch (selection.Shape)
+            {
+                case SourceShape.File:
+                    if (File.Exists(path))
+                    {
+                        looseFiles.Add(RelativePath(root, path));
+                    }
+
+                    break;
+                case SourceShape.Kit:
+                    List<string> files = [];
+                    walk.CollectFiles(path, files);
+                    files.Sort(StringComparer.Ordinal);
+                    kitFolders.Add(new KitLocation("", RelativePath(root, path), IsLooseFile: false, files));
+                    break;
+                default:
+                    ReadCollection(walk, root, path, kitFolders, looseFiles);
+                    break;
+            }
+        }
+
+        return Sorted(kitFolders, looseFiles, walk);
+    }
+
+    /// <summary>A collection's subfolders are kits; model files lying in it are listed as loose files.</summary>
+    private static void ReadCollection(Walk walk, string root, string collectionPath, List<KitLocation> kitFolders, List<string> looseFiles)
+    {
+        string collection = Path.GetFileName(collectionPath);
+        walk.TryList(collectionPath, folder =>
+        {
+            looseFiles.AddRange(Directory.EnumerateFiles(folder, "*", s_oneLevel).Select(path => RelativePath(root, path)));
+            foreach (string kitPath in walk.Subfolders(folder))
+            {
+                List<string> files = [];
+                walk.CollectFiles(kitPath, files);
+                files.Sort(StringComparer.Ordinal);
+                kitFolders.Add(new KitLocation(collection, RelativePath(root, kitPath), IsLooseFile: false, files));
+            }
+        });
+    }
+
+    private static LibraryContents Sorted(List<KitLocation> kitFolders, List<string> looseFiles, Walk walk)
+    {
         kitFolders.Sort((first, second) => string.CompareOrdinal(first.RelativePath, second.RelativePath));
         looseFiles.Sort(StringComparer.Ordinal);
         return new LibraryContents(kitFolders, looseFiles, walk.UnreadableFolders, walk.JunkFiles);

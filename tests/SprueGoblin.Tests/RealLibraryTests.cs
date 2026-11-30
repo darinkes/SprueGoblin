@@ -15,6 +15,45 @@ public sealed class RealLibraryTests(ITestOutputHelper output)
     private static string? LibraryFolder => Environment.GetEnvironmentVariable("SPRUEGOBLIN_LIBRARY");
 
     /// <summary>
+    /// Tells what each folder of the library is, as if dropped on its own: the library, each collection and each
+    /// kit folder. Prints the ones that come out other than their place in the library says.
+    /// </summary>
+    [Fact(Explicit = true)]
+    public void Detect_EveryFolder()
+    {
+        Assert.NotNull(LibraryFolder);
+        output.WriteLine($"library: {LibrarySources.Detect(LibraryFolder)}");
+        int collections = 0;
+        int kits = 0;
+        int kitsRight = 0;
+        foreach (string collection in Directory.GetDirectories(LibraryFolder))
+        {
+            collections++;
+            SourceShape collectionShape = LibrarySources.Detect(collection);
+            if (collectionShape != SourceShape.Collection)
+            {
+                output.WriteLine($"collection {Path.GetFileName(collection)}: {collectionShape}");
+            }
+
+            foreach (string kit in Directory.GetDirectories(collection))
+            {
+                kits++;
+                SourceShape kitShape = LibrarySources.Detect(kit);
+                if (kitShape == SourceShape.Kit)
+                {
+                    kitsRight++;
+                }
+                else
+                {
+                    output.WriteLine($"kit {Path.GetFileName(collection)}/{Path.GetFileName(kit)}: {kitShape}");
+                }
+            }
+        }
+
+        output.WriteLine($"{collections} collections, {kitsRight} of {kits} kit folders seen as kits");
+    }
+
+    /// <summary>
     /// Renders about twenty parts (the largest mesh, OBJ, 3MF and ASCII STL files, and a spread of the rest) into
     /// SPRUEGOBLIN_RENDER_OUTPUT: each part's pictures and one gallery of all main views, to be looked at.
     /// </summary>
@@ -112,6 +151,8 @@ public sealed class RealLibraryTests(ITestOutputHelper output)
         var endpoint = new Uri(Environment.GetEnvironmentVariable("SPRUEGOBLIN_ENDPOINT") ?? "http://127.0.0.1:11434/v1/");
         string model = Environment.GetEnvironmentVariable("SPRUEGOBLIN_MODEL") ?? "gemma4:31b-it-q8_0";
         string language = Environment.GetEnvironmentVariable("SPRUEGOBLIN_ANSWER_LANGUAGE") ?? "English";
+        string? only = Environment.GetEnvironmentVariable("SPRUEGOBLIN_KITS");
+
         string[] titles =
         [
             "Peat Walkers", "Brass Behemoth", "Bogbloats", "Grimy Remix Squad", "angry cutthroats", "nether files",
@@ -126,7 +167,8 @@ public sealed class RealLibraryTests(ITestOutputHelper output)
         var enricher = new SprueGoblin.Enrichment.OpenAiCompatibleEnricher(http, new SprueGoblin.Enrichment.OpenAiCompatibleOptions(endpoint, model, ApiKey: null));
 
         var report = new System.Text.StringBuilder($"# Enrichment sample: {model}\n\n");
-        foreach (string title in titles)
+        // SPRUEGOBLIN_KITS, titles separated by "|", tries a few of the ten again.
+        foreach (string title in only is null ? titles : only.Split('|'))
         {
             Core.Catalog.KitSummary kit = catalog.Search("").Single(summary => summary.Title == title);
             Core.Enrichment.EnrichmentRequest request = Core.Enrichment.EnrichmentRequestBuilder.Build(
