@@ -62,11 +62,46 @@
       <Setter Property="Padding" Value="12,0,2,0" />
       <Setter Property="Height" Value="28" />
     </Style>
+    <!-- The AI's tags in the colour the library gives that kind of tag. -->
     <Style Selector="Border.aiTag">
-      <Setter Property="Background" Value="{StaticResource RaisedBrush}" />
+      <Setter Property="Background" Value="{StaticResource TagLilacBrush}" />
       <Setter Property="CornerRadius" Value="{StaticResource PillCornerRadius}" />
       <Setter Property="Padding" Value="10,0" />
       <Setter Property="Height" Value="24" />
+    </Style>
+    <Style Selector="Border.aiTag > TextBlock">
+      <Setter Property="Foreground" Value="{StaticResource WindowBackgroundBrush}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <!-- Badges and queue states, the same as on the library's cards and in its queue view. -->
+    <Style Selector="Border.badge">
+      <Setter Property="Padding" Value="7,2" />
+      <Setter Property="CornerRadius" Value="{StaticResource SmallCornerRadius}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.badge TextBlock">
+      <Setter Property="FontSize" Value="{StaticResource LabelFontSize}" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Foreground" Value="{StaticResource WindowBackgroundBrush}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.badge ic|SymbolIcon">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="{StaticResource WindowBackgroundBrush}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.badge.ai">
+      <Setter Property="Background" Value="{StaticResource GoblinGreenBrush}" />
+    </Style>
+    <Style Selector="Border.badge.queued">
+      <Setter Property="Background" Value="{StaticResource TagPurpleBrush}" />
+    </Style>
+    <Style Selector="Border.badge.running">
+      <Setter Property="Background" Value="{StaticResource TagGoldBrush}" />
+    </Style>
+    <Style Selector="Border.badge.failed">
+      <Setter Property="Background" Value="{StaticResource DangerBrush}" />
     </Style>
     <Style Selector="TextBox.tagInput">
       <Setter Property="CornerRadius" Value="{StaticResource PillCornerRadius}" />
@@ -134,6 +169,12 @@
         <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding !IsEditingTitle}">
           <TextBlock Text="{Binding Title}" FontSize="{StaticResource HeroFontSize}" FontWeight="SemiBold"
                      TextWrapping="Wrap" VerticalAlignment="Center" />
+          <Border Classes="badge ai" IsVisible="{Binding HasEnrichment}" Margin="4,0,0,0">
+            <StackPanel Orientation="Horizontal" Spacing="3">
+              <ic:SymbolIcon Symbol="Sparkle" IconVariant="Filled" />
+              <TextBlock Text="{x:Static res:ExplorerStrings.BadgeAi}" />
+            </StackPanel>
+          </Border>
           <Button Classes="subtle" Padding="8" VerticalAlignment="Center" Command="{Binding EditTitleCommand}"
                   ToolTip.Tip="{x:Static res:KitStrings.Rename}" AutomationProperties.Name="{x:Static res:KitStrings.Rename}">
             <ic:SymbolIcon Symbol="Edit" FontSize="18" Foreground="{StaticResource MutedTextBrush}" />
@@ -226,7 +267,8 @@
                   MaxWidth="900" HorizontalAlignment="Left">
             <DockPanel>
               <ProgressBar DockPanel.Dock="Bottom" IsIndeterminate="True" Height="3" MinHeight="3" Margin="-16,10,-16,-12"
-                           CornerRadius="0" Background="Transparent" IsVisible="{Binding IsDescribing}" />
+                           CornerRadius="0" Background="Transparent" Foreground="{StaticResource TagGoldBrush}"
+                           IsVisible="{Binding IsDescribing}" />
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" Margin="16,0,0,0" VerticalAlignment="Top"
                           IsVisible="{Binding CanDescribe}">
                 <Button Command="{Binding DescribeCommand}" AutomationProperties.Name="{Binding DescribeText}"
@@ -236,11 +278,11 @@
                     <TextBlock Text="{Binding DescribeText}" VerticalAlignment="Center" />
                   </StackPanel>
                 </Button>
-                <Button Classes="subtle" Command="{Binding RemoveFromQueueCommand}" AutomationProperties.Name="{x:Static res:KitStrings.RemoveFromQueue}"
+                <Button Command="{Binding RemoveFromQueueCommand}" AutomationProperties.Name="{x:Static res:KitStrings.RemoveFromQueue}"
                         IsVisible="{Binding IsInQueue}">
-                  <StackPanel Orientation="Horizontal" Spacing="6">
-                    <ic:SymbolIcon Symbol="Stop" IconVariant="Filled" FontSize="14" Foreground="{StaticResource DangerBrush}" />
-                    <TextBlock Text="{x:Static res:KitStrings.RemoveFromQueue}" VerticalAlignment="Center" />
+                  <StackPanel Classes="iconText">
+                    <ic:SymbolIcon Symbol="Dismiss" />
+                    <TextBlock Text="{x:Static res:KitStrings.RemoveFromQueue}" />
                   </StackPanel>
                 </Button>
               </StackPanel>
@@ -266,8 +308,31 @@
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
                 <TextBlock Classes="muted" Text="{Binding AiNote}" IsVisible="{Binding HasEnrichment}" TextWrapping="Wrap" />
-                <TextBlock Classes="muted" Text="{Binding QueueStateText}" TextWrapping="Wrap"
-                           IsVisible="{Binding IsInQueue}" Classes.failed="{Binding HasFailed}" />
+                <!-- Where the kit stands in the queue: a pill like the card's badge, and what it means. -->
+                <DockPanel IsVisible="{Binding IsInQueue}">
+                  <Panel DockPanel.Dock="Left" Margin="0,0,8,0" VerticalAlignment="Top">
+                    <Border Classes="badge queued" IsVisible="{Binding IsQueued}">
+                      <StackPanel Orientation="Horizontal" Spacing="3">
+                        <ic:SymbolIcon Symbol="Clock" />
+                        <TextBlock Text="{x:Static res:ExplorerStrings.BadgeQueued}" />
+                      </StackPanel>
+                    </Border>
+                    <Border Classes="badge running" IsVisible="{Binding IsDescribing}">
+                      <StackPanel Orientation="Horizontal" Spacing="3">
+                        <ic:SymbolIcon Symbol="Sparkle" />
+                        <TextBlock Text="{x:Static res:ExplorerStrings.BadgeDescribing}" />
+                      </StackPanel>
+                    </Border>
+                    <Border Classes="badge failed" IsVisible="{Binding HasFailed}">
+                      <StackPanel Orientation="Horizontal" Spacing="3">
+                        <ic:SymbolIcon Symbol="ErrorCircle" />
+                        <TextBlock Text="{x:Static res:ExplorerStrings.BadgeFailed}" />
+                      </StackPanel>
+                    </Border>
+                  </Panel>
+                  <TextBlock Classes="muted" Text="{Binding QueueStateText}" TextWrapping="Wrap" VerticalAlignment="Center"
+                             Classes.failed="{Binding HasFailed}" />
+                </DockPanel>
               </StackPanel>
             </DockPanel>
           </Border>
