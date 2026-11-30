@@ -13,11 +13,22 @@
   <Color x:Key="CardColor">#201a2d</Color>
   <Color x:Key="CardHoverColor">#2a2239</Color>
   <Color x:Key="RaisedColor">#352b47</Color>
+  <!-- A step above raised: hover on raised surfaces such as the floating action bar. -->
+  <Color x:Key="RaisedHoverColor">#46395d</Color>
 
   <!-- Brand and semantic colours. -->
   <Color x:Key="GoblinGreenColor">#9be15d</Color>
   <Color x:Key="GoblinGreenPressedColor">#7fc744</Color>
   <Color x:Key="DangerColor">#ff7b7b</Color>
+  <Color x:Key="DangerSurfaceColor">#4a1f2c</Color>
+
+  <!-- Tag kinds and badge states: the only colours besides the green accent, which marks the AI.
+       Dark text on every one of them keeps WCAG AA contrast. -->
+  <Color x:Key="TagGoldColor">#ffd84a</Color>
+  <Color x:Key="TagBlueColor">#6ec8ff</Color>
+  <Color x:Key="TagPurpleColor">#b39dfa</Color>
+  <Color x:Key="TagLilacColor">#f0a6e8</Color>
+  <Color x:Key="TagGreyColor">#a8a1b3</Color>
 
   <!-- Text. Muted text keeps WCAG AA contrast (about 7:1) on the panel colour. -->
   <Color x:Key="TextColor">#f3eefa</Color>
@@ -28,12 +39,20 @@
   <SolidColorBrush x:Key="CardBrush" Color="{StaticResource CardColor}" />
   <SolidColorBrush x:Key="CardHoverBrush" Color="{StaticResource CardHoverColor}" />
   <SolidColorBrush x:Key="RaisedBrush" Color="{StaticResource RaisedColor}" />
+  <SolidColorBrush x:Key="RaisedHoverBrush" Color="{StaticResource RaisedHoverColor}" />
   <SolidColorBrush x:Key="GoblinGreenBrush" Color="{StaticResource GoblinGreenColor}" />
   <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource DangerColor}" />
+  <SolidColorBrush x:Key="DangerSurfaceBrush" Color="{StaticResource DangerSurfaceColor}" />
+  <SolidColorBrush x:Key="TagGoldBrush" Color="{StaticResource TagGoldColor}" />
+  <SolidColorBrush x:Key="TagBlueBrush" Color="{StaticResource TagBlueColor}" />
+  <SolidColorBrush x:Key="TagPurpleBrush" Color="{StaticResource TagPurpleColor}" />
+  <SolidColorBrush x:Key="TagLilacBrush" Color="{StaticResource TagLilacColor}" />
+  <SolidColorBrush x:Key="TagGreyBrush" Color="{StaticResource TagGreyColor}" />
   <SolidColorBrush x:Key="TextBrush" Color="{StaticResource TextColor}" />
   <SolidColorBrush x:Key="MutedTextBrush" Color="{StaticResource MutedTextColor}" />
 
   <!-- Type scale. -->
+  <x:Double x:Key="LabelFontSize">11</x:Double>
   <x:Double x:Key="CaptionFontSize">12</x:Double>
   <x:Double x:Key="BodyFontSize">14</x:Double>
   <x:Double x:Key="SubtitleFontSize">16</x:Double>
@@ -44,8 +63,12 @@
 
   <!-- Shapes. -->
   <CornerRadius x:Key="SmallCornerRadius">6</CornerRadius>
+  <CornerRadius x:Key="ItemCornerRadius">8</CornerRadius>
   <CornerRadius x:Key="CardCornerRadius">12</CornerRadius>
   <CornerRadius x:Key="FloatingCornerRadius">16</CornerRadius>
   <!-- Fully round ends for tag chips, which are never taller than 28. -->
   <CornerRadius x:Key="PillCornerRadius">14</CornerRadius>
+
+  <!-- Layout. -->
+  <x:Double x:Key="SidebarWidth">248</x:Double>
 </ResourceDictionary>

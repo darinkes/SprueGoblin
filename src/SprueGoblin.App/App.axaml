@@ -1,5 +1,6 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ic="using:FluentIcons.Avalonia"
              x:Class="SprueGoblin.App.App"
              RequestedThemeVariant="Dark">
   <Application.Resources>
@@ -13,6 +14,11 @@
       <SolidColorBrush x:Key="AccentButtonForeground" Color="#100c17" />
       <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="#100c17" />
       <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#100c17" />
+      <!-- Selected list items get the raised purple instead of half-transparent green, which looks olive
+           and makes secondary text hard to read; green stays for the one strong signal. -->
+      <SolidColorBrush x:Key="SystemControlHighlightListAccentLowBrush" Color="#352b47" />
+      <SolidColorBrush x:Key="SystemControlHighlightListAccentMediumBrush" Color="#3d3252" />
+      <SolidColorBrush x:Key="SystemControlHighlightListAccentHighBrush" Color="#46395d" />
       <!-- Rounder controls and pop-ups than Fluent's 4 px, for a softer, more current look. -->
       <CornerRadius x:Key="ControlCornerRadius">8</CornerRadius>
       <CornerRadius x:Key="OverlayCornerRadius">12</CornerRadius>
@@ -41,6 +47,61 @@
     <!-- Selected text sits on the green accent, so it needs dark text like green buttons. -->
     <Style Selector="TextBox">
       <Setter Property="SelectionForegroundBrush" Value="{StaticResource WindowBackgroundBrush}" />
+    </Style>
+
+    <!-- The rounder control corners would turn check boxes into circles that read as radio buttons. -->
+    <Style Selector="CheckBox">
+      <Setter Property="CornerRadius" Value="4" />
+    </Style>
+
+    <!--
+      Button hierarchy: "accent" (filled green) for the one main action of a view, default for ordinary
+      actions, "subtle" (no fill until hovered) for secondary ones and icon buttons. Selectors name the
+      control types; a generic :is(Control) selector makes Avalonia check every element of every card.
+    -->
+    <Style Selector="Button.subtle, ToggleButton.subtle">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.subtle:pointerover /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.subtle:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource CardHoverBrush}" />
+    </Style>
+    <!-- Fluent gives disabled buttons a grey fill, which made unavailable subtle buttons look heavier. -->
+    <Style Selector="Button.subtle:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+
+    <!-- Icon plus label inside a button: the same size and spacing everywhere. -->
+    <Style Selector="StackPanel.iconText">
+      <Setter Property="Orientation" Value="Horizontal" />
+      <Setter Property="Spacing" Value="6" />
+    </Style>
+    <Style Selector="StackPanel.iconText > TextBlock">
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="StackPanel.iconText > ic|SymbolIcon">
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="TextBlock.muted">
+      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+      <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
+    </Style>
+
+    <!-- Section labels in the sidebar ("LIBRARY", "TAGS"): small, spaced capitals. -->
+    <Style Selector="TextBlock.label">
+      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+      <Setter Property="FontSize" Value="{StaticResource LabelFontSize}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="LetterSpacing" Value="1.2" />
+    </Style>
+
+    <!-- Page titles. -->
+    <Style Selector="TextBlock.title">
+      <Setter Property="FontSize" Value="{StaticResource HeroFontSize}" />
+      <Setter Property="FontWeight" Value="Bold" />
     </Style>
   </Application.Styles>
 </Application>
