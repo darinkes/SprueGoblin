@@ -58,6 +58,10 @@ public sealed partial class LibraryViewModel
         new(LibraryStrings.SortTitle, KitSort.Title),
         new(LibraryStrings.SortNewest, KitSort.Newest),
         new(LibraryStrings.SortMostParts, KitSort.MostParts),
+        new(LibraryStrings.SortCollection, KitSort.Collection),
+        new(LibraryStrings.SortFaction, KitSort.Faction),
+        new(LibraryStrings.SortUnitType, KitSort.UnitType),
+        new(LibraryStrings.SortAiState, KitSort.AiState),
     ];
 
     // Nullable because a drop-down briefly reports no selection while its list is replaced; null means "all".
@@ -118,7 +122,8 @@ public sealed partial class LibraryViewModel
         Supports: SelectedSupports?.Value as SupportFilter? ?? SupportFilter.Any,
         Role: SelectedRole?.Value as PartRole?,
         Sort: SelectedSort?.Value as KitSort? ?? KitSort.BestMatch,
-        Faction: SelectedFaction?.Value as string);
+        Faction: SelectedFaction?.Value as string,
+        Descending: _descending);
 
     /// <summary>Fills the collections and the creator, source and faction lists from the catalog; a selection still offered stays.</summary>
     private void UpdateFilterChoices()
@@ -168,6 +173,8 @@ public sealed partial class LibraryViewModel
 
     partial void OnSelectedSortChanged(FilterChoice? value)
     {
+        _descending = false;
         ShowKits();
+        NotifySortGlyphs();
     }
 }

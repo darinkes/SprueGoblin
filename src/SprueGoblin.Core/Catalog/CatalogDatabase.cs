@@ -171,10 +171,18 @@ public sealed partial class CatalogDatabase : IDisposable
                         ORDER BY f.picture_of IS NULL DESC, f.size DESC, f.path LIMIT 1),
                        (SELECT f.fingerprint FROM files f
                         WHERE f.kit_id = k.id AND f.kind IN {MeshKinds}
-                        ORDER BY f.support IN ('Supported', 'Presupported'), f.size DESC, f.path LIMIT 1)
+                        ORDER BY f.support IN ('Supported', 'Presupported'), f.size DESC, f.path LIMIT 1),
+                       (SELECT nullif(e.faction, '') FROM kit_enrichments e WHERE e.content_key = k.content_key) AS faction,
+                       (SELECT nullif(e.unit_type, '') FROM kit_enrichments e WHERE e.content_key = k.content_key) AS unit_type,
+                       EXISTS (SELECT 1 FROM kit_enrichments e WHERE e.content_key = k.content_key) AS described,
+                       (SELECT group_concat(tag, char(10)) FROM
+                           (SELECT DISTINCT t.tag FROM kit_tags t WHERE t.kit_id = k.id ORDER BY t.tag COLLATE NOCASE)),
+                       (SELECT group_concat(tag, char(10)) FROM
+                           (SELECT t.tag FROM kit_enrichment_tags t WHERE t.content_key = k.content_key ORDER BY t.tag)),
+                       EXISTS (SELECT 1 FROM enrichment_queue q WHERE q.content_key = k.content_key) AS queued
                 """);
             AppendKitsMatching(sql, command, query, match);
-            sql.Append(OrderBy(query.Sort, isSearching: match is not null));
+            sql.Append(OrderBy(query.Sort, query.Descending, isSearching: match is not null));
             command.CommandText = sql.ToString();
 
             List<KitSummary> kits = [];
@@ -190,7 +198,12 @@ public sealed partial class CatalogDatabase : IDisposable
                     Site: NullableString(reader, 4),
                     PartCount: reader.GetInt32(5),
                     CoverPicturePath: coverPicture is null ? null : LibraryLayout.FullPath(reader.GetString(6), coverPicture),
-                    CoverFingerprint: NullableString(reader, 8)));
+                    CoverFingerprint: NullableString(reader, 8),
+                    Faction: NullableString(reader, 9),
+                    UnitType: NullableString(reader, 10),
+                    IsDescribed: reader.GetBoolean(11),
+                    UserTags: Lines(NullableString(reader, 12)),
+                    AiTags: Lines(NullableString(reader, 13))));
             }
 
             return kits;
@@ -1026,15 +1039,30 @@ public sealed partial class CatalogDatabase : IDisposable
         }
     }
 
-    private static string OrderBy(KitSort sort, bool isSearching)
+    /// <summary>
+    /// The order for a sort; <paramref name="descending"/> turns the first key round. Newest, most parts and the AI
+    /// state already start with the biggest; kits without a faction or unit type come last either way.
+    /// </summary>
+    private static string OrderBy(KitSort sort, bool descending, bool isSearching)
     {
+        string up = descending ? "DESC" : "ASC";
+        string down = descending ? "ASC" : "DESC";
         return sort switch
         {
-            KitSort.Newest => " ORDER BY k.first_seen_at DESC, shown_title COLLATE NOCASE, k.id",
-            KitSort.MostParts => " ORDER BY part_count DESC, shown_title COLLATE NOCASE, k.id",
+            KitSort.Newest => $" ORDER BY k.first_seen_at {down}, shown_title COLLATE NOCASE, k.id",
+            KitSort.MostParts => $" ORDER BY part_count {down}, shown_title COLLATE NOCASE, k.id",
+            KitSort.Collection => $" ORDER BY k.collection COLLATE NOCASE {up}, shown_title COLLATE NOCASE, k.id",
+            KitSort.Faction => $" ORDER BY faction IS NULL, faction COLLATE NOCASE {up}, shown_title COLLATE NOCASE, k.id",
+            KitSort.UnitType => $" ORDER BY unit_type IS NULL, unit_type COLLATE NOCASE {up}, shown_title COLLATE NOCASE, k.id",
+            KitSort.AiState => $" ORDER BY described * 2 + queued {down}, shown_title COLLATE NOCASE, k.id",
             KitSort.BestMatch when isSearching => " ORDER BY s.rank, k.id",
-            _ => " ORDER BY shown_title COLLATE NOCASE, k.id",
+            _ => $" ORDER BY shown_title COLLATE NOCASE {up}, k.id",
         };
+    }
+
+    private static IReadOnlyList<string> Lines(string? text)
+    {
+        return text is null ? [] : text.Split('\n');
     }
 
     private List<string> DistinctValues(string column)

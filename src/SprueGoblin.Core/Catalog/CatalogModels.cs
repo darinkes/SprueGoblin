@@ -32,11 +32,22 @@ public enum KitSort
     /// <summary>The kits that came into the catalog last first.</summary>
     Newest,
     MostParts,
+    Collection,
+
+    /// <summary>By the AI's faction; kits without one come last.</summary>
+    Faction,
+
+    /// <summary>By the AI's unit type; kits without one come last.</summary>
+    UnitType,
+
+    /// <summary>Described kits first, then queued ones, then the rest.</summary>
+    AiState,
 }
 
 /// <summary>
-/// What to show in the library: search text and filters, each null or Any for "all". A kit must have every one of
-/// <paramref name="Tags"/>.
+/// What to show in the library: search text and filters, each null or Any for "all". Tags of one kind widen the
+/// view, tags of different kinds narrow it. <paramref name="Descending"/> turns the order of
+/// <paramref name="Sort"/> round.
 /// </summary>
 public sealed record KitQuery(
     string? Text = null,
@@ -48,7 +59,8 @@ public sealed record KitQuery(
     PartRole? Role = null,
     KitSort Sort = KitSort.BestMatch,
     string? Faction = null,
-    IReadOnlyList<KitTag>? Tags = null);
+    IReadOnlyList<KitTag>? Tags = null,
+    bool Descending = false);
 
 /// <summary>The values the library's filters can offer, as found in the catalog, sorted.</summary>
 /// <param name="Factions">The factions the AI named for the kits it described.</param>
@@ -66,6 +78,9 @@ public sealed record FilterOptions(
 /// <param name="CoverFingerprint">
 /// The largest part, unsupported if there is a choice, whose rendered preview can stand in for a picture.
 /// </param>
+/// <param name="Faction">The AI's answer, null while the kit is not described or the AI named none.</param>
+/// <param name="UserTags">The user's tags, sorted.</param>
+/// <param name="AiTags">The AI's tags, sorted.</param>
 public sealed record KitSummary(
     long Id,
     string Title,
@@ -74,7 +89,12 @@ public sealed record KitSummary(
     string? Site,
     int PartCount,
     string? CoverPicturePath = null,
-    string? CoverFingerprint = null);
+    string? CoverFingerprint = null,
+    string? Faction = null,
+    string? UnitType = null,
+    bool IsDescribed = false,
+    IReadOnlyList<string>? UserTags = null,
+    IReadOnlyList<string>? AiTags = null);
 
 /// <summary>A kit as stored in the catalog.</summary>
 /// <param name="Title">The title the scan made from the folder name.</param>

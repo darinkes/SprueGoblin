@@ -37,6 +37,9 @@ public sealed partial class QueueViewModel : ObservableObject
         Refresh();
     }
 
+    /// <summary>The rows were read anew from the queue; the library then updates its cards' badges.</summary>
+    public event Action? Refreshed;
+
     public ObservableCollection<QueueItemViewModel> Items { get; } = [];
 
     public int Count => Items.Count;
@@ -89,6 +92,12 @@ public sealed partial class QueueViewModel : ObservableObject
     public void Remove(IReadOnlyList<long> kitIds)
     {
         _queue.Remove(kitIds);
+    }
+
+    /// <summary>Completes when the queue has nothing more to do for now.</summary>
+    public Task WhenIdle()
+    {
+        return _queue.Idle;
     }
 
     /// <summary>Whether any of these kits waits or runs in the queue.</summary>
@@ -183,6 +192,7 @@ public sealed partial class QueueViewModel : ObservableObject
         OnPropertyChanged(string.Empty);
         PauseCommand.NotifyCanExecuteChanged();
         ResumeCommand.NotifyCanExecuteChanged();
+        Refreshed?.Invoke();
     }
 }
 

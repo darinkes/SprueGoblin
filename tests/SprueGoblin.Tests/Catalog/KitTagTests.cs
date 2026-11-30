@@ -125,6 +125,29 @@ public sealed class KitTagTests : IDisposable
     }
 
     [Fact]
+    public void Summaries_CarryTheAiAnswerAndTags()
+    {
+        KitSummary soldiers = _catalog.Search("").Single(kit => kit.Title == "Pike goblins");
+        KitSummary cutthroats = _catalog.Search("").Single(kit => kit.Title == "Cutthroats");
+
+        Assert.Equal(("Dusk Guard", "Infantry", true), (soldiers.Faction, soldiers.UnitType, soldiers.IsDescribed));
+        Assert.Equal(["blade", "nettle"], soldiers.AiTags);
+        Assert.Equal((null, false), (cutthroats.Faction, cutthroats.IsDescribed));
+        Assert.Equal(["to paint"], cutthroats.UserTags);
+    }
+
+    [Theory]
+    [InlineData(KitSort.Faction, false, new[] { "Brass Behemoth", "Pike goblins", "Cutthroats" })]
+    [InlineData(KitSort.Faction, true, new[] { "Pike goblins", "Brass Behemoth", "Cutthroats" })]
+    [InlineData(KitSort.Title, true, new[] { "Pike goblins", "Cutthroats", "Brass Behemoth" })]
+    [InlineData(KitSort.AiState, false, new[] { "Brass Behemoth", "Pike goblins", "Cutthroats" })]
+    [InlineData(KitSort.AiState, true, new[] { "Cutthroats", "Brass Behemoth", "Pike goblins" })]
+    public void Sorts_CanTurnRound(KitSort sort, bool descending, string[] expected)
+    {
+        Assert.Equal(expected, _catalog.Search(new KitQuery(Sort: sort, Descending: descending)).Select(kit => kit.Title));
+    }
+
+    [Fact]
     public void QueuedKits_CarryTheQueuedTag()
     {
         _catalog.AddToQueue([Id("Cutthroats")]);

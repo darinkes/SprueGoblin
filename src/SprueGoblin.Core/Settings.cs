@@ -21,6 +21,12 @@ public sealed class AppSettings
     /// <summary>The model on that server, e.g. "qwen3.5:35b-a3b".</summary>
     public string? AiModel { get; set; }
 
+    /// <summary>The width the library's cards aim for; null for the default.</summary>
+    public double? CardWidth { get; set; }
+
+    /// <summary>The library shows the details list instead of the grid of cards.</summary>
+    public bool LibraryShowsDetails { get; set; }
+
     /// <summary>Where the main window was when SprueGoblin closed. Null until the first exit: then it opens centred.</summary>
     public WindowPlacement? MainWindow { get; set; }
 }

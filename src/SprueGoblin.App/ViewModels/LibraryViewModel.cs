@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SprueGoblin.App.Resources;
 using SprueGoblin.App.Services;
+using SprueGoblin.Core;
 using SprueGoblin.Core.Catalog;
 using SprueGoblin.Core.Enrichment;
 using SprueGoblin.Core.Scanning;
@@ -23,6 +24,8 @@ public sealed partial class LibraryViewModel : ObservableObject
     private readonly ICoverLoader _covers;
     private readonly Func<long, Action, KitPageViewModel>? _openKit;
     private readonly Func<EnrichmentRunner?>? _createEnrichmentRunner;
+    private readonly ISystemActions? _system;
+    private readonly AppSettings? _settings;
 
     // Cards are kept across searches, so a cover is decoded once and not again on every keystroke.
     private readonly Dictionary<long, KitCardViewModel> _cards = [];
@@ -30,6 +33,8 @@ public sealed partial class LibraryViewModel : ObservableObject
     /// <param name="openKit">Makes the page of a kit; the action it gets closes the page again.</param>
     /// <param name="createEnrichmentRunner">Asks the AI server in the settings; gives null while none is set up.</param>
     /// <param name="queue">The app's AI queue; without one (tests) the library makes its own.</param>
+    /// <param name="system">Shows a kit in the file manager.</param>
+    /// <param name="settings">Where the grid's card size and the chosen view are kept; saved when the app closes.</param>
     public LibraryViewModel(
         CatalogDatabase catalog,
         IReadOnlyList<string> libraryFolders,
@@ -37,10 +42,18 @@ public sealed partial class LibraryViewModel : ObservableObject
         ICoverLoader covers,
         Func<long, Action, KitPageViewModel>? openKit = null,
         Func<EnrichmentRunner?>? createEnrichmentRunner = null,
-        EnrichmentQueue? queue = null)
+        EnrichmentQueue? queue = null,
+        ISystemActions? system = null,
+        AppSettings? settings = null)
     {
         _createEnrichmentRunner = createEnrichmentRunner;
+        _system = system;
+        CardWidth = settings?.CardWidth ?? DefaultCardWidth;
+        Layout = settings?.LibraryShowsDetails == true ? KitLayout.Details : KitLayout.Cards;
+        _settings = settings;
         Queue = new QueueViewModel(queue ?? new EnrichmentQueue(catalog, createEnrichmentRunner ?? (() => null)), catalog, CardFor, covers, OpenKit);
+        Queue.Refreshed += OnQueueRefreshed;
+        SelectedKits.CollectionChanged += OnSelectionChanged;
 
         // Describing waits while a scan runs; the button has to hear when it ends.
         RefreshCommand.PropertyChanged += (_, e) =>
@@ -112,7 +125,9 @@ public sealed partial class LibraryViewModel : ObservableObject
         Kits.Clear();
         foreach (KitSummary summary in summaries)
         {
-            Kits.Add(CardFor(summary));
+            KitCardViewModel card = CardFor(summary);
+            card.SetQueueItem(Queue.ItemFor(card.Id));
+            Kits.Add(card);
         }
 
         UpdateTags(query);
@@ -220,12 +235,13 @@ public sealed partial class LibraryViewModel : ObservableObject
 
     private KitCardViewModel CardFor(KitSummary summary)
     {
-        if (_cards.TryGetValue(summary.Id, out KitCardViewModel? card) && card.Summary == summary)
+        if (_cards.TryGetValue(summary.Id, out KitCardViewModel? card))
         {
+            card.Update(summary);
             return card;
         }
 
-        card = new KitCardViewModel(summary);
+        card = new KitCardViewModel(summary, ToggleTag);
         _cards[summary.Id] = card;
         return card;
     }

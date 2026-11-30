@@ -51,7 +51,9 @@ public partial class App : Application
                     covers,
                     (kitId, close) => new KitPageViewModel(services.Catalog, kitId, services.Previews, images, system, close, services.CreateEnrichmentRunner()),
                     services.CreateEnrichmentRunner,
-                    services.Queue);
+                    services.Queue,
+                    system,
+                    services.Settings);
             }
 
             void SaveFolders(IReadOnlyList<string> folders)

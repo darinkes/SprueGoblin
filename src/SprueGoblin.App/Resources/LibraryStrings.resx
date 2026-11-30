@@ -225,4 +225,25 @@
   <data name="PageSubtitleNotDescribed" xml:space="preserve">
     <value>{0} · {1} not described</value>
   </data>
+  <data name="SelectedOneKit" xml:space="preserve">
+    <value>{0} kit selected</value>
+  </data>
+  <data name="SelectedKits" xml:space="preserve">
+    <value>{0} kits selected</value>
+  </data>
+  <data name="AiStateDescribed" xml:space="preserve">
+    <value>Described</value>
+  </data>
+  <data name="SortCollection" xml:space="preserve">
+    <value>Collection</value>
+  </data>
+  <data name="SortFaction" xml:space="preserve">
+    <value>Faction</value>
+  </data>
+  <data name="SortUnitType" xml:space="preserve">
+    <value>Unit type</value>
+  </data>
+  <data name="SortAiState" xml:space="preserve">
+    <value>AI status</value>
+  </data>
 </root>

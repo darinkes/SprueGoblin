@@ -5,28 +5,59 @@ using SprueGoblin.Core.Catalog;
 
 namespace SprueGoblin.App.ViewModels;
 
-/// <summary>One kit in the library grid. The cover arrives later, loaded in the background.</summary>
-public sealed partial class KitCardViewModel(KitSummary summary) : ObservableObject
+/// <summary>
+/// One kit in the library's grid and details list. The cover arrives later, loaded in the background. A card lives
+/// as long as the library and is updated in place, so the selection and the cover survive a refresh.
+/// </summary>
+public sealed partial class KitCardViewModel : ObservableObject
 {
-    public KitSummary Summary { get; } = summary;
+    /// <summary>A card shows this many tags at most.</summary>
+    public const int MaximumTags = 3;
+
+    private readonly Action<KitTag>? _toggleTag;
+    private QueueItemViewModel? _queueItem;
+
+    /// <param name="toggleTag">Filters the library by a tag clicked on the card.</param>
+    public KitCardViewModel(KitSummary summary, Action<KitTag>? toggleTag = null)
+    {
+        _toggleTag = toggleTag;
+        Summary = summary;
+    }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(
+        nameof(Title), nameof(Details), nameof(Subtitle), nameof(Collection), nameof(Faction), nameof(UnitType),
+        nameof(PartCount), nameof(Tags), nameof(HasTags))]
+    public partial KitSummary Summary { get; private set; }
 
     public long Id => Summary.Id;
 
     public string Title => Summary.Title;
 
     /// <summary>"MakerSun · 43 parts", or just the parts when the creator is unknown.</summary>
-    public string Details
-    {
-        get
-        {
-            if (Summary.Creator is { } creator)
-            {
-                return Texts.ForCount(Summary.PartCount, LibraryStrings.CardCreatorPart, LibraryStrings.CardCreatorParts, creator);
-            }
+    public string Details => PartsWith(Summary.Creator);
 
-            return Texts.ForCount(Summary.PartCount, LibraryStrings.CardPart, LibraryStrings.CardParts);
-        }
-    }
+    /// <summary>"Dusk Guard · 7 parts": the faction once the AI named one, else the creator.</summary>
+    public string Subtitle => PartsWith(Summary.Faction ?? Summary.Creator);
+
+    public string Collection => Summary.Collection;
+
+    public string? Faction => Summary.Faction;
+
+    public string? UnitType => Summary.UnitType;
+
+    public int PartCount => Summary.PartCount;
+
+    /// <summary>The user's tags first, then the AI's, at most <see cref="MaximumTags"/>.</summary>
+    public IReadOnlyList<TagViewModel> Tags =>
+    [
+        .. (Summary.UserTags ?? []).Select(tag => new KitTag(TagKind.UserTag, tag))
+            .Concat((Summary.AiTags ?? []).Select(tag => new KitTag(TagKind.AiTag, tag)))
+            .Take(MaximumTags)
+            .Select(tag => new TagViewModel(tag, count: 0, isActive: false, _toggleTag)),
+    ];
+
+    public bool HasTags => Tags.Count > 0;
 
     [ObservableProperty]
     public partial Bitmap? Cover { get; set; }
@@ -37,4 +68,72 @@ public sealed partial class KitCardViewModel(KitSummary summary) : ObservableObj
     /// </summary>
     [ObservableProperty]
     public partial bool IsCoverPhoto { get; set; }
+
+    // The badge on the cover: one at most, the most urgent wins.
+
+    /// <summary>The AI is asked about this kit right now.</summary>
+    public bool IsDescribing => _queueItem is { IsRunning: true };
+
+    /// <summary>The last try failed; the kit waits in the queue with the reason.</summary>
+    public bool HasFailed => !IsDescribing && _queueItem is { HasFailed: true };
+
+    public string? FailureText => HasFailed ? _queueItem?.Problem : null;
+
+    public bool IsQueued => _queueItem is { IsWaiting: true };
+
+    /// <summary>The AI has described the kit, and it is not in the queue again.</summary>
+    public bool IsDescribed => _queueItem is null && Summary.IsDescribed;
+
+    /// <summary>The details list's AI column.</summary>
+    public string AiStateText
+    {
+        get
+        {
+            if (_queueItem is { } item)
+            {
+                return item.StateText;
+            }
+
+            return Summary.IsDescribed ? LibraryStrings.AiStateDescribed : LibraryStrings.TagNotDescribed;
+        }
+    }
+
+    /// <summary>Takes the latest from the catalog; a new cover source drops the old cover so it is loaded anew.</summary>
+    public void Update(KitSummary summary)
+    {
+        if (summary == Summary)
+        {
+            return;
+        }
+
+        bool coverChanged = summary.CoverPicturePath != Summary.CoverPicturePath || summary.CoverFingerprint != Summary.CoverFingerprint;
+        Summary = summary;
+        OnPropertyChanged(nameof(IsDescribed));
+        OnPropertyChanged(nameof(AiStateText));
+        if (coverChanged)
+        {
+            Cover = null;
+            IsCoverPhoto = false;
+        }
+    }
+
+    /// <summary>The kit's row in the AI's queue; null when it is not in the queue.</summary>
+    public void SetQueueItem(QueueItemViewModel? item)
+    {
+        // Rows change in place, so a comparison with the old one says nothing: always tell the badges.
+        _queueItem = item;
+        OnPropertyChanged(nameof(IsDescribing));
+        OnPropertyChanged(nameof(HasFailed));
+        OnPropertyChanged(nameof(FailureText));
+        OnPropertyChanged(nameof(IsQueued));
+        OnPropertyChanged(nameof(IsDescribed));
+        OnPropertyChanged(nameof(AiStateText));
+    }
+
+    private string PartsWith(string? name)
+    {
+        return name is null
+            ? Texts.ForCount(Summary.PartCount, LibraryStrings.CardPart, LibraryStrings.CardParts)
+            : Texts.ForCount(Summary.PartCount, LibraryStrings.CardCreatorPart, LibraryStrings.CardCreatorParts, name);
+    }
 }
