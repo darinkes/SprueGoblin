@@ -23,8 +23,8 @@ public sealed record EnrichmentRequest(
     IReadOnlyList<EnrichmentPicture> Pictures)
 {
     /// <summary>
-    /// The language for the description, tags and the parts' descriptions, by its English name, e.g. "German".
-    /// Faction, unit type and proxy stay official English names, so filters work in every language.
+    /// The language for the description and the parts' descriptions, by its English name, e.g. "German". Faction,
+    /// unit type, proxy and tags stay English, so filters work in every language; gemma mixed languages in tags.
     /// </summary>
     public string AnswerLanguage { get; init; } = "English";
 }

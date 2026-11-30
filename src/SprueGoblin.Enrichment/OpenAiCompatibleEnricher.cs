@@ -14,13 +14,16 @@ namespace SprueGoblin.Enrichment;
 /// wrote 32,000 tokens of thoughts over nine minutes and no answer. OpenAI's models want their own values.
 /// </param>
 /// <param name="MaximumAnswerTokens">A cap, so a model that rambles stops instead of blocking the GPU for minutes.</param>
+/// <param name="Timeout">
+/// Seconds to wait for an answer. gemma4:31b on a laptop needed over five minutes for kits of 30 parts and more.
+/// </param>
 public sealed record OpenAiCompatibleOptions(
     Uri Endpoint,
     string Model,
     string? ApiKey,
     string? ReasoningEffort = "none",
     int MaximumAnswerTokens = 4000,
-    double Timeout = 300)
+    double Timeout = 600)
 {
     /// <summary>
     /// The base address from what the user typed, with the closing slash that relative paths need; null unless it

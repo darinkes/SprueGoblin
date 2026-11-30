@@ -39,9 +39,21 @@ public sealed class EnrichmentPromptTests
         string german = EnrichmentPrompt.Build(s_request with { AnswerLanguage = "German" });
         string english = EnrichmentPrompt.Build(s_request);
 
-        Assert.Contains("Write description, tags and the parts' descriptions in German.", german, StringComparison.Ordinal);
-        Assert.Contains("faction, unit_type and proxy_for in English", german, StringComparison.Ordinal);
-        Assert.DoesNotContain("Write description", english, StringComparison.Ordinal);
+        Assert.Contains("Write the description and the parts' descriptions in German.", german, StringComparison.Ordinal);
+        Assert.Contains("faction, unit_type, proxy_for and tags in English", german, StringComparison.Ordinal);
+        Assert.Contains("Fünf Lord of Storms in unterschiedlichen Posen", german, StringComparison.Ordinal);
+        Assert.DoesNotContain("Write the description", english, StringComparison.Ordinal);
+        Assert.DoesNotContain("Fünf Lord of Storms", english, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Prompt_AsksForAShortPlainDescription()
+    {
+        string prompt = EnrichmentPrompt.Build(s_request);
+
+        Assert.Contains("one short sentence (10 to 20 words)", prompt, StringComparison.Ordinal);
+        Assert.Contains("\"various\"", prompt, StringComparison.Ordinal);
+        Assert.Contains("short noun phrase (2 to 6 words)", prompt, StringComparison.Ordinal);
     }
 
     [Fact]

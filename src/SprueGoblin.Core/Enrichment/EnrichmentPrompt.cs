@@ -68,19 +68,25 @@ public static class EnrichmentPrompt
             from four sides (front, front left, front right, back). Pictures that came with the kit may follow.
             Answer with JSON:
             - faction: the most specific faction. For Cinder name the army of the god: Dusk Guard, Tower Sons,
-              Blood Reavers or Silk Revelers for soldiers of Nettle, Tempest, Kiln or Silk; "Cinder Devils
+              Blood Reavers or Silk Revelers for soldiers of Nettle, Tempest, Kiln or Silk (Peat Walkers and
+              Pike Goblins are Dusk Guard, not devils); "Cinder Devils
               (Nettle)" and so on for devils; "Cinder Legion" for soldiers of no single god. Devils of change
               and sorcery belong to Tempest, of pike and decay to Nettle, of blood and skulls to Kiln, of excess
               to Silk. Empty if unclear.
             - unit_type: Infantry, Character, Monster, Vehicle, Terrain or Bits. Bits means mostly loose parts for
               building and converting rather than ready miniatures.
             - proxy_for: the official unit of that same faction this kit can stand in for; empty if none fits.
-            - description: one or two sentences on what the kit contains.
+            - description: one short sentence (10 to 20 words), the way an experienced hobbyist would describe the
+              kit to a friend: concrete and plain. Start with what the kit is, not with "A set of" or "A collection
+              of". Name what is in it; no filler words such as "various", "different", "diverse", "numerous", "a
+              variety of", "including" or "highly detailed". Keep names of factions, units, models and weapons as on
+              the data sheets (Pike Goblins, Lord of Storms, Blade, Iron Claw).
             - tags: up to 10 short lowercase search words: weapons, pose, god, role, notable features.
             - nsfw: true for nudity or sexual content.
             - confidence: from 0 to 1, how sure you are about faction and proxy. Above 0.9 only when name or
               pictures make the unit plain; around 0.5 when you are guessing.
-            - parts: for each numbered part, its role and a few words on it. When the file name says what a part
+            - parts: for each numbered part, its role and a short noun phrase (2 to 6 words) on it, e.g. "arm with
+              book", "left arm, variant A1". When the file name says what a part
               is (arm, leg, head, body, backpack), that is its role. "model" is a complete miniature in one file,
               "other" anything that fits no role.
             """);
@@ -88,8 +94,19 @@ public static class EnrichmentPrompt
         if (request.AnswerLanguage != "English")
         {
             prompt.AppendLine(CultureInfo.InvariantCulture, $"""
-                Write description, tags and the parts' descriptions in {request.AnswerLanguage}.
-                Keep faction, unit_type and proxy_for in English, as the official names.
+                Write the description and the parts' descriptions in {request.AnswerLanguage}.
+                Keep faction, unit_type, proxy_for and tags in English, as the names players search for, and keep
+                those names in English inside the description too.
+                """);
+        }
+
+        // Examples anchor the tone better than rules; the first answers in German read like a catalogue.
+        if (request.AnswerLanguage == "German")
+        {
+            prompt.AppendLine("""
+                Examples: "Fliegende Nettle-Drohnen als Devil Engines, wahlweise mit Mähwerk oder Spuckwaffe." /
+                "Fünf Lord of Storms in unterschiedlichen Posen, mit Stäben und Dolchen." Part notes: "Arm mit Buch",
+                "Linker Arm, Variante A1". Avoid "verschiedene", "diverse", "zahlreiche" and "eine Vielzahl von".
                 """);
         }
 
