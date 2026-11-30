@@ -32,8 +32,8 @@ update the status here and there when a step is finished.
 | 0 | Skeleton, build, check of the Anthropic SDK | done |
 | 0b | Take Native AOT out of the build files | done |
 | 1 | Scanner, kit grouping, SQLite catalog with full-text search, metadata from names and README files | done |
-| 2 | Mesh readers (STL, OBJ, 3MF) and the thumbnail renderer | next |
-| 3 | UI: library grid, filters, kit page; open parts in the slicer | open |
+| 2 | Mesh readers (STL, OBJ, 3MF) and the thumbnail renderer | done |
+| 3 | UI: library grid, filters, kit page; open parts in the slicer | next |
 | 4 | Claude enrichment with the Anthropic SDK: dry-run cost estimate, sample, batch run | open |
 | 5 | Extras: turntable preview, ZIP browsing, duplicate report, favourites, print log | open |
 
@@ -55,6 +55,8 @@ What a real library looks like (measured on the maintainer's, 54 GB):
 - Meshes are big: median 8 MB, up to 440 MB and several million triangles.
   Read them as streams; never load a library into memory.
 - Fewer than half the kits ship a picture, so previews must be rendered.
+  The whole library is about 930 million triangles (1,365 distinct
+  meshes); rendering it takes about 5 minutes.
 - Three download layouts occur (Thingiverse `files\` + `images\` +
   README/LICENSE, Cults `<slug><date>-<hash>\<creator>\<slug>\`, and plain
   folders), plus loose files next to the kit folders.
@@ -94,17 +96,26 @@ src/
   SprueGoblin.Core/      No UI. App data paths and settings
     Scanning/            File classifier, name heuristics, README readers,
                          library layout, kit analyzer, fingerprints, scanner
-    Catalog/             CatalogDatabase: SQLite with FTS5
-tests/SprueGoblin.Tests/ xUnit v3 tests for Core and the view models;
-                         RealLibraryTests run by hand against a real library
+    Catalog/             CatalogDatabase: SQLite with FTS5; mesh facts
+  SprueGoblin.Meshes/    No UI. STL/OBJ/3MF readers, software renderer,
+                         WebP via SkiaSharp, preview store and worker
+tests/SprueGoblin.Tests/ xUnit v3 tests for Core, Meshes and the view
+                         models; Meshes/Expected holds renders checked by
+                         eye; RealLibraryTests run by hand against a real
+                         library
 tools/                   publish.ps1
 design/                  plan.md: the plan, step by step
 ```
 
-Planned: `src/SprueGoblin.Meshes/` (step 2; mesh readers and renderer) and
-`src/SprueGoblin.Enrichment/` (step 4; the only project that references
-the Anthropic package). Neither has UI. App references everything, Meshes
-and Enrichment reference Core, and only App references Avalonia.
+Planned: `src/SprueGoblin.Enrichment/` (step 4; the only project that
+references the Anthropic package, no UI). App references everything,
+Meshes and Enrichment reference Core, and only App references Avalonia.
+
+Renders are compared with the pictures in `tests/.../Meshes/Expected`. To
+renew them after a deliberate change to the renderer, set
+`SPRUEGOBLIN_UPDATE_EXPECTED` to that folder, run the tests, look at
+every picture, and raise `PreviewStore.RendererVersion` so existing
+previews are rendered again.
 
 ## Commands
 

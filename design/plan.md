@@ -5,7 +5,7 @@ new session can pick it up without the conversation it came from.
 [AGENTS.md](../AGENTS.md) has the conventions and the facts about real
 model libraries; this file has what to build and in which order.
 
-Status: steps 0, 0b and 1 are done. **Step 2 is next.**
+Status: steps 0 to 2 are done. **Step 3 is next.**
 
 ## Goal
 
@@ -218,7 +218,7 @@ Where it differs from the plan above:
   be stored by fingerprint, so they survive a rename anyway. A FIFO in a
   Linux library would block the scan; none has been seen.
 
-## Step 2 — Meshes and thumbnails (next)
+## Step 2 — Meshes and thumbnails (done)
 
 New project `SprueGoblin.Meshes`.
 
@@ -247,7 +247,31 @@ images with a tolerance, and about twenty real parts look right. Measure
 the full run (about one billion triangles); it is expected to be limited
 by disk speed.
 
-## Step 3 — UI and slicer
+**Result:** the whole library has previews. 1,365 distinct meshes (copies
+share one) with 930 million triangles took 5 min 11 s with four renders
+at a time, about 3 million triangles per second; none failed, and the
+pictures take 70 MB (about 18 KB per main view, 48 KB per sheet). The
+largest file is a 1 GB OBJ with 8.7 million triangles (23 s alone, most
+of it parsing text twice). Twenty real parts were checked by eye in a
+gallery (`RealLibraryTests.Render_Samples`) and look right, including
+both 3MF flavours.
+
+Where it differs from the plan above:
+
+- The embedded 3MF thumbnails are readable (`ThreeMfThumbnail`) but not
+  used: a slicer's plate picture looks different from every other
+  preview, and the facts need the mesh read anyway.
+- Previews live in `thumbnails/v<renderer version>/`, named by
+  fingerprint; the facts (or the error) live in the catalog's
+  `mesh_previews` table (schema version 2). A mesh that can't be read is
+  recorded and not tried again until the renderer version changes.
+- Outlines: a dark line along the silhouette and on the near side of
+  depth jumps, found by the second difference of the depth, so faces
+  seen almost edge-on aren't drawn as edges.
+- Not done: the per-kit "rotate" override. Every part seen so far stands
+  with Z up.
+
+## Step 3 — UI and slicer (next)
 
 - **First run:** pick the model folder (folder picker from
   `TopLevel.StorageProvider`), scan with progress and cancel.
