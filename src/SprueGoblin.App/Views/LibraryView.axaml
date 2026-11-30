@@ -88,6 +88,11 @@
       </Setter>
     </Style>
 
+    <!-- A kit is announced by its title in both lists; without it screen readers find only nameless items. -->
+    <Style Selector="ListBox#KitList > ListBoxItem, ListBox#KitDetails > ListBoxItem" x:DataType="vm:KitCardViewModel">
+      <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+    </Style>
+
     <!-- Kit cards: no default list highlight; they lift a little under the mouse and glow when chosen.
          The same border width in every state, so choosing a card doesn't shift the layout. Selectors
          name their control types: generic ones make Avalonia watch every element of every card. -->
