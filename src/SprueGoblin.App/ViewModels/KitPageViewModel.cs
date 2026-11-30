@@ -53,6 +53,7 @@ public sealed partial class KitPageViewModel : ObservableObject
         Kit = kit;
         Title = kit.DisplayTitle;
         Tags = [.. catalog.GetTags(kitId)];
+        _userTags = catalog.GetUserTags();
         _kitFolder = LibraryLayout.FullPath(kit.RootPath, kit.RelativePath);
 
         IReadOnlyList<CatalogFile> files = catalog.GetFiles(kitId);
@@ -90,8 +91,39 @@ public sealed partial class KitPageViewModel : ObservableObject
 
     public bool HasTags => Tags.Count > 0;
 
+    /// <summary>The kit's tags with the colours the user chose for them.</summary>
+    public IReadOnlyList<TagViewModel> TagChips => [.. Tags.Select(TagFor)];
+
+    /// <summary>What is typed into the tag box; filters <see cref="SuggestedTags"/>.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SuggestedTags), nameof(HasSuggestedTags))]
     public partial string NewTag { get; set; } = "";
+
+    /// <summary>
+    /// The user's tags this kit doesn't have yet, most used first, narrowed to those containing what is typed: to
+    /// pick one instead of typing it again.
+    /// </summary>
+    public IReadOnlyList<TagViewModel> SuggestedTags
+    {
+        get
+        {
+            string typed = NewTag.Trim();
+            return
+            [
+                .. _userTags
+                    .Where(tag => !Tags.Contains(tag.Name, StringComparer.OrdinalIgnoreCase))
+                    .Where(tag => tag.Name.Contains(typed, StringComparison.OrdinalIgnoreCase))
+                    .OrderByDescending(tag => tag.KitCount)
+                    .ThenBy(tag => tag.Name, StringComparer.OrdinalIgnoreCase)
+                    .Select(tag => TagFor(tag.Name)),
+            ];
+        }
+    }
+
+    public bool HasSuggestedTags => SuggestedTags.Count > 0;
+
+    // The user's tags in the whole catalog, for the suggestions and the colours; read anew after each change.
+    private IReadOnlyList<UserTag> _userTags = [];
 
     /// <summary>"by MakerSun · dusk_guard · CC BY-NC-SA · published 30/11/2017", what is known of it.</summary>
     public string Info
@@ -337,6 +369,20 @@ public sealed partial class KitPageViewModel : ObservableObject
         }
     }
 
+    /// <summary>Puts one of the suggested tags on the kit.</summary>
+    [RelayCommand]
+    private void AddSuggestedTag(string? tag)
+    {
+        NewTag = "";
+        if (tag is null || Tags.Contains(tag, StringComparer.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        Tags.Add(tag);
+        SaveTags();
+    }
+
     [RelayCommand]
     private void SelectAll()
     {
@@ -438,8 +484,23 @@ public sealed partial class KitPageViewModel : ObservableObject
     /// <summary>All tags are the user's for now; once Claude adds some, removing one of those needs its own call.</summary>
     private void SaveTags()
     {
-        OnPropertyChanged(nameof(HasTags));
         _catalog.SetUserTags(Kit.Id, [.. Tags]);
+        ReadUserTags();
+    }
+
+    private void ReadUserTags()
+    {
+        _userTags = _catalog.GetUserTags();
+        OnPropertyChanged(nameof(HasTags));
+        OnPropertyChanged(nameof(TagChips));
+        OnPropertyChanged(nameof(SuggestedTags));
+        OnPropertyChanged(nameof(HasSuggestedTags));
+    }
+
+    private TagViewModel TagFor(string tag)
+    {
+        string? tone = _userTags.FirstOrDefault(userTag => userTag.Name == tag)?.Tone;
+        return new TagViewModel(new KitTag(TagKind.UserTag, tag), count: 0, isActive: false, tone: UserTagTones.Parse(tone));
     }
 
     private void OnSelectionChanged()

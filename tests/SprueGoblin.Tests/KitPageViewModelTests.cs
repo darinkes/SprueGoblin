@@ -193,6 +193,30 @@ public sealed class KitPageViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task ExistingTags_AreSuggested_AndNarrowedByWhatIsTyped()
+    {
+        _library.Add("cinder/Kit/a.stl", Cube()).Add("cinder/Other/b.stl", Cube(2));
+        KitPageViewModel page = await Open("Kit");
+        long other = _catalog.Search("").Single(kit => kit.Title == "Other").Id;
+        _catalog.AddUserTag([other], "to paint");
+        _catalog.AddUserTag([other], "printed");
+        _catalog.SetUserTagTone("printed", "Gold");
+        page = new KitPageViewModel(_catalog, page.Kit.Id, _store, new NoImages(), _system, () => { });
+
+        Assert.Equal(["printed", "to paint"], page.SuggestedTags.Select(tag => tag.Name));
+        page.NewTag = "pai";
+        Assert.Equal(["to paint"], page.SuggestedTags.Select(tag => tag.Name));
+
+        page.AddSuggestedTagCommand.Execute("to paint");
+
+        Assert.Equal(["to paint"], page.Tags);
+        Assert.Equal("", page.NewTag);
+        Assert.Equal(["printed"], page.SuggestedTags.Select(tag => tag.Name));
+        Assert.Equal(TagTone.Gold, page.SuggestedTags[0].Tone);
+        Assert.Equal(TagTone.Outline, Assert.Single(page.TagChips).Tone);
+    }
+
+    [Fact]
     public async Task Close_GoesBackToTheLibrary()
     {
         _library.Add("cinder/Kit/a.stl", Cube());
