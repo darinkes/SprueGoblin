@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
@@ -127,15 +128,34 @@ public sealed partial class TranslationTests
         return [.. Placeholder().Matches(text).Select(match => match.Value).Order(StringComparer.Ordinal)];
     }
 
+    /// <summary>
+    /// The folder above the test binary that holds SprueGoblin.slnx; failing that, the one the build wrote into the
+    /// test assembly, for a binary built outside the repository.
+    /// </summary>
     private static string RepositoryRoot()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "SprueGoblin.slnx")))
+        while (directory is not null && !IsRepositoryRoot(directory.FullName))
         {
             directory = directory.Parent;
         }
 
-        return directory?.FullName ?? throw new InvalidOperationException("The repository root was not found.");
+        if (directory is not null)
+        {
+            return directory.FullName;
+        }
+
+        string? builtFrom = typeof(TranslationTests).Assembly
+            .GetCustomAttributes<AssemblyMetadataAttribute>()
+            .FirstOrDefault(attribute => attribute.Key == "RepositoryRoot")?.Value;
+        return builtFrom is not null && IsRepositoryRoot(builtFrom)
+            ? builtFrom
+            : throw new InvalidOperationException("The repository root was not found.");
+    }
+
+    private static bool IsRepositoryRoot(string folder)
+    {
+        return File.Exists(Path.Combine(folder, "SprueGoblin.slnx"));
     }
 
     [GeneratedRegex(@"\{\d+(:[^}]*)?\}")]
