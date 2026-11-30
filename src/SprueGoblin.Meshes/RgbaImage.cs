@@ -44,6 +44,35 @@ public static class ImageCodec
         return Encode(image, SKEncodedImageFormat.Png, quality: 100);
     }
 
+    /// <summary>
+    /// A picture from the library as WebP, at most <paramref name="maximumSide"/> pixels wide or high: downloads ship
+    /// photos of several megapixels, which cost a model time and tokens without telling it more. Null when the file
+    /// is no picture SkiaSharp can read.
+    /// </summary>
+    public static byte[]? ShrinkToWebP(string path, int maximumSide, int quality = 85)
+    {
+        try
+        {
+            using FileStream stream = Core.Scanning.LibraryFiles.OpenRead(path);
+            using var original = SKBitmap.Decode(stream);
+            if (original is null)
+            {
+                return null;
+            }
+
+            double scale = Math.Min(1, maximumSide / (double)Math.Max(original.Width, original.Height));
+            var size = new SKImageInfo(Math.Max(1, (int)Math.Round(original.Width * scale)), Math.Max(1, (int)Math.Round(original.Height * scale)));
+            using SKBitmap resized = scale < 1 ? original.Resize(size, new SKSamplingOptions(SKCubicResampler.Mitchell)) : original.Copy();
+            using var image = SKImage.FromBitmap(resized);
+            using SKData data = image.Encode(SKEncodedImageFormat.Webp, quality);
+            return data.ToArray();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
     public static RgbaImage Decode(byte[] encoded)
     {
         using var stream = new SKMemoryStream(encoded);

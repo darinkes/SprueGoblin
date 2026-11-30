@@ -119,6 +119,32 @@ public sealed class PreviewRendererTests
     }
 
     [Fact]
+    public void ShrinkToWebP_MakesBigPicturesSmallAndLeavesSmallOnesAlone()
+    {
+        using var folder = new TemporaryFolder();
+        string big = folder.Combine("big.png");
+        string small = folder.Combine("small.png");
+        File.WriteAllBytes(big, ImageCodec.EncodePng(new RgbaImage(2000, 1000)));
+        File.WriteAllBytes(small, ImageCodec.EncodePng(new RgbaImage(300, 200)));
+
+        RgbaImage shrunk = ImageCodec.Decode(ImageCodec.ShrinkToWebP(big, 1024)!);
+        RgbaImage kept = ImageCodec.Decode(ImageCodec.ShrinkToWebP(small, 1024)!);
+
+        Assert.Equal((1024, 512), (shrunk.Width, shrunk.Height));
+        Assert.Equal((300, 200), (kept.Width, kept.Height));
+    }
+
+    [Fact]
+    public void ShrinkToWebP_OfNoPicture_IsNull()
+    {
+        using var folder = new TemporaryFolder();
+        string path = folder.Combine("not a picture.jpg");
+        File.WriteAllText(path, "hello");
+
+        Assert.Null(ImageCodec.ShrinkToWebP(path, 1024));
+    }
+
+    [Fact]
     public void WebP_KeepsTheTransparency()
     {
         Preview preview = PreviewRenderer.Render(Shapes.Cube(10), MainSize, SheetCellSize);
