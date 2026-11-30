@@ -131,6 +131,13 @@ public static class AnswerLists
         ["Lord of Discord on Steel Spider"] = "Character",
         ["Fly Herald"] = "Character",
         ["Warlord of Ash"] = "Character",
+        ["Jackal Scout"] = "Character",
+        ["Brood Bannerman"] = "Character",
+        ["Primus"] = "Character",
+        ["Magus"] = "Character",
+        ["Patriarch"] = "Character",
+        ["Brood Neophytes"] = "Infantry",
+        ["Brood Acolytes"] = "Infantry",
     };
 
     /// <summary>

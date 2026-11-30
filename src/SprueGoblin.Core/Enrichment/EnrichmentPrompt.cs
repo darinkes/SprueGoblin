@@ -175,9 +175,18 @@ public static class EnrichmentPrompt
         }
 
         string proxy = Proxy(parsed.ProxyFor);
+        string unitType = AnswerLists.UnitType(parsed.UnitType);
+
+        // A bits kit names the unit its bits are for, troops or a vehicle; that unit's type is not the kit's. A named
+        // hero or a greater devil is not sold as loose bits: "Bits" there was the model splitting hairs over parts.
+        if (AnswerLists.UnitTypeOfDataSheet(proxy) is { } known && (unitType != "Bits" || known is "Character" or "Monster"))
+        {
+            unitType = known;
+        }
+
         return new KitEnrichment(
             Faction: AnswerLists.Faction(parsed.Faction),
-            UnitType: AnswerLists.UnitTypeOfDataSheet(proxy) ?? AnswerLists.UnitType(parsed.UnitType),
+            UnitType: unitType,
             ProxyFor: proxy,
             Description: parsed.Description?.Trim() ?? "",
             Tags: CleanTags(parsed.Tags),

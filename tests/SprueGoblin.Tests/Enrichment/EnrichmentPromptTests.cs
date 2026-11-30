@@ -212,15 +212,22 @@ public sealed class EnrichmentPromptTests
     [InlineData("lord of storms", "Character", "Monster")]
     [InlineData("Devil Prince of Nettle", "Character", "Monster")]
     [InlineData("Hearth Golem", "Monster", "Vehicle")]
-    [InlineData("Cinder Walker", "Bits", "Vehicle")]
+    [InlineData("Cinder Walker", "Monster", "Vehicle")]
     [InlineData("Melders", "Vehicle", "Infantry")]
     [InlineData("Lord of Discord on Steel Spider", "Vehicle", "Character")]
-    [InlineData("Pike Goblins", "Bits", "Infantry")]
+    [InlineData("Pike Goblins", "Vehicle", "Infantry")]
+    [InlineData("Pike Goblins", "Bits", "Bits")]
+    [InlineData("Hearth Golem", "Bits", "Bits")]
+    [InlineData("Cinder Lord", "Bits", "Character")]
+    [InlineData("Lord of Storms", "Bits", "Monster")]
+    [InlineData("Jackal Scout", "Vehicle", "Character")]
+    [InlineData("Brood Neophytes", "Character", "Infantry")]
     [InlineData("Some Remix", "Bits", "Bits")]
     [InlineData("", "Infantry", "Infantry")]
     public void AKnownDataSheet_SettlesTheUnitType(string proxy, string answered, string expected)
     {
         // Five prompt wordings each fixed two kits and broke as many; a table of plain cases can't break others.
+        // A bits kit names the unit its bits are for, troops or a vehicle: "Bits" stays; a hero is no bits kit.
         string answer = $$"""{"faction":"","unit_type":"{{answered}}","proxy_for":"{{proxy}}","description":"","tags":[],"nsfw":false,"confidence":0.5,"parts":[]}""";
 
         Assert.Equal(expected, EnrichmentPrompt.ReadAnswer(answer, s_request).UnitType);
