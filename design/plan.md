@@ -435,8 +435,13 @@ laptop full of models:
   a change is kept only when it fixes a whole kind of mistake. Kept:
   the faction list in the schema only, a proxy that names a faction is
   dropped, short names (HB, CL …) named only for kits whose title uses
-  them. Open: unit types (Lords of Change, walkers), pictures that show
-  something else, kits of other armies sorted into a Cinder folder.
+  them, and the unit type taken from a table when the proxy is a
+  well-known data sheet (prompt wording for unit types reached its
+  limit: each of five tries broke as much as it fixed). With gemma4:12b
+  on the sample: factions 26 of 30 plus one half, unit types 27,
+  proxies 20 right and 4 close. Open: pictures that show something
+  else than the kit, kits of other armies sorted into a Cinder folder,
+  and proxies the model gets wrong.
 
 The rest applies to both providers; costs and the Batch API only to
 Claude, and a local run shows the expected time instead of a price.
