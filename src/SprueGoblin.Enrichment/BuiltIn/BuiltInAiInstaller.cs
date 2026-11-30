@@ -17,13 +17,17 @@ public static class BuiltInDownloads
     private const string LlamaReleases = $"https://github.com/ggml-org/llama.cpp/releases/download/{LlamaBuild}/";
     private const string GemmaFiles = "https://huggingface.co/ggml-org/gemma-4-12B-it-GGUF/resolve/main/";
 
-    /// <summary>The model and its vision part: 7.4 GB together, Apache 2.0, from llama.cpp's own repository.</summary>
+    /// <summary>
+    /// The model, its vision part and its draft heads: 7.6 GB together, Apache 2.0, from llama.cpp's own repository.
+    /// </summary>
     public static IReadOnlyList<DownloadFile> Model { get; } =
     [
         new("gemma-4-12B-it-Q4_0.gguf", new Uri(GemmaFiles + "gemma-4-12B-it-Q4_0.gguf"), 7_219_673_216,
             "3712b9bd32cae83a22f67ee7a4466d8d7a4f21646ac8a07d19bf9418e8767a70"),
         new("mmproj-gemma-4-12B-it-BF16.gguf", new Uri(GemmaFiles + "mmproj-gemma-4-12B-it-BF16.gguf"), 175_115_648,
             "b9d4500e269ea3ad8a83b1fc55f553ed8c6b9ed35309b86c2fe9c4d8b47f9440"),
+        new("mtp-gemma-4-12B-it-Q4_0.gguf", new Uri(GemmaFiles + "mtp-gemma-4-12B-it-Q4_0.gguf"), 253_708_960,
+            "b894e614824dfc2746b26d3c3ba78c50000a464382682502392b4325257b7602"),
     ];
 
     /// <summary>
@@ -78,7 +82,7 @@ public sealed class BuiltInAiInstaller(FileDownloader downloader, string directo
             return null;
         }
 
-        return new LlamaServerFiles(server, models[0], models[1]);
+        return new LlamaServerFiles(server, models[0], models[1], models.Length > 2 ? models[2] : null);
     }
 
     /// <summary>

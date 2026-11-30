@@ -31,6 +31,20 @@ public sealed class LlamaServerHostTests
     }
 
     [Fact]
+    public void ADraftModel_SpeedsUpAnswers_WhenThereIsOne()
+    {
+        // gemma 4's own draft heads: 167 s instead of 391 s of generation for 30 kits on an RTX 2080 Ti.
+        string[] without = [.. LlamaServerHost.StartInfo(s_files, port: 1, apiKey: "k").ArgumentList];
+        string[] with = [.. LlamaServerHost.StartInfo(s_files with { Draft = @"C:\ai\models\mtp.gguf" }, port: 1, apiKey: "k").ArgumentList];
+
+        Assert.DoesNotContain("--spec-type", without);
+        Assert.Equal("draft-mtp", After(with, "--spec-type"));
+        Assert.Equal("3", After(with, "--spec-draft-n-max"));
+        Assert.Contains("--spec-draft-backend-sampling", with);
+        Assert.Equal(@"C:\ai\models\mtp.gguf", After(with, "--spec-draft-model"));
+    }
+
+    [Fact]
     public async Task Start_WaitsUntilTheModelIsLoaded()
     {
         var health = new HealthServer(loadingAnswers: 3);

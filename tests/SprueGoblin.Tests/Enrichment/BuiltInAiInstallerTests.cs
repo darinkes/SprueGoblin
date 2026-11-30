@@ -31,6 +31,7 @@ public sealed class BuiltInAiInstallerTests : IDisposable
         Assert.True(File.Exists(Path.Combine(Path.GetDirectoryName(files.Server)!, "cudart64_12.dll")));
         Assert.Equal("model", await File.ReadAllTextAsync(files.Model));
         Assert.Equal("eyes", await File.ReadAllTextAsync(files.Projector));
+        Assert.Equal("draft", await File.ReadAllTextAsync(files.Draft!));
         Assert.Equal(installer.TotalBytes, progress[^1].BytesDone);
         Assert.Equal(installer.TotalBytes, progress[^1].BytesTotal);
         Assert.False(Directory.Exists(Path.Combine(_folder.Combine("ai"), "downloads")), "The archives are thrown away once unpacked.");
@@ -64,7 +65,9 @@ public sealed class BuiltInAiInstallerTests : IDisposable
     [Fact]
     public void TheModel_IsGemma12B_WithItsEyes()
     {
-        Assert.Equal(["gemma-4-12B-it-Q4_0.gguf", "mmproj-gemma-4-12B-it-BF16.gguf"], BuiltInDownloads.Model.Select(file => file.Name));
+        Assert.Equal(
+            ["gemma-4-12B-it-Q4_0.gguf", "mmproj-gemma-4-12B-it-BF16.gguf", "mtp-gemma-4-12B-it-Q4_0.gguf"],
+            BuiltInDownloads.Model.Select(file => file.Name));
         Assert.All(BuiltInDownloads.Model, file => Assert.Equal(64, file.Sha256.Length));
     }
 
@@ -74,7 +77,8 @@ public sealed class BuiltInAiInstallerTests : IDisposable
         DownloadFile runtime = Serve("cudart-llama-bin-win-cuda-x64.zip", Zip(("cudart64_12.dll", "runtime")));
         DownloadFile model = Serve("model.gguf", "model"u8.ToArray());
         DownloadFile projector = Serve("mmproj.gguf", "eyes"u8.ToArray());
-        return new BuiltInAiInstaller(new FileDownloader(new HttpClient(new Server(_served))), _folder.Combine("ai"), [server, runtime], [model, projector]);
+        DownloadFile draft = Serve("mtp.gguf", "draft"u8.ToArray());
+        return new BuiltInAiInstaller(new FileDownloader(new HttpClient(new Server(_served))), _folder.Combine("ai"), [server, runtime], [model, projector, draft]);
     }
 
     private DownloadFile Serve(string name, byte[] content)

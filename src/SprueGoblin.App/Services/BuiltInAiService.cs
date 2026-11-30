@@ -14,6 +14,9 @@ public sealed class BuiltInAiService : IAsyncDisposable
     /// <summary>gemma 4 12B in Q4_0 with 16k context fitted in 11 GB; with less, part of it runs on the processor.</summary>
     public const int RecommendedVideoMemoryGigabytes = 10;
 
+    /// <summary>The draft heads that double the answer speed peaked at 10.1 GB with the desktop; below 11 GB they stay off.</summary>
+    public const int DraftVideoMemoryGigabytes = 11;
+
     private readonly BuiltInAiInstaller _installer;
     private readonly HttpClient _http;
     private readonly SynchronizationContext? _context = SynchronizationContext.Current;
@@ -97,7 +100,9 @@ public sealed class BuiltInAiService : IAsyncDisposable
             return null;
         }
 
-        _host ??= new LlamaServerHost(files, _http);
+        // The draft heads take 0.4 GB more; a 10 GB card is full without them.
+        LlamaServerFiles chosen = Card is { MemoryGigabytes: >= DraftVideoMemoryGigabytes } ? files : files with { Draft = null };
+        _host ??= new LlamaServerHost(chosen, _http);
         return new BuiltInEnricher(_host, _http);
     }
 
