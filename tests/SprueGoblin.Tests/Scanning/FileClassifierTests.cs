@@ -40,6 +40,51 @@ public sealed class FileClassifierTests
     }
 
     [Fact]
+    public void AsciiStl_WithByteOrderMark_IsRecognised()
+    {
+        byte[] content = [0xEF, 0xBB, 0xBF, .. TestFiles.AsciiStl()];
+
+        FileClassification result = Classify(content, "head.stl");
+
+        Assert.Equal(FileKind.AsciiStl, result.Kind);
+    }
+
+    [Fact]
+    public void BinaryStl_WithPaddingAtTheEnd_IsStillBinary()
+    {
+        byte[] content = [.. TestFiles.BinaryStl(triangles: 3), 0, 0];
+
+        FileClassification result = Classify(content, "body.stl");
+
+        Assert.Equal(FileKind.BinaryStl, result.Kind);
+        Assert.Equal(3, result.TriangleCount);
+    }
+
+    [Fact]
+    public void BinaryStl_WithoutTriangleCount_IsCountedByItsLength()
+    {
+        // Some exporters leave the count at 0.
+        byte[] content = TestFiles.BinaryStl(triangles: 4);
+        BitConverter.GetBytes(0u).CopyTo(content, 80);
+
+        FileClassification result = Classify(content, "body.stl");
+
+        Assert.Equal(FileKind.BinaryStl, result.Kind);
+        Assert.Equal(4, result.TriangleCount);
+    }
+
+    [Fact]
+    public void WebPageSavedAsStl_IsAnAttachment()
+    {
+        // 134 bytes is 84 + 50: the length alone would pass for one triangle.
+        string page = "<!DOCTYPE html><html><body>Download failed</body></html>".PadRight(134, ' ');
+
+        FileClassification result = Classify(Encoding.ASCII.GetBytes(page), "body.stl");
+
+        Assert.Equal(FileKind.Attachment, result.Kind);
+    }
+
+    [Fact]
     public void PngNamedStl_IsAnImage()
     {
         FileClassification result = Classify(TestFiles.Png(), "card_preview_body.stl");

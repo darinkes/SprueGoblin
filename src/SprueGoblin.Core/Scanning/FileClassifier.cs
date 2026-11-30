@@ -140,17 +140,26 @@ public static class FileClassifier
     }
 
     /// <summary>
-    /// A binary STL is exactly 84 bytes plus 50 per triangle, its triangle count at offset 80. Many binary files
-    /// begin with "solid" too, so the length is checked first and "solid" only counts when it does not fit.
+    /// A binary STL is 84 bytes plus 50 per triangle, its triangle count at offset 80. Many binary files begin
+    /// with "solid" too, so the length is checked first and "solid" only counts when it does not fit. Two
+    /// exporter habits are tolerated: a few bytes of padding at the end, and a count left at 0, in which case
+    /// the length tells. Text such as a web page saved as .stl gives an absurd count and fits neither.
     /// </summary>
     private static FileClassification ClassifyStl(Stream stream, ReadOnlySpan<byte> start, long length)
     {
         if (start.Length == BinaryStlHeaderLength)
         {
             uint triangles = BitConverter.ToUInt32(start[80..84]);
-            if (length == BinaryStlHeaderLength + ((long)BinaryStlTriangleLength * triangles))
+            long bodyLength = length - BinaryStlHeaderLength;
+            long padding = bodyLength - ((long)BinaryStlTriangleLength * triangles);
+            if (padding >= 0 && padding < BinaryStlTriangleLength && (triangles > 0 || padding == 0))
             {
                 return new FileClassification(FileKind.BinaryStl, triangles);
+            }
+
+            if (triangles == 0 && bodyLength % BinaryStlTriangleLength == 0)
+            {
+                return new FileClassification(FileKind.BinaryStl, bodyLength / BinaryStlTriangleLength);
             }
         }
 
@@ -164,7 +173,14 @@ public static class FileClassifier
 
     private static bool IsAsciiStl(Stream stream)
     {
+        // Read as Latin-1, a UTF-8 byte order mark shows up as these three characters.
+        const string ByteOrderMark = "ï»¿";
         string text = ReadStartAsText(stream, 1024);
+        if (text.StartsWith(ByteOrderMark, StringComparison.Ordinal))
+        {
+            text = text[ByteOrderMark.Length..];
+        }
+
         bool startsWithSolid = text.TrimStart().StartsWith("solid", StringComparison.OrdinalIgnoreCase);
         bool hasFacetOrEnd = text.Contains("facet", StringComparison.OrdinalIgnoreCase)
             || text.Contains("endsolid", StringComparison.OrdinalIgnoreCase);
