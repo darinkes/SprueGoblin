@@ -1,6 +1,5 @@
 using Avalonia.Media.Imaging;
 using SprueGoblin.App.ViewModels;
-using SprueGoblin.Core.Scanning;
 using SprueGoblin.Meshes;
 
 namespace SprueGoblin.App.Services;
@@ -77,35 +76,16 @@ public sealed class CoverLoader(PreviewStore previews, IUiDispatcher dispatcher)
 
     private (Bitmap Cover, bool IsPhoto)? Decode(KitCardViewModel card)
     {
-        if (card.Summary.CoverPicturePath is { } picture && TryDecode(picture) is { } photo)
+        if (card.Summary.CoverPicturePath is { } picture && ImageLoader.Decode(picture, DecodeWidth) is { } photo)
         {
             return (photo, true);
         }
 
-        if (card.Summary.CoverFingerprint is { } fingerprint && TryDecode(previews.MainPath(fingerprint)) is { } render)
+        if (card.Summary.CoverFingerprint is { } fingerprint && ImageLoader.Decode(previews.MainPath(fingerprint), DecodeWidth) is { } render)
         {
             return (render, false);
         }
 
         return null;
-    }
-
-    private static Bitmap? TryDecode(string path)
-    {
-        if (!File.Exists(path))
-        {
-            return null;
-        }
-
-        try
-        {
-            using FileStream stream = LibraryFiles.OpenRead(path);
-            return Bitmap.DecodeToWidth(stream, DecodeWidth, BitmapInterpolationMode.HighQuality);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException or NotSupportedException)
-        {
-            // A broken or unreadable picture just leaves the card without it.
-            return null;
-        }
     }
 }

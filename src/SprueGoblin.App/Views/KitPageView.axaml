@@ -1,0 +1,158 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SprueGoblin.App.ViewModels"
+             xmlns:res="using:SprueGoblin.App.Resources"
+             x:Class="SprueGoblin.App.Views.KitPageView"
+             x:DataType="vm:KitPageViewModel"
+             Background="{StaticResource WindowBackgroundBrush}">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.muted">
+      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+      <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
+    </Style>
+    <Style Selector="TextBlock.section">
+      <Setter Property="FontSize" Value="{StaticResource SubtitleFontSize}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Margin" Value="0,18,0,10" />
+    </Style>
+
+    <!-- Part tiles: a toggle per part, the selection shown by a green border. Same border width in both states,
+         so selecting doesn't shift the layout. -->
+    <Style Selector="ToggleButton.part">
+      <Setter Property="Width" Value="176" />
+      <Setter Property="Margin" Value="0,0,12,12" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="{StaticResource CardCornerRadius}" />
+      <Setter Property="BorderThickness" Value="2" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Background" Value="{StaticResource CardBrush}" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="ToggleButton.part /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource CardBrush}" />
+    </Style>
+    <Style Selector="ToggleButton.part:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource CardHoverBrush}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="ToggleButton.part:checked /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource CardHoverBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource GoblinGreenBrush}" />
+    </Style>
+    <Style Selector="ToggleButton.part:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource RaisedBrush}" />
+    </Style>
+    <!-- Fluent puts light text on checked toggles, meant for an accent background; ours stays dark. -->
+    <Style Selector="ToggleButton.part:checked TextBlock">
+      <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+    </Style>
+    <Style Selector="ToggleButton.part:checked TextBlock.muted">
+      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+    </Style>
+
+    <Style Selector="Image.preview">
+      <Setter Property="Opacity" Value="0" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.2" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Image.preview.loaded">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+  </UserControl.Styles>
+
+  <DockPanel>
+    <!-- Header: back, title, what is known, and the ways out to the folder and the source page. -->
+    <DockPanel DockPanel.Dock="Top" Margin="18,16,26,8">
+      <Button DockPanel.Dock="Left" Classes="subtle" Content="←" FontSize="{StaticResource TitleFontSize}"
+              Padding="10,2" Margin="0,0,10,0" VerticalAlignment="Top"
+              Command="{Binding CloseCommand}" HotKey="Escape"
+              ToolTip.Tip="{x:Static res:KitStrings.Back}" AutomationProperties.Name="{x:Static res:KitStrings.Back}" />
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+        <Button Content="{Binding SourceText}" Command="{Binding OpenSourceCommand}" IsVisible="{Binding HasSource}" />
+        <Button Content="{x:Static res:KitStrings.ShowInFolder}" Command="{Binding ShowInFolderCommand}" />
+      </StackPanel>
+      <StackPanel Spacing="4">
+        <TextBlock Text="{Binding Title}" FontSize="{StaticResource HeroFontSize}" FontWeight="SemiBold"
+                   TextWrapping="Wrap" />
+        <TextBlock Classes="muted" Text="{Binding Info}" FontSize="{StaticResource BodyFontSize}" TextWrapping="Wrap" />
+      </StackPanel>
+    </DockPanel>
+
+    <!-- Action bar: what is selected and what to do with it. -->
+    <Border DockPanel.Dock="Bottom" Background="{StaticResource PanelBrush}" Padding="26,10">
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Classes="accent" Content="{x:Static res:KitStrings.OpenInSlicer}"
+                Command="{Binding OpenInSlicerCommand}" />
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" Margin="0,0,16,0">
+          <Button Classes="subtle" Content="{x:Static res:KitStrings.SelectUnsupported}" Command="{Binding SelectUnsupportedPartsCommand}" />
+          <Button Classes="subtle" Content="{x:Static res:KitStrings.SelectAll}" Command="{Binding SelectAllCommand}" />
+          <Button Classes="subtle" Content="{x:Static res:KitStrings.SelectNone}" Command="{Binding SelectNoneCommand}" />
+        </StackPanel>
+        <StackPanel VerticalAlignment="Center" Spacing="2">
+          <TextBlock Text="{Binding SelectionText}" />
+          <TextBlock Classes="muted" Text="{Binding Message}" IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <ScrollViewer Padding="26,0,26,16">
+      <StackPanel>
+        <TextBlock Text="{Binding Description}" TextWrapping="Wrap" MaxWidth="900" HorizontalAlignment="Left"
+                   Foreground="{StaticResource MutedTextBrush}" Margin="0,6,0,0" MaxLines="6" TextTrimming="WordEllipsis"
+                   IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+        <StackPanel IsVisible="{Binding HasPictures}">
+          <TextBlock Classes="section" Text="{x:Static res:KitStrings.Pictures}" />
+          <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+            <ItemsControl ItemsSource="{Binding Pictures}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Orientation="Horizontal" Spacing="12" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:PictureViewModel">
+                  <Border Height="200" MinWidth="120" CornerRadius="{StaticResource CardCornerRadius}" ClipToBounds="True"
+                          Background="{StaticResource PanelBrush}" Margin="0,0,0,8">
+                    <Image Classes="preview" Source="{Binding Image}" Stretch="Uniform"
+                           Classes.loaded="{Binding Image, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </StackPanel>
+
+        <TextBlock Classes="section" Text="{x:Static res:KitStrings.Parts}" />
+        <ItemsControl ItemsSource="{Binding Parts}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:PartViewModel">
+              <ToggleButton Classes="part" IsChecked="{Binding IsSelected}" ToolTip.Tip="{Binding PathInKit}">
+                <StackPanel>
+                  <Border Height="172" CornerRadius="10,10,0,0" ClipToBounds="True" Background="{StaticResource PanelBrush}">
+                    <Image Classes="preview" Source="{Binding Preview}" Stretch="Uniform" Margin="8"
+                           Classes.loaded="{Binding Preview, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  </Border>
+                  <StackPanel Margin="10,8,10,10" Spacing="2">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Classes="muted" Text="{Binding Labels}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Classes="muted" Text="{Binding FactsText}" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                </StackPanel>
+              </ToggleButton>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

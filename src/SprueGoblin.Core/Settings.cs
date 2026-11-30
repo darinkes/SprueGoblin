@@ -8,6 +8,9 @@ public sealed class AppSettings
 {
     /// <summary>The folders SprueGoblin scans for models. Empty until the user has picked one.</summary>
     public List<string> LibraryFolders { get; set; } = [];
+
+    /// <summary>The slicer to open parts in; null for Bambu Studio where it is usually installed.</summary>
+    public string? SlicerPath { get; set; }
 }
 
 public static class SettingsStore

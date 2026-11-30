@@ -151,7 +151,7 @@ public sealed partial class CatalogDatabase : IDisposable
                     Creator: NullableString(reader, 3),
                     Site: NullableString(reader, 4),
                     PartCount: reader.GetInt32(5),
-                    CoverPicturePath: coverPicture is null ? null : Path.Combine(reader.GetString(6), coverPicture),
+                    CoverPicturePath: coverPicture is null ? null : LibraryLayout.FullPath(reader.GetString(6), coverPicture),
                     CoverFingerprint: NullableString(reader, 8)));
             }
 
@@ -259,7 +259,7 @@ public sealed partial class CatalogDatabase : IDisposable
             using SqliteDataReader reader = command.ExecuteReader();
             while (reader.Read())
             {
-                files.Add((reader.GetInt64(0), Path.Combine(reader.GetString(1), reader.GetString(2))));
+                files.Add((reader.GetInt64(0), LibraryLayout.FullPath(reader.GetString(1), reader.GetString(2))));
             }
 
             return files;
@@ -343,7 +343,7 @@ public sealed partial class CatalogDatabase : IDisposable
             {
                 candidates.Add(new PreviewCandidate(
                     Fingerprint: reader.GetString(0),
-                    Path: Path.Combine(reader.GetString(1), reader.GetString(2)),
+                    Path: LibraryLayout.FullPath(reader.GetString(1), reader.GetString(2)),
                     Kind: Enum.Parse<FileKind>(reader.GetString(3)),
                     RendererVersion: reader.IsDBNull(4) ? null : reader.GetInt32(4),
                     HasFailed: reader.GetInt64(5) != 0));
@@ -391,6 +391,34 @@ public sealed partial class CatalogDatabase : IDisposable
             command.Parameters.AddWithValue("$version", rendererVersion);
             command.Parameters.AddWithValue("$error", error);
             command.ExecuteNonQuery();
+        }
+    }
+
+    /// <summary>The facts of every measured part of a kit, by fingerprint.</summary>
+    public IReadOnlyDictionary<string, MeshFacts> GetMeshFactsForKit(long kitId)
+    {
+        lock (_lock)
+        {
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = """
+                SELECT DISTINCT p.fingerprint, p.triangles, p.min_x, p.min_y, p.min_z, p.max_x, p.max_y, p.max_z, p.volume
+                FROM files f JOIN mesh_previews p ON p.fingerprint = f.fingerprint
+                WHERE f.kit_id = $kit AND p.error IS NULL
+                """;
+            command.Parameters.AddWithValue("$kit", kitId);
+
+            Dictionary<string, MeshFacts> facts = [];
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                facts[reader.GetString(0)] = new MeshFacts(
+                    TriangleCount: reader.GetInt64(1),
+                    Minimum: new System.Numerics.Vector3(reader.GetFloat(2), reader.GetFloat(3), reader.GetFloat(4)),
+                    Maximum: new System.Numerics.Vector3(reader.GetFloat(5), reader.GetFloat(6), reader.GetFloat(7)),
+                    Volume: reader.GetDouble(8));
+            }
+
+            return facts;
         }
     }
 

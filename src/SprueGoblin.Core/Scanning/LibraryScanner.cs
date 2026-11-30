@@ -167,7 +167,7 @@ public sealed class LibraryScanner(CatalogDatabase catalog, TimeProvider? timePr
         /// </summary>
         private LibraryFile? Describe(string relativePath)
         {
-            string path = Path.Combine(root, relativePath);
+            string path = LibraryLayout.FullPath(root, relativePath);
             knownFiles.TryGetValue(relativePath, out LibraryFile? known);
             try
             {

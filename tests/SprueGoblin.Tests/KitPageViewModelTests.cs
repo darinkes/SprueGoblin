@@ -1,0 +1,194 @@
+using Avalonia.Media.Imaging;
+using SprueGoblin.App.Services;
+using SprueGoblin.App.ViewModels;
+using SprueGoblin.Core.Catalog;
+using SprueGoblin.Core.Scanning;
+using SprueGoblin.Meshes;
+using SprueGoblin.Tests.Meshes;
+using SprueGoblin.Tests.Scanning;
+
+namespace SprueGoblin.Tests;
+
+public sealed class KitPageViewModelTests : IDisposable
+{
+    private readonly TemporaryFolder _data = new();
+    private readonly TestLibrary _library = new();
+    private readonly CatalogDatabase _catalog;
+    private readonly PreviewStore _store;
+    private readonly FakeSystem _system = new();
+
+    public KitPageViewModelTests()
+    {
+        _catalog = new CatalogDatabase(_data.Combine("catalog.db"));
+        _store = new PreviewStore(_data.Combine("thumbnails"));
+    }
+
+    public void Dispose()
+    {
+        _catalog.Dispose();
+        _library.Dispose();
+        _data.Dispose();
+    }
+
+    [Fact]
+    public async Task Page_ShowsWhatIsKnown()
+    {
+        _library
+            .Text("dusk_guard/Pike goblins/README.txt", "Pike goblins by MakerMoss on Thingiverse: https://www.thingiverse.com/thing:1")
+            .Text("dusk_guard/Pike goblins/LICENSE.txt", "This thing was created by Thingiverse user MakerMoss, and is licensed under cc.")
+            .Add("dusk_guard/Pike goblins/files/Body_1.stl", Cube())
+            .Png("dusk_guard/Pike goblins/images/0123456789abcdef0123456789abcdef_preview_featured.jpg");
+
+        KitPageViewModel page = await Open("Pike goblins");
+
+        Assert.Equal("Pike goblins", page.Title);
+        Assert.Equal("by MakerMoss · dusk_guard · CC BY", page.Info);
+        Assert.Equal("Open on Thingiverse", page.SourceText);
+        PartViewModel part = Assert.Single(page.Parts);
+        Assert.Equal("Body 1", part.Name);
+        Assert.Equal("Torso", part.Labels);
+        Assert.Equal("10 × 10 × 10 mm · 12 triangles", part.FactsText);
+        Assert.Single(page.Pictures);
+    }
+
+    [Fact]
+    public async Task UnsupportedParts_AreSelectedAtFirst()
+    {
+        _library
+            .Add("devils/Brass Behemoth/Supported/BB1_Body (Supported).stl", Cube())
+            .Add("devils/Brass Behemoth/Unsupported/BB1_Body.stl", Cube(2))
+            .Add("devils/Brass Behemoth/Unsupported/BB1_Wing.stl", Cube(3));
+
+        KitPageViewModel page = await Open("Brass Behemoth");
+
+        Assert.Equal(["BB1 Body", "BB1 Wing"], page.Parts.Where(part => part.IsSelected).Select(part => part.Name));
+        Assert.False(page.Parts[0].IsSupported, "Unsupported parts come first.");
+        Assert.Equal("2 of 3 parts selected", page.SelectionText);
+        Assert.Equal("Supported", page.Parts.Single(part => part.IsSupported).Labels.Split(" · ")[^1]);
+    }
+
+    [Fact]
+    public async Task KitWithSupportedPartsOnly_HasThemAllSelected()
+    {
+        _library.Add("devils/Scorchbrand/Supported/body.stl", Cube()).Add("devils/Scorchbrand/Supported/wing.stl", Cube(2));
+
+        KitPageViewModel page = await Open("Scorchbrand");
+
+        Assert.All(page.Parts, part => Assert.True(part.IsSelected));
+    }
+
+    [Fact]
+    public async Task BigKit_StartsWithNothingSelected()
+    {
+        for (int index = 0; index < 25; index++)
+        {
+            _library.Add($"cinder/nether_files/bit {index}.stl", Cube(index + 1));
+        }
+
+        KitPageViewModel page = await Open("nether files");
+
+        Assert.DoesNotContain(page.Parts, part => part.IsSelected);
+        Assert.False(page.OpenInSlicerCommand.CanExecute(null));
+
+        page.SelectUnsupportedPartsCommand.Execute(null);
+
+        Assert.All(page.Parts, part => Assert.True(part.IsSelected));
+    }
+
+    [Fact]
+    public async Task OpenInSlicer_SendsTheSelectedFiles()
+    {
+        _library.Add("cinder/Kit/a.stl", Cube()).Add("cinder/Kit/b.stl", Cube(2));
+        KitPageViewModel page = await Open("Kit");
+        page.Parts[1].IsSelected = false;
+
+        page.OpenInSlicerCommand.Execute(null);
+
+        Assert.Equal([_library.FullPath("cinder/Kit/a.stl")], _system.OpenedInSlicer);
+        Assert.Equal("Sent 1 parts to the slicer.", page.Message);
+    }
+
+    [Fact]
+    public async Task OpenInSlicer_WithoutSlicer_SaysWhatToDo()
+    {
+        _library.Add("cinder/Kit/a.stl", Cube());
+        KitPageViewModel page = await Open("Kit");
+        _system.HasSlicer = false;
+
+        page.OpenInSlicerCommand.Execute(null);
+
+        Assert.StartsWith("No slicer found.", page.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ShowInFolder_RevealsTheFirstPart()
+    {
+        _library.Add("cinder/Kit/files/a.stl", Cube());
+        KitPageViewModel page = await Open("Kit");
+
+        page.ShowInFolderCommand.Execute(null);
+
+        Assert.Equal(_library.FullPath("cinder/Kit/files/a.stl"), _system.Revealed);
+    }
+
+    [Fact]
+    public async Task Close_GoesBackToTheLibrary()
+    {
+        _library.Add("cinder/Kit/a.stl", Cube());
+        bool closed = false;
+        KitPageViewModel page = await Open("Kit", () => closed = true);
+
+        page.CloseCommand.Execute(null);
+
+        Assert.True(closed);
+    }
+
+    private static byte[] Cube(float size = 10)
+    {
+        return MeshFiles.BinaryStl([.. Shapes.Cube(size).Triangles()]);
+    }
+
+    private async Task<KitPageViewModel> Open(string title, Action? close = null)
+    {
+        await new LibraryScanner(_catalog).ScanAsync(_library.Root, progress: null, CancellationToken.None);
+        await new PreviewWorker(_catalog, _store, mainSize: 32, sheetCellSize: 24).RunAsync(progress: null, CancellationToken.None);
+        long kitId = _catalog.Search("").Single(kit => kit.Title == title).Id;
+        return new KitPageViewModel(_catalog, kitId, _store, new NoImages(), _system, close ?? (() => { }));
+    }
+
+    private sealed class NoImages : IImageLoader
+    {
+        public Task<Bitmap?> LoadAsync(string path, int width, CancellationToken cancellationToken)
+        {
+            return Task.FromResult<Bitmap?>(null);
+        }
+    }
+
+    private sealed class FakeSystem : ISystemActions
+    {
+        public bool HasSlicer { get; set; } = true;
+
+        public List<string> OpenedInSlicer { get; } = [];
+
+        public string? Revealed { get; private set; }
+
+        public bool OpenInSlicer(IReadOnlyList<string> files)
+        {
+            if (HasSlicer)
+            {
+                OpenedInSlicer.AddRange(files);
+            }
+
+            return HasSlicer;
+        }
+
+        public void Reveal(string path)
+        {
+            Revealed = path;
+        }
+
+        public void OpenWebPage(string url)
+        {
+        }
+    }
+}

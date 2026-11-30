@@ -20,24 +20,41 @@ public sealed partial class LibraryViewModel : ObservableObject
     private readonly LibraryScanner _scanner;
     private readonly PreviewWorker _previewWorker;
     private readonly ICoverLoader _covers;
+    private readonly Func<long, Action, KitPageViewModel>? _openKit;
 
     // Cards are kept across searches, so a cover is decoded once and not again on every keystroke.
     private readonly Dictionary<long, KitCardViewModel> _cards = [];
 
+    /// <param name="openKit">Makes the page of a kit; the action it gets closes the page again.</param>
     public LibraryViewModel(
         CatalogDatabase catalog,
         IReadOnlyList<string> libraryFolders,
         PreviewWorker previewWorker,
-        ICoverLoader covers)
+        ICoverLoader covers,
+        Func<long, Action, KitPageViewModel>? openKit = null)
     {
         _catalog = catalog;
         _libraryFolders = libraryFolders;
         _scanner = new LibraryScanner(catalog);
         _previewWorker = previewWorker;
         _covers = covers;
+        _openKit = openKit;
     }
 
     public ObservableCollection<KitCardViewModel> Kits { get; } = [];
+
+    /// <summary>The kit page shown over the grid; null while the grid is shown. The grid keeps its place meanwhile.</summary>
+    [ObservableProperty]
+    public partial KitPageViewModel? CurrentKit { get; set; }
+
+    [RelayCommand]
+    private void OpenKit(KitCardViewModel? card)
+    {
+        if (card is not null && _openKit is not null)
+        {
+            CurrentKit = _openKit(card.Id, () => CurrentKit = null);
+        }
+    }
 
     [ObservableProperty]
     public partial string SearchText { get; set; } = "";
@@ -110,12 +127,18 @@ public sealed partial class LibraryViewModel : ObservableObject
 
         var progress = new Progress<PreviewProgress>(preview =>
             Status = Texts.Format(LibraryStrings.RenderingPreviews, preview.Done, preview.Total));
+
+        // Created here on the UI thread, a Progress posts each report back to it: the open kit page may show
+        // the new preview, which must happen there.
+        IProgress<string> renderedOnUiThread = new Progress<string>(fingerprint => _ = CurrentKit?.ShowRenderedAsync(fingerprint));
         await _previewWorker.RunAsync(progress, cancellationToken, coverParts, fingerprint =>
         {
             foreach (KitCardViewModel card in cardsByCoverPart[fingerprint])
             {
                 _covers.LoadOne(card);
             }
+
+            renderedOnUiThread.Report(fingerprint);
         });
     }
 

@@ -64,7 +64,7 @@ public static class KitAnalyzer
 
         try
         {
-            return File.ReadAllText(Path.Combine(root, file.RelativePath));
+            return File.ReadAllText(LibraryLayout.FullPath(root, file.RelativePath));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -81,7 +81,7 @@ public static class KitAnalyzer
     {
         try
         {
-            return FindCultsCreatorInFolders(Path.Combine(root, kitPath), kitName);
+            return FindCultsCreatorInFolders(LibraryLayout.FullPath(root, kitPath), kitName);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

@@ -1,0 +1,246 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using SprueGoblin.App.Resources;
+using SprueGoblin.App.Services;
+using SprueGoblin.Core.Catalog;
+using SprueGoblin.Core.Scanning;
+using SprueGoblin.Meshes;
+
+namespace SprueGoblin.App.ViewModels;
+
+/// <summary>
+/// One kit: what is known about it, its pictures, and its parts with their previews, to pick and open in the
+/// slicer.
+/// </summary>
+public sealed partial class KitPageViewModel : ObservableObject
+{
+    // Unsupported parts are selected by default, but a big kit is better picked from by hand than sent whole.
+    private const int MaximumDefaultSelection = 20;
+    private const int PartPreviewWidth = 240;
+    private const int PictureWidth = 480;
+
+    private readonly ISystemActions _system;
+    private readonly PreviewStore _previews;
+    private readonly IImageLoader _images;
+    private readonly Action _close;
+    private readonly CancellationTokenSource _loading = new();
+    private readonly string _kitFolder;
+
+    public KitPageViewModel(
+        CatalogDatabase catalog,
+        long kitId,
+        PreviewStore previews,
+        IImageLoader images,
+        ISystemActions system,
+        Action close)
+    {
+        _system = system;
+        _close = close;
+        CatalogKit kit = catalog.GetKit(kitId) ?? throw new ArgumentException($"There is no kit {kitId}.", nameof(kitId));
+        Kit = kit;
+        _kitFolder = LibraryLayout.FullPath(kit.RootPath, kit.RelativePath);
+
+        IReadOnlyList<CatalogFile> files = catalog.GetFiles(kitId);
+        IReadOnlyDictionary<string, MeshFacts> facts = catalog.GetMeshFactsForKit(kitId);
+        // Unsupported parts first: they are what a filament printer needs.
+        Parts = [.. files
+            .Where(file => file.Kind.IsMesh())
+            .Select(file => new PartViewModel(file, FullPath(file), PathInKit(file), facts.GetValueOrDefault(file.Fingerprint), OnSelectionChanged))
+            .OrderBy(part => part.IsSupported)];
+        _previews = previews;
+        _images = images;
+        Pictures = [.. files
+            .Where(file => file.Kind == FileKind.Image && file.IsBestPicture && file.PictureOf is null)
+            .Select(file => new PictureViewModel(FullPath(file)))];
+
+        SelectUnsupported(onlyIfFew: true);
+        _ = LoadImagesAsync(previews, images, _loading.Token);
+    }
+
+    public CatalogKit Kit { get; }
+
+    public string Title => Kit.DisplayTitle;
+
+    /// <summary>"by MakerSun · dusk_guard · CC BY-NC-SA · published 30/11/2017", what is known of it.</summary>
+    public string Info
+    {
+        get
+        {
+            List<string> parts = [];
+            if (Kit.Source.Creator is { } creator)
+            {
+                parts.Add(Texts.Format(KitStrings.ByCreator, creator));
+            }
+
+            parts.Add(Kit.Collection);
+            if (Kit.Source.License is { } license)
+            {
+                parts.Add(license);
+            }
+
+            if (Kit.Source.PublishedOn is { } published)
+            {
+                parts.Add(Texts.Format(KitStrings.PublishedOn, published));
+            }
+
+            if (Kit.DownloadedOn is { } downloaded)
+            {
+                parts.Add(Texts.Format(KitStrings.DownloadedOn, downloaded));
+            }
+
+            return string.Join(" · ", parts.Where(part => part.Length > 0));
+        }
+    }
+
+    public string? Description => Kit.Source.Description;
+
+    public bool HasSource => Kit.Source.Url is not null;
+
+    public string SourceText => Kit.Source.Site is { } site ? Texts.Format(KitStrings.OpenSource, site) : KitStrings.OpenSourceUnnamed;
+
+    public IReadOnlyList<PartViewModel> Parts { get; }
+
+    public IReadOnlyList<PictureViewModel> Pictures { get; }
+
+    public bool HasPictures => Pictures.Count > 0;
+
+    public string SelectionText => Texts.Format(KitStrings.Selected, SelectedParts.Count, Parts.Count);
+
+    /// <summary>A message after an action, such as a missing slicer; null when there is nothing to say.</summary>
+    [ObservableProperty]
+    public partial string? Message { get; set; }
+
+    private List<PartViewModel> SelectedParts => [.. Parts.Where(part => part.IsSelected)];
+
+    /// <summary>Shows a preview rendered while the page is open; call on the UI thread.</summary>
+    public async Task ShowRenderedAsync(string fingerprint)
+    {
+        foreach (PartViewModel part in Parts.Where(part => part.File.Fingerprint == fingerprint && part.Preview is null))
+        {
+            try
+            {
+                part.Preview = await _images.LoadAsync(_previews.MainPath(fingerprint), PartPreviewWidth, _loading.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                // The page was closed meanwhile.
+                return;
+            }
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(HasSelection))]
+    private void OpenInSlicer()
+    {
+        List<PartViewModel> selected = SelectedParts;
+        bool opened = _system.OpenInSlicer([.. selected.Select(part => part.FullPath)]);
+        Message = opened ? Texts.Format(KitStrings.OpenedInSlicer, selected.Count) : KitStrings.NoSlicer;
+    }
+
+    private bool HasSelection()
+    {
+        return Parts.Any(part => part.IsSelected);
+    }
+
+    [RelayCommand]
+    private void ShowInFolder()
+    {
+        // A loose kit is a single file; a kit folder is shown with its first part selected.
+        string target = Kit.IsLooseFile ? _kitFolder : Parts.FirstOrDefault()?.FullPath ?? _kitFolder;
+        _system.Reveal(target);
+    }
+
+    [RelayCommand]
+    private void OpenSource()
+    {
+        if (Kit.Source.Url is { } url)
+        {
+            _system.OpenWebPage(url);
+        }
+    }
+
+    [RelayCommand]
+    private void SelectAll()
+    {
+        SetSelection(_ => true);
+    }
+
+    [RelayCommand]
+    private void SelectNone()
+    {
+        SetSelection(_ => false);
+    }
+
+    [RelayCommand]
+    private void SelectUnsupportedParts()
+    {
+        SelectUnsupported(onlyIfFew: false);
+    }
+
+    [RelayCommand]
+    private void Close()
+    {
+        _loading.Cancel();
+        _close();
+    }
+
+    /// <summary>
+    /// Selects the parts without supports, the useful ones for a filament printer; if every part has supports,
+    /// all of them. With <paramref name="onlyIfFew"/>, a selection of more than a few parts is left empty.
+    /// </summary>
+    private void SelectUnsupported(bool onlyIfFew)
+    {
+        bool hasUnsupported = Parts.Any(part => !part.IsSupported);
+        Func<PartViewModel, bool> wanted = hasUnsupported ? part => !part.IsSupported : _ => true;
+        int count = Parts.Count(wanted);
+        if (onlyIfFew && count > MaximumDefaultSelection)
+        {
+            SetSelection(_ => false);
+            return;
+        }
+
+        SetSelection(wanted);
+    }
+
+    private void SetSelection(Func<PartViewModel, bool> isSelected)
+    {
+        foreach (PartViewModel part in Parts)
+        {
+            part.IsSelected = isSelected(part);
+        }
+    }
+
+    private void OnSelectionChanged()
+    {
+        OnPropertyChanged(nameof(SelectionText));
+        OpenInSlicerCommand.NotifyCanExecuteChanged();
+    }
+
+    private string FullPath(CatalogFile file)
+    {
+        return LibraryLayout.FullPath(Kit.RootPath, file.RelativePath);
+    }
+
+    private string PathInKit(CatalogFile file)
+    {
+        return Kit.IsLooseFile ? Path.GetFileName(file.RelativePath) : file.RelativePath[(Kit.RelativePath.Length + 1)..];
+    }
+
+    /// <summary>Pictures first, they are few and at the top; then the parts' previews in list order.</summary>
+    private async Task LoadImagesAsync(PreviewStore previews, IImageLoader images, CancellationToken cancellationToken)
+    {
+        try
+        {
+            IEnumerable<Task> pictures = Pictures.Select(async picture =>
+                picture.Image = await images.LoadAsync(picture.FullPath, PictureWidth, cancellationToken));
+            await Task.WhenAll(pictures);
+            IEnumerable<Task> parts = Parts.Select(async part =>
+                part.Preview = await images.LoadAsync(previews.MainPath(part.File.Fingerprint), PartPreviewWidth, cancellationToken));
+            await Task.WhenAll(parts);
+        }
+        catch (OperationCanceledException)
+        {
+            // The page was closed before everything was shown.
+        }
+    }
+}

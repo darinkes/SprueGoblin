@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SprueGoblin.App.ViewModels"
              xmlns:res="using:SprueGoblin.App.Resources"
+             xmlns:views="using:SprueGoblin.App.Views"
              x:Class="SprueGoblin.App.Views.LibraryView"
              x:DataType="vm:LibraryViewModel">
   <UserControl.Styles>
@@ -53,56 +54,64 @@
     </Style>
   </UserControl.Styles>
 
-  <DockPanel>
-    <DockPanel DockPanel.Dock="Top" Margin="26,20,26,8">
-      <TextBox DockPanel.Dock="Right" Width="320" VerticalAlignment="Center"
-               Text="{Binding SearchText}"
-               PlaceholderText="{x:Static res:LibraryStrings.SearchPlaceholder}"
-               AutomationProperties.Name="{x:Static res:LibraryStrings.SearchPlaceholder}" />
-      <TextBlock Text="{x:Static res:LibraryStrings.Title}" VerticalAlignment="Center"
-                 FontSize="{StaticResource HeroFontSize}" FontWeight="SemiBold" />
+  <Panel>
+    <DockPanel IsVisible="{Binding CurrentKit, Converter={x:Static ObjectConverters.IsNull}}">
+      <DockPanel DockPanel.Dock="Top" Margin="26,20,26,8">
+        <TextBox DockPanel.Dock="Right" Width="320" VerticalAlignment="Center"
+                 Text="{Binding SearchText}"
+                 PlaceholderText="{x:Static res:LibraryStrings.SearchPlaceholder}"
+                 AutomationProperties.Name="{x:Static res:LibraryStrings.SearchPlaceholder}" />
+        <TextBlock Text="{x:Static res:LibraryStrings.Title}" VerticalAlignment="Center"
+                   FontSize="{StaticResource HeroFontSize}" FontWeight="SemiBold" />
+      </DockPanel>
+
+      <Border DockPanel.Dock="Bottom" Background="{StaticResource PanelBrush}" Padding="26,8">
+        <TextBlock Classes="muted" Text="{Binding Status}" TextTrimming="CharacterEllipsis" />
+      </Border>
+
+      <Panel>
+        <ListBox x:Name="KitList" ItemsSource="{Binding Kits}" Background="Transparent" Padding="19,4,12,20"
+                 DoubleTapped="OnKitDoubleTapped" KeyDown="OnKitKeyDown">
+          <ListBox.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel HorizontalAlignment="Left" />
+            </ItemsPanelTemplate>
+          </ListBox.ItemsPanel>
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:KitCardViewModel">
+              <StackPanel Width="220">
+                <!-- Rounded top corners follow the card; a plain clip would leave square corners poking out. -->
+                <Border Height="220" CornerRadius="10,10,0,0" ClipToBounds="True"
+                        Background="{StaticResource PanelBrush}">
+                  <Panel>
+                    <TextBlock Classes="muted" Text="{x:Static res:LibraryStrings.NoPreviewYet}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                               IsVisible="{Binding Cover, Converter={x:Static ObjectConverters.IsNull}}" />
+                    <Image Classes="cover" Source="{Binding Cover}"
+                           Classes.photo="{Binding IsCoverPhoto}"
+                           Classes.loaded="{Binding Cover, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  </Panel>
+                </Border>
+                <StackPanel Margin="12,10,12,12" Spacing="3">
+                  <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                             ToolTip.Tip="{Binding Title}" />
+                  <TextBlock Classes="muted" Text="{Binding Details}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+
+        <TextBlock Text="{Binding EmptyText}" IsVisible="{Binding EmptyText, Converter={x:Static ObjectConverters.IsNotNull}}"
+                   Foreground="{StaticResource MutedTextBrush}" FontSize="{StaticResource BodyFontSize}"
+                   HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="480"
+                   TextAlignment="Center" />
+      </Panel>
     </DockPanel>
 
-    <Border DockPanel.Dock="Bottom" Background="{StaticResource PanelBrush}" Padding="26,8">
-      <TextBlock Classes="muted" Text="{Binding Status}" TextTrimming="CharacterEllipsis" />
-    </Border>
-
-    <Panel>
-      <ListBox x:Name="KitList" ItemsSource="{Binding Kits}" Background="Transparent" Padding="19,4,12,20">
-        <ListBox.ItemsPanel>
-          <ItemsPanelTemplate>
-            <WrapPanel HorizontalAlignment="Left" />
-          </ItemsPanelTemplate>
-        </ListBox.ItemsPanel>
-        <ListBox.ItemTemplate>
-          <DataTemplate x:DataType="vm:KitCardViewModel">
-            <StackPanel Width="220">
-              <!-- Rounded top corners follow the card; a plain clip would leave square corners poking out. -->
-              <Border Height="220" CornerRadius="10,10,0,0" ClipToBounds="True"
-                      Background="{StaticResource PanelBrush}">
-                <Panel>
-                  <TextBlock Classes="muted" Text="{x:Static res:LibraryStrings.NoPreviewYet}"
-                             HorizontalAlignment="Center" VerticalAlignment="Center"
-                             IsVisible="{Binding Cover, Converter={x:Static ObjectConverters.IsNull}}" />
-                  <Image Classes="cover" Source="{Binding Cover}"
-                         Classes.photo="{Binding IsCoverPhoto}"
-                         Classes.loaded="{Binding Cover, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                </Panel>
-              </Border>
-              <StackPanel Margin="12,10,12,12" Spacing="3">
-                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
-                           ToolTip.Tip="{Binding Title}" />
-                <TextBlock Classes="muted" Text="{Binding Details}" TextTrimming="CharacterEllipsis" />
-              </StackPanel>
-            </StackPanel>
-          </DataTemplate>
-        </ListBox.ItemTemplate>
-      </ListBox>
-
-      <TextBlock Text="{Binding EmptyText}" IsVisible="{Binding EmptyText, Converter={x:Static ObjectConverters.IsNotNull}}"
-                 Foreground="{StaticResource MutedTextBrush}" FontSize="{StaticResource BodyFontSize}"
-                 HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="480"
-                 TextAlignment="Center" />
+    <!-- Visibility on a wrapper: on the page itself it would bind against the page's own data context. -->
+    <Panel IsVisible="{Binding CurrentKit, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <views:KitPageView DataContext="{Binding CurrentKit}" />
     </Panel>
-  </DockPanel>
+  </Panel>
 </UserControl>

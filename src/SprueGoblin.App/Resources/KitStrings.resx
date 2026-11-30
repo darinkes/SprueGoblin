@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Back" xml:space="preserve">
+    <value>Back to the library</value>
+  </data>
+  <data name="Parts" xml:space="preserve">
+    <value>Parts</value>
+  </data>
+  <data name="Pictures" xml:space="preserve">
+    <value>Pictures</value>
+  </data>
+  <data name="ShowInFolder" xml:space="preserve">
+    <value>Show in folder</value>
+  </data>
+  <data name="OpenSource" xml:space="preserve">
+    <value>Open on {0}</value>
+  </data>
+  <data name="OpenSourceUnnamed" xml:space="preserve">
+    <value>Open source page</value>
+  </data>
+  <data name="OpenInSlicer" xml:space="preserve">
+    <value>Open in slicer</value>
+  </data>
+  <data name="SelectUnsupported" xml:space="preserve">
+    <value>Unsupported only</value>
+  </data>
+  <data name="SelectAll" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="SelectNone" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="Selected" xml:space="preserve">
+    <value>{0} of {1} parts selected</value>
+  </data>
+  <data name="NoSlicer" xml:space="preserve">
+    <value>No slicer found. Install Bambu Studio, or choose your slicer in the settings.</value>
+  </data>
+  <data name="OpenedInSlicer" xml:space="preserve">
+    <value>Sent {0} parts to the slicer.</value>
+  </data>
+  <data name="PartFacts" xml:space="preserve">
+    <value>{0:0} × {1:0} × {2:0} mm · {3:N0} triangles</value>
+  </data>
+  <data name="ByCreator" xml:space="preserve">
+    <value>by {0}</value>
+  </data>
+  <data name="PublishedOn" xml:space="preserve">
+    <value>published {0:d}</value>
+  </data>
+  <data name="DownloadedOn" xml:space="preserve">
+    <value>downloaded {0:d}</value>
+  </data>
+  <data name="Supported" xml:space="preserve">
+    <value>Supported</value>
+  </data>
+  <data name="Presupported" xml:space="preserve">
+    <value>Pre-supported</value>
+  </data>
+  <data name="Unsupported" xml:space="preserve">
+    <value>Unsupported</value>
+  </data>
+  <data name="RoleHead" xml:space="preserve">
+    <value>Head</value>
+  </data>
+  <data name="RoleTorso" xml:space="preserve">
+    <value>Torso</value>
+  </data>
+  <data name="RoleArm" xml:space="preserve">
+    <value>Arm</value>
+  </data>
+  <data name="RoleLeg" xml:space="preserve">
+    <value>Leg</value>
+  </data>
+  <data name="RoleBackpack" xml:space="preserve">
+    <value>Backpack</value>
+  </data>
+  <data name="RoleShoulder" xml:space="preserve">
+    <value>Shoulder</value>
+  </data>
+  <data name="RoleWing" xml:space="preserve">
+    <value>Wing</value>
+  </data>
+  <data name="RoleShield" xml:space="preserve">
+    <value>Shield</value>
+  </data>
+  <data name="RoleWeapon" xml:space="preserve">
+    <value>Weapon</value>
+  </data>
+  <data name="RoleBase" xml:space="preserve">
+    <value>Base</value>
+  </data>
+</root>

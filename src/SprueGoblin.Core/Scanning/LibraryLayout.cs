@@ -88,6 +88,17 @@ public static class LibraryLayout
     }
 
     /// <summary>
+    /// The system's path of a file the catalog stores relative to <paramref name="root"/> with "/". On Linux
+    /// nothing changes ("\" stays part of a name); on Windows "/" becomes "\", which programs such as Explorer's
+    /// "/select" need.
+    /// </summary>
+    public static string FullPath(string root, string relativePath)
+    {
+        string systemPath = Path.DirectorySeparatorChar == '/' ? relativePath : relativePath.Replace('/', Path.DirectorySeparatorChar);
+        return Path.Combine(root, systemPath);
+    }
+
+    /// <summary>
     /// The relative path with "/" whatever the system uses, as the catalog stores it. Only the system's own
     /// separator is replaced: on Linux "\" is an ordinary character, as in "files\body.stl" from a Windows zip.
     /// </summary>

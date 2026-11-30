@@ -30,19 +30,20 @@ public partial class App : Application
                 SessionLibraryFolder = GetArgument(args, "--folder"),
             };
 
+            var window = new MainWindow();
             IReadOnlyList<string> folders = services.EffectiveLibraryFolders;
             LibraryViewModel? library = null;
             if (folders.Count > 0)
             {
                 var previewWorker = new PreviewWorker(services.Catalog, services.Previews);
                 var covers = new CoverLoader(services.Previews, new AvaloniaUiDispatcher());
-                library = new LibraryViewModel(services.Catalog, folders, previewWorker, covers);
+                var images = new ImageLoader();
+                var system = new SystemActions(services, () => window);
+                library = new LibraryViewModel(services.Catalog, folders, previewWorker, covers, (kitId, close) =>
+                    new KitPageViewModel(services.Catalog, kitId, services.Previews, images, system, close));
             }
 
-            var window = new MainWindow
-            {
-                DataContext = new MainWindowViewModel(folders, library),
-            };
+            window.DataContext = new MainWindowViewModel(folders, library);
 
             // Scanning starts once the window shows, so the kits the catalog already knows appear at once.
             window.Opened += (_, _) => library?.RefreshCommand.Execute(null);

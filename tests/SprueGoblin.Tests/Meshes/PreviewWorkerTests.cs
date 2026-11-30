@@ -48,6 +48,22 @@ public sealed class PreviewWorkerTests : IDisposable
     }
 
     [Fact]
+    public async Task FactsOfAKit_AreReadInOneGo()
+    {
+        _library.Add("cinder/Kit/cube.stl", MeshFiles.BinaryStl([.. Shapes.Cube(10).Triangles()]))
+            .Add("cinder/Kit/pyramid.stl", MeshFiles.BinaryStl([.. Shapes.Pyramid(10).Triangles()]))
+            .Add("cinder/Other/cube.stl", MeshFiles.BinaryStl([.. Shapes.Cube(20).Triangles()]));
+        await Scan();
+        await _worker.RunAsync(progress: null, CancellationToken.None);
+        long kitId = _catalog.Search("kit").Single(kit => kit.Title == "Kit").Id;
+
+        IReadOnlyDictionary<string, MeshFacts> facts = _catalog.GetMeshFactsForKit(kitId);
+
+        Assert.Equal(2, facts.Count);
+        Assert.Equal(12, facts[FingerprintOf("cinder/Kit/cube.stl")].TriangleCount);
+    }
+
+    [Fact]
     public async Task SecondRun_RendersNothing()
     {
         _library.Add("cinder/Kit/cube.stl", MeshFiles.BinaryStl([.. Shapes.Cube(10).Triangles()]));

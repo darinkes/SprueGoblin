@@ -71,7 +71,7 @@ public sealed class CatalogDatabaseTests : IDisposable
 
         KitSummary summary = Assert.Single(_catalog.Search(""));
 
-        Assert.Equal(Path.Combine(Path.GetFullPath(_root), "dusk_guard/Pike goblins/images/0123_preview_featured.jpg"), summary.CoverPicturePath);
+        Assert.Equal(LibraryLayout.FullPath(Path.GetFullPath(_root), "dusk_guard/Pike goblins/images/0123_preview_featured.jpg"), summary.CoverPicturePath);
     }
 
     [Fact]
