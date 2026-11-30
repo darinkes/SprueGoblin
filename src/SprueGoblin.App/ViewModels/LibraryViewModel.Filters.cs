@@ -8,13 +8,9 @@ namespace SprueGoblin.App.ViewModels;
 /// <summary>The library's filters and sort order, each a drop-down whose first entry means "all".</summary>
 public sealed partial class LibraryViewModel
 {
-    private static readonly FilterChoice s_allCollections = new(LibraryStrings.AllCollections, null);
     private static readonly FilterChoice s_allCreators = new(LibraryStrings.AllCreators, null);
     private static readonly FilterChoice s_allSources = new(LibraryStrings.AllSources, null);
     private static readonly FilterChoice s_allFactions = new(LibraryStrings.AllFactions, null);
-
-    [ObservableProperty]
-    public partial IReadOnlyList<FilterChoice> CollectionChoices { get; set; } = [s_allCollections];
 
     [ObservableProperty]
     public partial IReadOnlyList<FilterChoice> CreatorChoices { get; set; } = [s_allCreators];
@@ -66,9 +62,6 @@ public sealed partial class LibraryViewModel
 
     // Nullable because a drop-down briefly reports no selection while its list is replaced; null means "all".
     [ObservableProperty]
-    public partial FilterChoice? SelectedCollection { get; set; } = s_allCollections;
-
-    [ObservableProperty]
     public partial FilterChoice? SelectedCreator { get; set; } = s_allCreators;
 
     [ObservableProperty]
@@ -109,14 +102,16 @@ public sealed partial class LibraryViewModel
                 || query.FileType is not null
                 || query.Supports != SupportFilter.Any
                 || query.Role is not null
-                || query.Faction is not null;
+                || query.Faction is not null
+                || query.Tags is { Count: > 0 };
             return hasFilter || !string.IsNullOrWhiteSpace(query.Text);
         }
     }
 
     private KitQuery Query => new(
         Text: SearchText,
-        Collection: SelectedCollection?.Value as string,
+        Collection: SelectedCollection is { IsAll: false } collection ? collection.Name : null,
+        Tags: [.. _activeTags],
         Creator: SelectedCreator?.Value as string,
         Site: SelectedSite?.Value as string,
         FileType: SelectedFileType?.Value as ModelFileType?,
@@ -125,30 +120,23 @@ public sealed partial class LibraryViewModel
         Sort: SelectedSort?.Value as KitSort? ?? KitSort.BestMatch,
         Faction: SelectedFaction?.Value as string);
 
-    /// <summary>Fills the collection, creator, source and faction lists from the catalog; a selection still offered stays.</summary>
+    /// <summary>Fills the collections and the creator, source and faction lists from the catalog; a selection still offered stays.</summary>
     private void UpdateFilterChoices()
     {
+        UpdateCollections();
         FilterOptions options = _catalog.GetFilterOptions();
-        FilterChoice? collection = SelectedCollection;
         FilterChoice? creator = SelectedCreator;
         FilterChoice? site = SelectedSite;
         FilterChoice? faction = SelectedFaction;
-        CollectionChoices = [s_allCollections, .. options.Collections.Select(value => new FilterChoice(value, value))];
         CreatorChoices = [s_allCreators, .. options.Creators.Select(value => new FilterChoice(value, value))];
         SiteChoices = [s_allSources, .. options.Sites.Select(value => new FilterChoice(value, value))];
         FactionChoices = [s_allFactions, .. options.Factions.Select(value => new FilterChoice(value, value))];
-        SelectedCollection = CollectionChoices.Contains(collection) ? collection : s_allCollections;
         SelectedCreator = CreatorChoices.Contains(creator) ? creator : s_allCreators;
         SelectedSite = SiteChoices.Contains(site) ? site : s_allSources;
         SelectedFaction = FactionChoices.Contains(faction) ? faction : s_allFactions;
     }
 
     partial void OnSelectedFactionChanged(FilterChoice? value)
-    {
-        ShowKits();
-    }
-
-    partial void OnSelectedCollectionChanged(FilterChoice? value)
     {
         ShowKits();
     }

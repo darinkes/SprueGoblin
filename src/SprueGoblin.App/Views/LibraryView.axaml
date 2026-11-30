@@ -91,7 +91,6 @@
 
       <!-- Filters and sort order; they wrap onto a second line in narrow windows. -->
       <WrapPanel DockPanel.Dock="Top" Margin="26,0,26,8" ItemSpacing="8" LineSpacing="8">
-        <ComboBox Classes="filter" ItemsSource="{Binding CollectionChoices}" SelectedItem="{Binding SelectedCollection}" />
         <ComboBox Classes="filter" ItemsSource="{Binding CreatorChoices}" SelectedItem="{Binding SelectedCreator}" />
         <ComboBox Classes="filter" ItemsSource="{Binding SiteChoices}" SelectedItem="{Binding SelectedSite}" />
         <ComboBox Classes="filter" ItemsSource="{Binding FactionChoices}" SelectedItem="{Binding SelectedFaction}"

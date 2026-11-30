@@ -316,6 +316,24 @@ public sealed partial class CatalogDatabase : IDisposable
         }
     }
 
+    /// <summary>Each collection (top folder) with how many kits it has, by name; "" holds kits lying at the top.</summary>
+    public IReadOnlyList<CollectionCount> GetCollections()
+    {
+        lock (_lock)
+        {
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = "SELECT collection, count(*) FROM kits GROUP BY collection ORDER BY collection COLLATE NOCASE";
+            List<CollectionCount> collections = [];
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                collections.Add(new CollectionCount(reader.GetString(0), reader.GetInt32(1)));
+            }
+
+            return collections;
+        }
+    }
+
     /// <summary>Clears every failure reason, so the queue tries those kits again.</summary>
     public void ClearQueueProblems()
     {

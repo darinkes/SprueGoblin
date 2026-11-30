@@ -168,4 +168,61 @@
   <data name="QueueKits" xml:space="preserve">
     <value>{0} kits waiting</value>
   </data>
+  <data name="AllKits" xml:space="preserve">
+    <value>All kits</value>
+  </data>
+  <data name="AiQueue" xml:space="preserve">
+    <value>AI queue</value>
+  </data>
+  <data name="LooseKits" xml:space="preserve">
+    <value>Loose files</value>
+  </data>
+  <data name="TagDescribed" xml:space="preserve">
+    <value>AI</value>
+  </data>
+  <data name="TagNotDescribed" xml:space="preserve">
+    <value>Not described</value>
+  </data>
+  <data name="TagQueued" xml:space="preserve">
+    <value>In queue</value>
+  </data>
+  <data name="ShowAllTags" xml:space="preserve">
+    <value>Show all {0}</value>
+  </data>
+  <data name="ShowFewerTags" xml:space="preserve">
+    <value>Show fewer</value>
+  </data>
+  <data name="TagGroupStatus" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="TagGroupUserTags" xml:space="preserve">
+    <value>Your tags</value>
+  </data>
+  <data name="TagGroupFaction" xml:space="preserve">
+    <value>Faction</value>
+  </data>
+  <data name="TagGroupUnitType" xml:space="preserve">
+    <value>Unit type</value>
+  </data>
+  <data name="TagGroupAiTags" xml:space="preserve">
+    <value>AI tags</value>
+  </data>
+  <data name="TagGroupParts" xml:space="preserve">
+    <value>Parts</value>
+  </data>
+  <data name="TagGroupFileType" xml:space="preserve">
+    <value>File type</value>
+  </data>
+  <data name="TagGroupSupports" xml:space="preserve">
+    <value>Supports</value>
+  </data>
+  <data name="TagGroupCreator" xml:space="preserve">
+    <value>Creator</value>
+  </data>
+  <data name="TagGroupSource" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="PageSubtitleNotDescribed" xml:space="preserve">
+    <value>{0} · {1} not described</value>
+  </data>
 </root>

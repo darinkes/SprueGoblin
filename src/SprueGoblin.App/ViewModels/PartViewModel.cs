@@ -65,7 +65,8 @@ public sealed partial class PartViewModel(CatalogFile file, string fullPath, str
         selectionChanged();
     }
 
-    private static string? RoleText(PartRole role)
+    /// <summary>The role in the user's language; null for <see cref="PartRole.Unknown"/>.</summary>
+    public static string? RoleText(PartRole role)
     {
         return role switch
         {

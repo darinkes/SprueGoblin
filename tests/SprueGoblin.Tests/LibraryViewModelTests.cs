@@ -103,16 +103,84 @@ public sealed class LibraryViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task Filters_OfferWhatTheCatalogHas_AndNarrowTheKits()
+    public async Task Collections_AreTheSidebarsFolders()
     {
         LibraryViewModel viewModel = Create();
         await viewModel.RefreshCommand.ExecuteAsync(null);
 
-        Assert.Equal(["All collections", "devils", "dusk_guard"], viewModel.CollectionChoices.Select(choice => choice.Label));
-        viewModel.SelectedCollection = viewModel.CollectionChoices[1];
+        Assert.Equal(["All kits", "devils", "dusk_guard"], viewModel.Collections.Select(collection => collection.Label));
+        Assert.Equal([3, 2, 1], viewModel.Collections.Select(collection => collection.Count));
+        Assert.True(viewModel.SelectedCollection?.IsAll);
+        Assert.Equal("All kits", viewModel.PageTitle);
+
+        viewModel.SelectedCollection = viewModel.Collections[1];
 
         Assert.Equal(["Brass Behemoth", "Mutant"], viewModel.Kits.Select(kit => kit.Title));
-        Assert.Equal("2 kits match", viewModel.Status);
+        Assert.Equal("devils", viewModel.PageTitle);
+    }
+
+    [Fact]
+    public async Task TheChosenCollection_StaysChosen_WhenTheLibraryIsScannedAgain()
+    {
+        LibraryViewModel viewModel = Create();
+        await viewModel.RefreshCommand.ExecuteAsync(null);
+        viewModel.SelectedCollection = viewModel.Collections.Single(collection => collection.Name == "dusk_guard");
+
+        await viewModel.RefreshCommand.ExecuteAsync(null);
+
+        Assert.Equal("dusk_guard", viewModel.SelectedCollection?.Name);
+        Assert.Equal(["Pike goblins"], viewModel.Kits.Select(kit => kit.Title));
+    }
+
+    [Fact]
+    public async Task Tags_ShowWhatTheViewHas_AndFilter()
+    {
+        LibraryViewModel viewModel = Create();
+        await viewModel.RefreshCommand.ExecuteAsync(null);
+        TagGroupViewModel status = viewModel.TagGroups[0];
+        Assert.Equal(TagKind.Status, status.Kind);
+        Assert.Equal(("Not described", 3), (status.Tags[0].Name, status.Tags[0].Count));
+        Assert.Equal("3 kits · 3 not described", viewModel.PageSubtitle);
+
+        TagViewModel head = viewModel.TagGroups.Single(group => group.Kind == TagKind.Part).Tags.Single(tag => tag.Name == "Head");
+        head.ToggleCommand.Execute(null);
+
+        Assert.Equal(["Pike goblins"], viewModel.Kits.Select(kit => kit.Title));
+        TagViewModel chip = Assert.Single(viewModel.ActiveTags);
+        Assert.True(chip.IsActive);
+        Assert.Equal("Head", chip.Name);
+
+        viewModel.ClearTagsCommand.Execute(null);
+        Assert.Equal(3, viewModel.Kits.Count);
+        Assert.Empty(viewModel.ActiveTags);
+    }
+
+    [Fact]
+    public async Task Tags_GetTheirTone()
+    {
+        LibraryViewModel viewModel = Create();
+        await viewModel.RefreshCommand.ExecuteAsync(null);
+
+        Assert.Equal(TagTone.Grey, viewModel.TagGroups[0].Tags[0].Tone);
+        Assert.Equal(TagTone.Green, new TagViewModel(new KitTag(TagKind.Status, KitTags.Described), 1, isActive: false).Tone);
+        Assert.Equal(TagTone.Gold, new TagViewModel(new KitTag(TagKind.Faction, "Dusk Guard"), 1, isActive: false).Tone);
+        Assert.Equal(TagTone.Outline, new TagViewModel(new KitTag(TagKind.UserTag, "to paint"), 1, isActive: false).Tone);
+    }
+
+    [Fact]
+    public async Task ShowQueue_SwitchesTheContent_UntilAFolderIsChosen()
+    {
+        LibraryViewModel viewModel = Create();
+        await viewModel.RefreshCommand.ExecuteAsync(null);
+
+        viewModel.ShowQueueCommand.Execute(null);
+
+        Assert.True(viewModel.IsQueueShown);
+        Assert.Null(viewModel.SelectedCollection);
+        Assert.Equal("AI queue", viewModel.PageTitle);
+
+        viewModel.SelectedCollection = viewModel.Collections[0];
+        Assert.False(viewModel.IsQueueShown);
     }
 
     [Fact]

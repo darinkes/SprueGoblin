@@ -107,12 +107,15 @@ public sealed partial class LibraryViewModel : ObservableObject
     /// <summary>Shows the kits matching the search, from the catalog as it is.</summary>
     public void ShowKits()
     {
-        IReadOnlyList<KitSummary> summaries = _catalog.Search(Query);
+        KitQuery query = Query;
+        IReadOnlyList<KitSummary> summaries = _catalog.Search(query);
         Kits.Clear();
         foreach (KitSummary summary in summaries)
         {
             Kits.Add(CardFor(summary));
         }
+
+        UpdateTags(query);
 
         EmptyText = EmptyTextFor(summaries.Count);
         Status = CountText();
