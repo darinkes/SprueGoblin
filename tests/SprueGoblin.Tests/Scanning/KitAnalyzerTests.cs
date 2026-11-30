@@ -129,6 +129,21 @@ public sealed class KitAnalyzerTests
     }
 
     [Fact]
+    public void CultsKit_OpenedOnAMac_IsStillRecognised()
+    {
+        // Finder leaves .DS_Store in every folder it shows, and unzipping a Mac archive adds __MACOSX.
+        using TestLibrary library = new TestLibrary()
+            .Text("cinder/pike-lords20211005-2015188-9k7qkn/.DS_Store", "junk")
+            .Text("cinder/pike-lords20211005-2015188-9k7qkn/__MACOSX/._maker_b", "junk")
+            .Text("cinder/pike-lords20211005-2015188-9k7qkn/maker_b/.DS_Store", "junk")
+            .Mesh("cinder/pike-lords20211005-2015188-9k7qkn/maker_b/pike-lords/lord.stl");
+
+        Kit kit = Analyze(library, "cinder/pike-lords20211005-2015188-9k7qkn");
+
+        Assert.Equal("maker_b", kit.Source.Creator);
+    }
+
+    [Fact]
     public void FolderInsideAFolder_IsNoCultsKit()
     {
         using TestLibrary library = new TestLibrary()

@@ -22,7 +22,7 @@ public static partial class SupportStatuses
     /// </summary>
     public static SupportStatus FromPath(string pathInKit)
     {
-        string[] segments = pathInKit.Split('/', '\\');
+        string[] segments = pathInKit.Split('/');
         for (int index = segments.Length - 1; index >= 0; index--)
         {
             SupportStatus status = FromName(segments[index]);

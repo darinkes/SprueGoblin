@@ -153,6 +153,29 @@ public sealed class FileClassifierTests
     }
 
     [Theory]
+    [InlineData("__MACOSX")]
+    [InlineData("__macosx")]
+    [InlineData(".git")]
+    [InlineData(".Trashes")]
+    [InlineData("$RECYCLE.BIN")]
+    [InlineData("System Volume Information")]
+    [InlineData("@eaDir")]
+    [InlineData("#recycle")]
+    public void SystemFolders_AreJunk(string name)
+    {
+        Assert.True(FileClassifier.IsJunkFolder(name));
+    }
+
+    [Theory]
+    [InlineData("files")]
+    [InlineData("MACOSX")]
+    [InlineData("Supported")]
+    public void OrdinaryFolders_AreNotJunk(string name)
+    {
+        Assert.False(FileClassifier.IsJunkFolder(name));
+    }
+
+    [Theory]
     [InlineData("kit/files/body.stl")]
     [InlineData("kit/MACOSX notes.txt")]
     [InlineData("kit/files/_body.stl")]

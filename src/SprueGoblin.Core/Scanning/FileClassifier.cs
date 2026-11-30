@@ -44,10 +44,16 @@ public static class FileClassifier
 
     private static readonly string[] s_junkFileNames = [".DS_Store", "Thumbs.db", "desktop.ini"];
 
-    /// <summary>True for files that only exist because an archive was packed on a Mac or a folder was opened on Windows.</summary>
+    // macOS archive leftovers, Windows and Synology recycle bins, Windows' own volume folder.
+    private static readonly string[] s_junkFolderNames = ["__MACOSX", "$RECYCLE.BIN", "System Volume Information", "@eaDir", "#recycle"];
+
+    /// <summary>
+    /// True for files that only exist because an archive was packed on a Mac or a folder was opened on Windows, and
+    /// for anything inside a junk folder. The path uses "/" only: on Linux "\" is part of a file name.
+    /// </summary>
     public static bool IsJunk(string relativePath)
     {
-        string[] segments = relativePath.Split('/', '\\');
+        string[] segments = relativePath.Split('/');
         string fileName = segments[^1];
         if (fileName.StartsWith("._", StringComparison.Ordinal))
         {
@@ -59,7 +65,16 @@ public static class FileClassifier
             return true;
         }
 
-        return segments.Contains("__MACOSX", StringComparer.OrdinalIgnoreCase);
+        return segments[..^1].Any(IsJunkFolder);
+    }
+
+    /// <summary>
+    /// Folders that are never part of a download: system and recycle-bin folders and hidden folders such as
+    /// ".git" or ".Trash-1000" (hidden by their leading dot on Linux and macOS).
+    /// </summary>
+    public static bool IsJunkFolder(string name)
+    {
+        return name.StartsWith('.') || s_junkFolderNames.Contains(name, StringComparer.OrdinalIgnoreCase);
     }
 
     public static FileClassification Classify(string path)

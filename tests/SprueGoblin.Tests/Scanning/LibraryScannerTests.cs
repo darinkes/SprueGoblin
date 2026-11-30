@@ -191,7 +191,7 @@ public sealed class LibraryScannerTests : IDisposable
 
         ScanProgress last = reports[^1];
         Assert.Equal(last.FilesTotal, last.FilesDone);
-        Assert.Equal(7, last.FilesTotal);
+        Assert.Equal(6, last.FilesTotal);
     }
 
     [Fact]
@@ -256,7 +256,7 @@ public sealed class LibraryScannerTests : IDisposable
 
     /// <summary>
     /// Three kits: a Thingiverse one with a picture and a README, a supported/unsupported one with a macOS
-    /// leftover, and a loose file. 7 files in all, 1 of them junk.
+    /// leftover, and a loose file: 6 files, plus 1 in a junk folder.
     /// </summary>
     private static TestLibrary SmallLibrary()
     {

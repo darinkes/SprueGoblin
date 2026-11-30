@@ -30,6 +30,40 @@ public sealed class LibraryLayoutTests
             });
     }
 
+    [Theory]
+    [InlineData("__MACOSX")]
+    [InlineData(".git")]
+    [InlineData(".Trash-1000")]
+    [InlineData("$RECYCLE.BIN")]
+    [InlineData("System Volume Information")]
+    [InlineData("@eaDir")]
+    public void JunkFolders_AreNeitherCollectionsNorKits(string junkFolder)
+    {
+        using TestLibrary library = new TestLibrary()
+            .Mesh($"{junkFolder}/kit/body.stl")
+            .Mesh($"cinder/{junkFolder}/._body.stl")
+            .Mesh("cinder/Kit/body.stl")
+            .Mesh($"cinder/Kit/{junkFolder}/._body.stl");
+
+        LibraryContents contents = LibraryLayout.Read(library.Root);
+
+        KitLocation kit = Assert.Single(contents.KitFolders);
+        Assert.Equal(["cinder/Kit/body.stl"], kit.Files);
+        Assert.Equal(3, contents.JunkFiles);
+    }
+
+    [Fact]
+    public void BackslashInALinuxFileName_IsKept()
+    {
+        // Unzipping a Windows-made archive on Linux can give a file named "files\body.stl".
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows does not allow \\ in file names.");
+        using TestLibrary library = new TestLibrary().Mesh("cinder/Kit/files\\body.stl");
+
+        LibraryContents contents = LibraryLayout.Read(library.Root);
+
+        Assert.Equal(["cinder/Kit/files\\body.stl"], Assert.Single(contents.KitFolders).Files);
+    }
+
     [Fact]
     public void EmptyKitFolder_IsStillAKit()
     {

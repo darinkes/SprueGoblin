@@ -9,10 +9,12 @@ public sealed record KitLocation(string Collection, string RelativePath, bool Is
 /// Folders that could not be listed, relative to the root. What the catalog knows below them must be kept: not
 /// being able to look is no proof that the files are gone.
 /// </param>
+/// <param name="JunkFiles">Files in junk folders such as __MACOSX, which are skipped as a whole.</param>
 public sealed record LibraryContents(
     IReadOnlyList<KitLocation> KitFolders,
     IReadOnlyList<string> LooseFiles,
-    IReadOnlyList<string> UnreadableFolders);
+    IReadOnlyList<string> UnreadableFolders,
+    int JunkFiles);
 
 /// <summary>
 /// The shape of a library: first-level folders are collections, second-level folders are kits, and a model file
@@ -36,13 +38,13 @@ public static class LibraryLayout
         List<string> looseFiles = [.. Directory.EnumerateFiles(root, "*", s_oneLevel).Select(path => RelativePath(root, path))];
         List<KitLocation> kitFolders = [];
 
-        foreach (string collectionPath in Directory.EnumerateDirectories(root, "*", s_oneLevel))
+        foreach (string collectionPath in walk.Subfolders(root))
         {
             string collection = Path.GetFileName(collectionPath);
             walk.TryList(collectionPath, folder =>
             {
                 looseFiles.AddRange(Directory.EnumerateFiles(folder, "*", s_oneLevel).Select(path => RelativePath(root, path)));
-                foreach (string kitPath in Directory.EnumerateDirectories(folder, "*", s_oneLevel))
+                foreach (string kitPath in walk.Subfolders(folder))
                 {
                     List<string> files = [];
                     walk.CollectFiles(kitPath, files);
@@ -54,7 +56,7 @@ public static class LibraryLayout
 
         kitFolders.Sort((first, second) => string.CompareOrdinal(first.RelativePath, second.RelativePath));
         looseFiles.Sort(StringComparer.Ordinal);
-        return new LibraryContents(kitFolders, looseFiles, walk.UnreadableFolders);
+        return new LibraryContents(kitFolders, looseFiles, walk.UnreadableFolders, walk.JunkFiles);
     }
 
     /// <summary>
@@ -80,10 +82,14 @@ public static class LibraryLayout
         return kits;
     }
 
-    /// <summary>The relative path with "/" whatever the system uses, as the catalog stores it.</summary>
+    /// <summary>
+    /// The relative path with "/" whatever the system uses, as the catalog stores it. Only the system's own
+    /// separator is replaced: on Linux "\" is an ordinary character, as in "files\body.stl" from a Windows zip.
+    /// </summary>
     public static string RelativePath(string root, string path)
     {
-        return Path.GetRelativePath(root, path).Replace('\\', '/');
+        string relativePath = Path.GetRelativePath(root, path);
+        return Path.DirectorySeparatorChar == '/' ? relativePath : relativePath.Replace(Path.DirectorySeparatorChar, '/');
     }
 
     private static string FolderOf(string relativePath)
@@ -96,6 +102,27 @@ public static class LibraryLayout
     private sealed class Walk(string root)
     {
         public List<string> UnreadableFolders { get; } = [];
+
+        public int JunkFiles { get; private set; }
+
+        /// <summary>The subfolders that may hold models; junk folders are skipped and their files counted.</summary>
+        public List<string> Subfolders(string folder)
+        {
+            List<string> subfolders = [];
+            foreach (string subfolder in Directory.EnumerateDirectories(folder, "*", s_oneLevel))
+            {
+                if (FileClassifier.IsJunkFolder(Path.GetFileName(subfolder)))
+                {
+                    JunkFiles += CountFiles(subfolder);
+                }
+                else
+                {
+                    subfolders.Add(subfolder);
+                }
+            }
+
+            return subfolders;
+        }
 
         public void TryList(string folder, Action<string> list)
         {
@@ -114,11 +141,25 @@ public static class LibraryLayout
             TryList(folder, current =>
             {
                 files.AddRange(Directory.EnumerateFiles(current, "*", s_oneLevel).Select(path => RelativePath(root, path)));
-                foreach (string subfolder in Directory.EnumerateDirectories(current, "*", s_oneLevel))
+                foreach (string subfolder in Subfolders(current))
                 {
                     CollectFiles(subfolder, files);
                 }
             });
+        }
+
+        private static int CountFiles(string folder)
+        {
+            var options = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.None };
+            try
+            {
+                return Directory.EnumerateFiles(folder, "*", options).Count();
+            }
+            catch (Exception e) when (e is UnauthorizedAccessException or IOException)
+            {
+                // Only a statistic; a junk folder that can't be counted is skipped all the same.
+                return 0;
+            }
         }
     }
 }

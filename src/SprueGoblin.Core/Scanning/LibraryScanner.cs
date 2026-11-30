@@ -89,7 +89,7 @@ public sealed class LibraryScanner(CatalogDatabase catalog, TimeProvider? timePr
             Meshes: kitFiles.Count(file => file.File.Kind.IsMesh()),
             Pictures: kitFiles.Count(file => file.File.Kind == FileKind.Image),
             Attachments: kitFiles.Count(file => file.File.Kind == FileKind.Attachment),
-            JunkFiles: reader.JunkFiles,
+            JunkFiles: contents.JunkFiles + reader.JunkFiles,
             FilesRead: reader.FilesRead,
             UnreadableFiles: reader.UnreadableFiles,
             UnreadableFolders: contents.UnreadableFolders.Count,

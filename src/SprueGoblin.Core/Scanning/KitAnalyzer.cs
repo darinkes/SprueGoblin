@@ -90,15 +90,16 @@ public static class KitAnalyzer
         }
     }
 
+    /// <summary>Junk such as .DS_Store, which Finder leaves in every folder it shows, does not count.</summary>
     private static string? FindCultsCreatorInFolders(string kitFolder, string kitName)
     {
-        string[] creatorFolders = Directory.GetDirectories(kitFolder);
-        if (creatorFolders.Length != 1 || Directory.EnumerateFiles(kitFolder).Any())
+        string[] creatorFolders = RealFolders(kitFolder);
+        if (creatorFolders.Length != 1 || HasRealFiles(kitFolder))
         {
             return null;
         }
 
-        string[] slugFolders = Directory.GetDirectories(creatorFolders[0]);
+        string[] slugFolders = RealFolders(creatorFolders[0]);
         if (slugFolders.Length != 1)
         {
             return null;
@@ -106,6 +107,16 @@ public static class KitAnalyzer
 
         string slug = Path.GetFileName(slugFolders[0]);
         return kitName.StartsWith(slug, StringComparison.OrdinalIgnoreCase) ? Path.GetFileName(creatorFolders[0]) : null;
+    }
+
+    private static string[] RealFolders(string folder)
+    {
+        return [.. Directory.EnumerateDirectories(folder).Where(path => !FileClassifier.IsJunkFolder(Path.GetFileName(path)))];
+    }
+
+    private static bool HasRealFiles(string folder)
+    {
+        return Directory.EnumerateFiles(folder).Any(path => !FileClassifier.IsJunk(Path.GetFileName(path)));
     }
 
     /// <summary>"... by @name" in the kit's name, or "- By name" in most of its part names.</summary>
