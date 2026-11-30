@@ -224,6 +224,21 @@ public sealed class LibraryViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task DescribeAll_CountsForAProgressBar()
+    {
+        List<int> totals = [];
+        LibraryViewModel? viewModel = null;
+        viewModel = Create(enricher: new FakeEnricher { AfterAnswer = () => totals.Add(viewModel!.DescribeTotal) });
+        await viewModel.RefreshCommand.ExecuteAsync(null);
+
+        await viewModel.DescribeAllCommand.ExecuteAsync(null);
+
+        Assert.Equal([3, 3, 3], totals);
+        Assert.Equal(0, viewModel.DescribeTotal);
+        Assert.Equal(0, viewModel.DescribeDone);
+    }
+
+    [Fact]
     public async Task WithoutAi_ThereIsNothingToDescribe()
     {
         LibraryViewModel viewModel = Create();

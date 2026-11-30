@@ -24,6 +24,14 @@ public sealed partial class LibraryViewModel
 
     public string DescribeAllText => Texts.ForCount(UndescribedCount, LibraryStrings.DescribeOneKit, LibraryStrings.DescribeKits);
 
+    /// <summary>Kits finished in the running library run, answered or failed; 0 when none runs.</summary>
+    [ObservableProperty]
+    public partial int DescribeDone { get; set; }
+
+    /// <summary>Kits the running library run works through; 0 when none runs.</summary>
+    [ObservableProperty]
+    public partial int DescribeTotal { get; set; }
+
     /// <summary>Why the last run stopped early, e.g. an unreachable server; null when it did not.</summary>
     [ObservableProperty]
     public partial string? DescribeProblem { get; set; }
@@ -49,7 +57,17 @@ public sealed partial class LibraryViewModel
 
         DescribeProblem = null;
         IReadOnlyList<long> kits = _catalog.GetKitsWithoutEnrichment();
-        var progress = new Progress<EnrichmentProgress>(report => Status = ProgressText(runner.ModelName, report));
+        DescribeDone = 0;
+        DescribeTotal = kits.Count;
+        var progress = new Progress<EnrichmentProgress>(report =>
+        {
+            // Reports are posted; one may arrive after the run has ended and reset the numbers.
+            if (DescribeTotal > 0)
+            {
+                DescribeDone = report.Done;
+                Status = ProgressText(runner.ModelName, report);
+            }
+        });
         try
         {
             EnrichmentRunResult result = await runner.RunAsync(kits, progress, cancellationToken);
@@ -62,6 +80,8 @@ public sealed partial class LibraryViewModel
             Status = LibraryStrings.DescribeCancelled;
         }
 
+        DescribeTotal = 0;
+        DescribeDone = 0;
         UpdateDescribeChoice();
         UpdateFilterChoices();
         ShowKitsKeepingStatus();
