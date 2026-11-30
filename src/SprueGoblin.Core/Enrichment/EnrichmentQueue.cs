@@ -20,6 +20,9 @@ public sealed class EnrichmentQueue(CatalogDatabase catalog, Func<EnrichmentRunn
     private Task _loop = Task.CompletedTask;
     private int _failedInARow;
 
+    // The model of the running run; the settings may name another one meanwhile.
+    private string? _runModel;
+
     /// <summary>Something about the queue changed: its kits, the running kit, progress or the paused state.</summary>
     public event Action? Changed;
 
@@ -48,7 +51,7 @@ public sealed class EnrichmentQueue(CatalogDatabase catalog, Func<EnrichmentRunn
     public TimeSpan? TimeLeft => EnrichmentRunner.TimeLeft(Done + Failed, Total, _runClock.Elapsed);
 
     /// <summary>The model that works the queue; null while no AI server is set up.</summary>
-    public string? ModelName { get; private set; }
+    public string? ModelName => IsRunning ? _runModel : createRunner()?.ModelName;
 
     public bool HasAi => createRunner() is not null;
 
@@ -140,7 +143,7 @@ public sealed class EnrichmentQueue(CatalogDatabase catalog, Func<EnrichmentRunn
 
     private async Task RunAsync(EnrichmentRunner runner)
     {
-        ModelName = runner.ModelName;
+        _runModel = runner.ModelName;
         try
         {
             while (!IsPaused && catalog.GetQueue().FirstOrDefault(entry => entry.Problem is null) is { } next)

@@ -102,6 +102,7 @@ public sealed class EnrichmentQueueTests : IDisposable
 
         Assert.True(queue.IsPaused);
         Assert.Empty(enricher.Asked);
+        Assert.Equal("fake-model", queue.ModelName);
 
         queue.Resume();
         await queue.Idle;
