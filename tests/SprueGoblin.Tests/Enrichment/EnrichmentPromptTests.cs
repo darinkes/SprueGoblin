@@ -41,7 +41,8 @@ public sealed class EnrichmentPromptTests
 
         Assert.Contains("Write the description and the parts' descriptions in German.", german, StringComparison.Ordinal);
         Assert.Contains("faction, unit_type, proxy_for and tags in English", german, StringComparison.Ordinal);
-        Assert.Contains("Fünf Lord of Storms in unterschiedlichen Posen", german, StringComparison.Ordinal);
+        Assert.Contains("Fünf Lord of Storms in unterschiedlichen Posen, wahlweise mit Stab, Schwert oder Dolch.", german, StringComparison.Ordinal);
+        Assert.Contains("Write every ordinary word in German", german, StringComparison.Ordinal);
         Assert.DoesNotContain("Write the description", english, StringComparison.Ordinal);
         Assert.DoesNotContain("Fünf Lord of Storms", english, StringComparison.Ordinal);
     }

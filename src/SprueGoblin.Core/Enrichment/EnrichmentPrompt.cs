@@ -79,8 +79,8 @@ public static class EnrichmentPrompt
             - description: one short sentence (10 to 20 words), the way an experienced hobbyist would describe the
               kit to a friend: concrete and plain. Start with what the kit is, not with "A set of" or "A collection
               of". Name what is in it; no filler words such as "various", "different", "diverse", "numerous", "a
-              variety of", "including" or "highly detailed". Keep names of factions, units, models and weapons as on
-              the data sheets (Pike Goblins, Lord of Storms, Blade, Iron Claw).
+              variety of", "including" or "highly detailed". Keep names of factions, units, characters and named
+              wargear as on the data sheets (Pike Goblins, Lord of Storms, Blade, Iron Claw).
             - tags: up to 10 short lowercase search words: weapons, pose, god, role, notable features.
             - nsfw: true for nudity or sexual content.
             - confidence: from 0 to 1, how sure you are about faction and proxy. Above 0.9 only when name or
@@ -95,8 +95,11 @@ public static class EnrichmentPrompt
         {
             prompt.AppendLine(CultureInfo.InvariantCulture, $"""
                 Write the description and the parts' descriptions in {request.AnswerLanguage}.
-                Keep faction, unit_type, proxy_for and tags in English, as the names players search for, and keep
-                those names in English inside the description too.
+                Keep faction, unit_type, proxy_for and tags in English, as the names players search for.
+                Inside the description, keep proper names in English: factions, units, characters and named wargear as
+                printed on the data sheets (Pike Goblins, Lord of Storms, Fetid Fly-drone, Blade, Iron Claw,
+                Heat Gun). Write every ordinary word in {request.AnswerLanguage}, also for weapons, armour and body
+                parts.
                 """);
         }
 
@@ -105,8 +108,9 @@ public static class EnrichmentPrompt
         {
             prompt.AppendLine("""
                 Examples: "Fliegende Nettle-Drohnen als Devil Engines, wahlweise mit Mähwerk oder Spuckwaffe." /
-                "Fünf Lord of Storms in unterschiedlichen Posen, mit Stäben und Dolchen." Part notes: "Arm mit Buch",
-                "Linker Arm, Variante A1". Avoid "verschiedene", "diverse", "zahlreiche" and "eine Vielzahl von".
+                "Fünf Lord of Storms in unterschiedlichen Posen, wahlweise mit Stab, Schwert oder Dolch." Part notes:
+                "Arm mit Buch", "Linker Arm, Variante A1". Ordinary words in German: Stab, Schwert, Dolch, Sense,
+                Flügel, Rüstung. Avoid "verschiedene", "diverse", "zahlreiche" and "eine Vielzahl von".
                 """);
         }
 
