@@ -215,6 +215,86 @@ public sealed partial class CatalogDatabase : IDisposable
         }
     }
 
+    /// <summary>
+    /// Meshes whose fingerprint another mesh shares but whose full hash is not known yet, with their full paths.
+    /// Only those need reading in full to tell duplicates from look-alikes.
+    /// </summary>
+    public IReadOnlyList<(long FileId, string Path)> GetFilesNeedingFullHash()
+    {
+        lock (_lock)
+        {
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = $"""
+                SELECT f.id, r.path, f.path
+                FROM files f JOIN roots r ON r.id = f.root_id
+                WHERE f.full_hash IS NULL AND f.kind IN {MeshKinds} AND f.fingerprint IN (
+                    SELECT fingerprint FROM files WHERE kind IN {MeshKinds} GROUP BY fingerprint HAVING count(*) > 1)
+                ORDER BY f.id
+                """;
+
+            List<(long, string)> files = [];
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                files.Add((reader.GetInt64(0), Path.Combine(reader.GetString(1), reader.GetString(2))));
+            }
+
+            return files;
+        }
+    }
+
+    public void SetFullHash(long fileId, string fullHash)
+    {
+        lock (_lock)
+        {
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = "UPDATE files SET full_hash = $hash WHERE id = $id";
+            command.Parameters.AddWithValue("$id", fileId);
+            command.Parameters.AddWithValue("$hash", fullHash);
+            command.ExecuteNonQuery();
+        }
+    }
+
+    /// <summary>Sets of meshes with the same content, largest files first; within a set, by path.</summary>
+    public IReadOnlyList<IReadOnlyList<DuplicateFile>> GetDuplicateGroups()
+    {
+        lock (_lock)
+        {
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = $"""
+                SELECT f.full_hash, f.id, f.kit_id, r.path, f.path, f.size
+                FROM files f JOIN roots r ON r.id = f.root_id
+                WHERE f.kind IN {MeshKinds} AND f.full_hash IN (
+                    SELECT full_hash FROM files WHERE full_hash IS NOT NULL GROUP BY full_hash HAVING count(*) > 1)
+                ORDER BY f.size DESC, f.full_hash, r.path, f.path
+                """;
+
+            List<IReadOnlyList<DuplicateFile>> groups = [];
+            List<DuplicateFile> group = [];
+            string? groupHash = null;
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                string hash = reader.GetString(0);
+                if (hash != groupHash && group.Count > 0)
+                {
+                    groups.Add(group);
+                    group = [];
+                }
+
+                groupHash = hash;
+                group.Add(new DuplicateFile(reader.GetInt64(1), reader.GetInt64(2), reader.GetString(3), reader.GetString(4), reader.GetInt64(5)));
+            }
+
+            if (group.Count > 0)
+            {
+                groups.Add(group);
+            }
+
+            return groups;
+        }
+    }
+
     /// <summary>Gives a kit the user's own title; null goes back to the scanned one.</summary>
     public void SetUserTitle(long kitId, string? title)
     {

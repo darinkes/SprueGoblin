@@ -24,6 +24,9 @@ public sealed record CatalogKit(
     public string DisplayTitle => UserTitle ?? Title;
 }
 
+/// <summary>One of a set of identical files.</summary>
+public sealed record DuplicateFile(long FileId, long KitId, string RootPath, string RelativePath, long Size);
+
 /// <summary>A file of a kit as stored in the catalog.</summary>
 /// <param name="Name">A readable name made from the file name, e.g. "Captain Arm L fixed".</param>
 /// <param name="PictureOf">For a picture: the relative path of the part it shows.</param>

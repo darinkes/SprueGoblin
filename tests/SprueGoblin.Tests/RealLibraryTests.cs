@@ -1,3 +1,4 @@
+using SprueGoblin.Core.Catalog;
 using SprueGoblin.Core.Scanning;
 
 namespace SprueGoblin.Tests;
@@ -53,6 +54,31 @@ public sealed class RealLibraryTests(ITestOutputHelper output)
         }
 
         output.WriteLine($"{locations.Length} kits");
+    }
+
+    [Fact(Explicit = true)]
+    public async Task Scan_TwiceAndSearch()
+    {
+        Assert.NotNull(LibraryFolder);
+        using var data = new TemporaryFolder();
+        using var catalog = new CatalogDatabase(data.Combine("catalog.db"));
+        var scanner = new LibraryScanner(catalog);
+
+        ScanReport first = await scanner.ScanAsync(LibraryFolder, progress: null, CancellationToken.None);
+        ScanReport second = await scanner.ScanAsync(LibraryFolder, progress: null, CancellationToken.None);
+
+        output.WriteLine($"first:  {first}");
+        output.WriteLine($"second: {second}");
+        foreach (IReadOnlyList<DuplicateFile> group in catalog.GetDuplicateGroups())
+        {
+            output.WriteLine($"duplicate ({group[0].Size / 1024} KB): {string.Join("  =  ", group.Select(file => file.RelativePath))}");
+        }
+
+        foreach (string query in new[] { "brass behemoth", "MakerMoss", "MakerSun", "backpack", "nettle", "pik gob", "jakhal" })
+        {
+            string titles = string.Join(", ", catalog.Search(query).Select(kit => kit.Title));
+            output.WriteLine($"search \"{query}\": {titles}");
+        }
     }
 
     private static LibraryFile Describe(string relativePath)
