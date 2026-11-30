@@ -48,6 +48,16 @@
       <Setter Property="Opacity" Value="1" />
     </Style>
 
+    <Style Selector="ComboBox.filter">
+      <Setter Property="MinWidth" Value="150" />
+      <Setter Property="MaxWidth" Value="240" />
+      <Setter Property="ItemTemplate">
+        <DataTemplate x:DataType="vm:FilterChoice">
+          <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+        </DataTemplate>
+      </Setter>
+    </Style>
+
     <Style Selector="TextBlock.muted">
       <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
       <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
@@ -64,6 +74,17 @@
         <TextBlock Text="{x:Static res:LibraryStrings.Title}" VerticalAlignment="Center"
                    FontSize="{StaticResource HeroFontSize}" FontWeight="SemiBold" />
       </DockPanel>
+
+      <!-- Filters and sort order; they wrap onto a second line in narrow windows. -->
+      <WrapPanel DockPanel.Dock="Top" Margin="26,0,26,8" ItemSpacing="8" LineSpacing="8">
+        <ComboBox Classes="filter" ItemsSource="{Binding CollectionChoices}" SelectedItem="{Binding SelectedCollection}" />
+        <ComboBox Classes="filter" ItemsSource="{Binding CreatorChoices}" SelectedItem="{Binding SelectedCreator}" />
+        <ComboBox Classes="filter" ItemsSource="{Binding SiteChoices}" SelectedItem="{Binding SelectedSite}" />
+        <ComboBox Classes="filter" ItemsSource="{Binding FileTypeChoices}" SelectedItem="{Binding SelectedFileType}" />
+        <ComboBox Classes="filter" ItemsSource="{Binding SupportChoices}" SelectedItem="{Binding SelectedSupports}" />
+        <ComboBox Classes="filter" ItemsSource="{Binding RoleChoices}" SelectedItem="{Binding SelectedRole}" />
+        <ComboBox Classes="filter" ItemsSource="{Binding SortChoices}" SelectedItem="{Binding SelectedSort}" />
+      </WrapPanel>
 
       <Border DockPanel.Dock="Bottom" Background="{StaticResource PanelBrush}" Padding="26,8">
         <TextBlock Classes="muted" Text="{Binding Status}" TextTrimming="CharacterEllipsis" />

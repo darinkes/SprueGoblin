@@ -101,6 +101,56 @@ public sealed class LibraryViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Filters_OfferWhatTheCatalogHas_AndNarrowTheKits()
+    {
+        LibraryViewModel viewModel = Create();
+        await viewModel.RefreshCommand.ExecuteAsync(null);
+
+        Assert.Equal(["All collections", "devils", "dusk_guard"], viewModel.CollectionChoices.Select(choice => choice.Label));
+        viewModel.SelectedCollection = viewModel.CollectionChoices[1];
+
+        Assert.Equal(["Brass Behemoth", "Mutant"], viewModel.Kits.Select(kit => kit.Title));
+        Assert.Equal("2 kits match", viewModel.Status);
+    }
+
+    [Fact]
+    public async Task Filters_KeepTheirSelection_WhenTheLibraryIsScannedAgain()
+    {
+        LibraryViewModel viewModel = Create();
+        await viewModel.RefreshCommand.ExecuteAsync(null);
+        viewModel.SelectedCreator = viewModel.CreatorChoices.Single(choice => choice.Label == "MakerMoss");
+
+        await viewModel.RefreshCommand.ExecuteAsync(null);
+
+        Assert.Equal("MakerMoss", viewModel.SelectedCreator?.Value);
+        Assert.Equal(["Pike goblins"], viewModel.Kits.Select(kit => kit.Title));
+    }
+
+    [Fact]
+    public async Task Filters_WithoutMatches_SaySo()
+    {
+        LibraryViewModel viewModel = Create();
+        await viewModel.RefreshCommand.ExecuteAsync(null);
+
+        viewModel.SelectedFileType = viewModel.FileTypeChoices.Single(choice => choice.Label == "3MF");
+
+        Assert.Empty(viewModel.Kits);
+        Assert.Equal("No kit matches these filters.", viewModel.EmptyText);
+    }
+
+    [Fact]
+    public async Task Sort_ByMostParts_PutsTheBiggestKitFirst()
+    {
+        LibraryViewModel viewModel = Create();
+        await viewModel.RefreshCommand.ExecuteAsync(null);
+
+        viewModel.SelectedSort = viewModel.SortChoices.Single(choice => choice.Label == "Most parts");
+
+        Assert.Equal("Pike goblins", viewModel.Kits[0].Title);
+        Assert.Equal("3 kits", viewModel.Status);
+    }
+
+    [Fact]
     public async Task Search_WithoutMatches_SaysSo()
     {
         LibraryViewModel viewModel = Create();

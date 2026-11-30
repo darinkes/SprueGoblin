@@ -2,6 +2,52 @@ using SprueGoblin.Core.Scanning;
 
 namespace SprueGoblin.Core.Catalog;
 
+public enum ModelFileType
+{
+    Stl,
+    Obj,
+    ThreeMf,
+}
+
+public enum SupportFilter
+{
+    Any,
+
+    /// <summary>
+    /// Kits with at least one part not marked as supported: what a filament printer can use. Most downloads mark
+    /// nothing, and an unmarked part almost always has no supports.
+    /// </summary>
+    WithUnsupported,
+
+    /// <summary>Kits with at least one supported or pre-supported part, for resin printers.</summary>
+    WithSupported,
+}
+
+public enum KitSort
+{
+    /// <summary>Best match while searching, else by title.</summary>
+    BestMatch,
+    Title,
+
+    /// <summary>The kits that came into the catalog last first.</summary>
+    Newest,
+    MostParts,
+}
+
+/// <summary>What to show in the library: search text and filters, each null or Any for "all".</summary>
+public sealed record KitQuery(
+    string? Text = null,
+    string? Collection = null,
+    string? Creator = null,
+    string? Site = null,
+    ModelFileType? FileType = null,
+    SupportFilter Supports = SupportFilter.Any,
+    PartRole? Role = null,
+    KitSort Sort = KitSort.BestMatch);
+
+/// <summary>The values the library's filters can offer, as found in the catalog, sorted.</summary>
+public sealed record FilterOptions(IReadOnlyList<string> Collections, IReadOnlyList<string> Creators, IReadOnlyList<string> Sites);
+
 /// <summary>One kit in a list of search results.</summary>
 /// <param name="Title">The user's title if they gave one, else the scanned one.</param>
 /// <param name="CoverPicturePath">

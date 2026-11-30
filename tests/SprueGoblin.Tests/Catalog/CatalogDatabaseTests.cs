@@ -86,6 +86,56 @@ public sealed class CatalogDatabaseTests : IDisposable
         Assert.Equal("fp-BB1_Wing_Left.stl", summary.CoverFingerprint);
     }
 
+    [Fact]
+    public void Query_FiltersByCollectionCreatorAndSite()
+    {
+        _catalog.SaveScan(_root, [BrassBehemoth(), PikeGoblins()], s_firstScan);
+
+        Assert.Equal(["Brass Behemoth"], Titles(_catalog.Search(new KitQuery(Collection: "devils"))));
+        Assert.Equal(["Pike goblins"], Titles(_catalog.Search(new KitQuery(Creator: "MakerMoss"))));
+        Assert.Equal(["Pike goblins"], Titles(_catalog.Search(new KitQuery(Site: "Thingiverse"))));
+        Assert.Empty(_catalog.Search(new KitQuery(Text: "blood", Site: "Thingiverse")));
+    }
+
+    [Fact]
+    public void Query_FiltersByWhatThePartsAre()
+    {
+        Kit objKit = new("cinder/Drone", "cinder", "Drone", IsLooseFile: false, new SourceInfo(), null,
+            [new KitFile(File("cinder/Drone/drone.obj", FileKind.Obj), PartRole.Head)]);
+        _catalog.SaveScan(_root, [BrassBehemoth(), PikeGoblins(), objKit], s_firstScan);
+
+        Assert.Equal(["Drone"], Titles(_catalog.Search(new KitQuery(FileType: ModelFileType.Obj))));
+        Assert.Equal(["Brass Behemoth", "Pike goblins"], Titles(_catalog.Search(new KitQuery(FileType: ModelFileType.Stl))));
+        Assert.Equal(["Brass Behemoth"], Titles(_catalog.Search(new KitQuery(Supports: SupportFilter.WithSupported))));
+        Assert.Equal(["Brass Behemoth", "Drone", "Pike goblins"], Titles(_catalog.Search(new KitQuery(Supports: SupportFilter.WithUnsupported))));
+        Assert.Equal(["Brass Behemoth"], Titles(_catalog.Search(new KitQuery(Role: PartRole.Wing))));
+    }
+
+    [Fact]
+    public void Query_SortsByPartsOrNewest()
+    {
+        Kit single = new("cinder/Single", "cinder", "A single", IsLooseFile: false, new SourceInfo(), null,
+            [new KitFile(File("cinder/Single/a.stl"))]);
+        _catalog.SaveScan(_root, [single], s_firstScan);
+        _catalog.SaveScan(_root, [single, BrassBehemoth()], s_secondScan);
+
+        Assert.Equal(["Brass Behemoth", "A single"], Titles(_catalog.Search(new KitQuery(Sort: KitSort.MostParts))));
+        Assert.Equal(["Brass Behemoth", "A single"], Titles(_catalog.Search(new KitQuery(Sort: KitSort.Newest))));
+        Assert.Equal(["A single", "Brass Behemoth"], Titles(_catalog.Search(new KitQuery(Sort: KitSort.Title))));
+    }
+
+    [Fact]
+    public void FilterOptions_ListWhatTheCatalogHas()
+    {
+        _catalog.SaveScan(_root, [BrassBehemoth(), PikeGoblins()], s_firstScan);
+
+        FilterOptions options = _catalog.GetFilterOptions();
+
+        Assert.Equal(["devils", "dusk_guard"], options.Collections);
+        Assert.Equal(["MakerMoss"], options.Creators);
+        Assert.Equal(["Thingiverse"], options.Sites);
+    }
+
     [Theory]
     [InlineData("\"")]
     [InlineData("blood*")]

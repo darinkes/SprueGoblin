@@ -18,6 +18,45 @@
   <data name="SearchPlaceholder" xml:space="preserve">
     <value>Search kits, creators, parts</value>
   </data>
+  <data name="AllCollections" xml:space="preserve">
+    <value>All collections</value>
+  </data>
+  <data name="AllCreators" xml:space="preserve">
+    <value>All creators</value>
+  </data>
+  <data name="AllSources" xml:space="preserve">
+    <value>All sources</value>
+  </data>
+  <data name="AllFileTypes" xml:space="preserve">
+    <value>All file types</value>
+  </data>
+  <data name="AnySupports" xml:space="preserve">
+    <value>With or without supports</value>
+  </data>
+  <data name="WithUnsupported" xml:space="preserve">
+    <value>Has unsupported parts</value>
+  </data>
+  <data name="WithSupported" xml:space="preserve">
+    <value>Has supported parts</value>
+  </data>
+  <data name="AnyRole" xml:space="preserve">
+    <value>Any kind of part</value>
+  </data>
+  <data name="HasRole" xml:space="preserve">
+    <value>Has: {0}</value>
+  </data>
+  <data name="SortBestMatch" xml:space="preserve">
+    <value>Best match</value>
+  </data>
+  <data name="SortTitle" xml:space="preserve">
+    <value>Title</value>
+  </data>
+  <data name="SortNewest" xml:space="preserve">
+    <value>Newest</value>
+  </data>
+  <data name="SortMostParts" xml:space="preserve">
+    <value>Most parts</value>
+  </data>
   <data name="Scanning" xml:space="preserve">
     <value>Scanning the model folder: {0} of {1} files</value>
   </data>
@@ -44,6 +83,9 @@
   </data>
   <data name="NoKits" xml:space="preserve">
     <value>No kits yet. They appear here once the model folder has been scanned.</value>
+  </data>
+  <data name="NoFilterMatches" xml:space="preserve">
+    <value>No kit matches these filters.</value>
   </data>
   <data name="NoMatches" xml:space="preserve">
     <value>No kit matches "{0}".</value>

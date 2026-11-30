@@ -70,7 +70,7 @@ public sealed partial class LibraryViewModel : ObservableObject
     /// <summary>Shows the kits matching the search, from the catalog as it is.</summary>
     public void ShowKits()
     {
-        IReadOnlyList<KitSummary> summaries = _catalog.Search(SearchText);
+        IReadOnlyList<KitSummary> summaries = _catalog.Search(Query);
         Kits.Clear();
         foreach (KitSummary summary in summaries)
         {
@@ -107,6 +107,7 @@ public sealed partial class LibraryViewModel : ObservableObject
 
     private async Task RefreshCoreAsync(CancellationToken cancellationToken)
     {
+        UpdateFilterChoices();
         ShowKits();
         string? problem = null;
         foreach (string folder in _libraryFolders)
@@ -114,6 +115,7 @@ public sealed partial class LibraryViewModel : ObservableObject
             problem ??= await ScanAsync(folder, cancellationToken);
         }
 
+        UpdateFilterChoices();
         ShowKits();
         await RenderPreviewsAsync(cancellationToken);
 
@@ -128,7 +130,7 @@ public sealed partial class LibraryViewModel : ObservableObject
     /// </summary>
     private async Task RenderPreviewsAsync(CancellationToken cancellationToken)
     {
-        string[] coverParts = [.. _catalog.Search(null)
+        string[] coverParts = [.. _catalog.Search(new KitQuery())
             .Where(kit => kit.CoverPicturePath is null)
             .Select(kit => kit.CoverFingerprint)
             .OfType<string>()];
@@ -191,13 +193,18 @@ public sealed partial class LibraryViewModel : ObservableObject
             return null;
         }
 
-        return string.IsNullOrWhiteSpace(SearchText) ? LibraryStrings.NoKits : Texts.Format(LibraryStrings.NoMatches, SearchText.Trim());
+        if (!string.IsNullOrWhiteSpace(SearchText))
+        {
+            return Texts.Format(LibraryStrings.NoMatches, SearchText.Trim());
+        }
+
+        return IsFiltering ? LibraryStrings.NoFilterMatches : LibraryStrings.NoKits;
     }
 
     private string CountText()
     {
-        return string.IsNullOrWhiteSpace(SearchText)
-            ? Texts.ForCount(Kits.Count, LibraryStrings.KitCount, LibraryStrings.KitsCount)
-            : Texts.ForCount(Kits.Count, LibraryStrings.MatchCount, LibraryStrings.MatchesCount);
+        return IsFiltering
+            ? Texts.ForCount(Kits.Count, LibraryStrings.MatchCount, LibraryStrings.MatchesCount)
+            : Texts.ForCount(Kits.Count, LibraryStrings.KitCount, LibraryStrings.KitsCount);
     }
 }
