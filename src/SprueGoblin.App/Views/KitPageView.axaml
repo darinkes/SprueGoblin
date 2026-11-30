@@ -52,6 +52,41 @@
       <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
     </Style>
 
+    <!-- Tags: the user's own are outlined in green and can be removed; the AI's are filled and quieter, so
+         the two never look alike. -->
+    <Style Selector="Border.userTag">
+      <Setter Property="Background" Value="{StaticResource CardBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource GoblinGreenBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="{StaticResource PillCornerRadius}" />
+      <Setter Property="Padding" Value="12,0,2,0" />
+      <Setter Property="Height" Value="28" />
+    </Style>
+    <Style Selector="Border.aiTag">
+      <Setter Property="Background" Value="{StaticResource RaisedBrush}" />
+      <Setter Property="CornerRadius" Value="{StaticResource PillCornerRadius}" />
+      <Setter Property="Padding" Value="10,0" />
+      <Setter Property="Height" Value="24" />
+    </Style>
+    <Style Selector="TextBox.tagInput">
+      <Setter Property="CornerRadius" Value="{StaticResource PillCornerRadius}" />
+      <Setter Property="MinHeight" Value="28" />
+      <Setter Property="Height" Value="28" />
+      <Setter Property="Padding" Value="4,4,10,4" />
+      <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
+    </Style>
+
+    <!-- The tick on a selected part: only a colour change would be hard to see for some. -->
+    <Style Selector="Border.tick">
+      <Setter Property="Width" Value="24" />
+      <Setter Property="Height" Value="24" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Background" Value="{StaticResource GoblinGreenBrush}" />
+      <Setter Property="HorizontalAlignment" Value="Right" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+      <Setter Property="Margin" Value="8" />
+    </Style>
+
     <Style Selector="Image.preview">
       <Setter Property="Opacity" Value="0" />
       <Setter Property="Transitions">
@@ -75,8 +110,19 @@
         <ic:SymbolIcon Symbol="ArrowLeft" FontSize="22" />
       </Button>
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
-        <Button Content="{Binding SourceText}" Command="{Binding OpenSourceCommand}" IsVisible="{Binding HasSource}" />
-        <Button Content="{x:Static res:KitStrings.ShowInFolder}" Command="{Binding ShowInFolderCommand}" />
+        <Button Command="{Binding OpenSourceCommand}" IsVisible="{Binding HasSource}"
+                AutomationProperties.Name="{Binding SourceText}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <ic:SymbolIcon Symbol="Globe" FontSize="16" />
+            <TextBlock Text="{Binding SourceText}" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button Command="{Binding ShowInFolderCommand}" AutomationProperties.Name="{x:Static res:KitStrings.ShowInFolder}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <ic:SymbolIcon Symbol="FolderOpen" FontSize="16" />
+            <TextBlock Text="{x:Static res:KitStrings.ShowInFolder}" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
       </StackPanel>
       <StackPanel Spacing="4">
         <!-- The title, or while renaming a box to type it in: Enter saves, Escape keeps the old one. -->
@@ -98,8 +144,8 @@
         <TextBlock Classes="muted" Text="{Binding Info}" FontSize="{StaticResource BodyFontSize}" TextWrapping="Wrap" />
 
         <!-- Tags: chips with a remove button, and a box to add one with Enter. -->
-        <WrapPanel ItemSpacing="6" LineSpacing="6" Margin="0,4,0,0">
-          <ItemsControl ItemsSource="{Binding Tags}" IsVisible="{Binding HasTags}">
+        <WrapPanel ItemSpacing="6" LineSpacing="6" Margin="0,6,0,0">
+          <ItemsControl ItemsSource="{Binding Tags}" IsVisible="{Binding HasTags}" VerticalAlignment="Center">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
                 <WrapPanel ItemSpacing="6" LineSpacing="6" />
@@ -107,10 +153,10 @@
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="x:String">
-                <Border Background="{StaticResource RaisedBrush}" CornerRadius="{StaticResource SmallCornerRadius}" Padding="10,2,2,2">
+                <Border Classes="userTag">
                   <StackPanel Orientation="Horizontal" Spacing="2">
-                    <TextBlock Text="{Binding}" VerticalAlignment="Center" />
-                    <Button Classes="subtle" Padding="6" VerticalAlignment="Center"
+                    <TextBlock Text="{Binding}" VerticalAlignment="Center" FontSize="{StaticResource CaptionFontSize}" />
+                    <Button Classes="subtle" Padding="5" CornerRadius="{StaticResource PillCornerRadius}" VerticalAlignment="Center"
                             ToolTip.Tip="{x:Static res:KitStrings.RemoveTag}" AutomationProperties.Name="{x:Static res:KitStrings.RemoveTag}"
                             Command="{Binding $parent[ItemsControl].((vm:KitPageViewModel)DataContext).RemoveTagCommand}"
                             CommandParameter="{Binding}">
@@ -121,8 +167,11 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-          <TextBox Text="{Binding NewTag}" Width="160" PlaceholderText="{x:Static res:KitStrings.AddTag}"
-                   AutomationProperties.Name="{x:Static res:KitStrings.AddTag}">
+          <TextBox Classes="tagInput" Text="{Binding NewTag}" Width="150" PlaceholderText="{x:Static res:KitStrings.AddTag}"
+                   AutomationProperties.Name="{x:Static res:KitStrings.AddTag}" VerticalAlignment="Center">
+            <TextBox.InnerLeftContent>
+              <ic:SymbolIcon Symbol="Tag" FontSize="14" Margin="10,0,0,0" Foreground="{StaticResource MutedTextBrush}" />
+            </TextBox.InnerLeftContent>
             <TextBox.KeyBindings>
               <KeyBinding Gesture="Enter" Command="{Binding AddTagCommand}" />
             </TextBox.KeyBindings>
@@ -134,8 +183,13 @@
     <!-- Action bar: what is selected and what to do with it. -->
     <Border DockPanel.Dock="Bottom" Background="{StaticResource PanelBrush}" Padding="26,10">
       <DockPanel>
-        <Button DockPanel.Dock="Right" Classes="accent" Content="{x:Static res:KitStrings.OpenInSlicer}"
-                Command="{Binding OpenInSlicerCommand}" />
+        <Button DockPanel.Dock="Right" Classes="accent" Command="{Binding OpenInSlicerCommand}" Padding="16,6"
+                AutomationProperties.Name="{x:Static res:KitStrings.OpenInSlicer}">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <ic:SymbolIcon Symbol="Print" FontSize="16" />
+            <TextBlock Text="{x:Static res:KitStrings.OpenInSlicer}" FontWeight="SemiBold" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" Margin="0,0,16,0">
           <Button Classes="subtle" Content="{x:Static res:KitStrings.SelectUnsupported}" Command="{Binding SelectUnsupportedPartsCommand}" />
           <Button Classes="subtle" Content="{x:Static res:KitStrings.SelectAll}" Command="{Binding SelectAllCommand}" />
@@ -156,21 +210,40 @@
 
         <!-- What the AI said, and the button to ask it (again). An answer from earlier shows without a server. -->
         <StackPanel IsVisible="{Binding ShowsAi}">
-          <TextBlock Classes="section" Text="{x:Static res:KitStrings.AiSection}" />
+          <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,18,0,10">
+            <ic:SymbolIcon Symbol="Sparkle" FontSize="18" Foreground="{StaticResource GoblinGreenBrush}" />
+            <TextBlock Text="{x:Static res:KitStrings.AiSection}" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"
+                       VerticalAlignment="Center" />
+          </StackPanel>
+          <!-- The card's thin border sets the AI's words apart from what the creator wrote. -->
           <Border Background="{StaticResource PanelBrush}" CornerRadius="{StaticResource CardCornerRadius}" Padding="16,12"
+                  BorderBrush="{StaticResource RaisedBrush}" BorderThickness="1" ClipToBounds="True"
                   MaxWidth="900" HorizontalAlignment="Left">
             <DockPanel>
+              <ProgressBar DockPanel.Dock="Bottom" IsIndeterminate="True" Height="3" MinHeight="3" Margin="-16,10,-16,-12"
+                           CornerRadius="0" Background="Transparent" IsVisible="{Binding DescribeCommand.IsRunning}" />
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" Margin="16,0,0,0" VerticalAlignment="Top"
                           IsVisible="{Binding CanDescribe}">
-                <Button Content="{Binding DescribeText}" Command="{Binding DescribeCommand}"
-                        IsVisible="{Binding !DescribeCommand.IsRunning}" />
-                <Button Classes="subtle" Content="{x:Static res:KitStrings.CancelDescribe}" Command="{Binding DescribeCancelCommand}"
-                        IsVisible="{Binding DescribeCommand.IsRunning}" />
+                <Button Command="{Binding DescribeCommand}" AutomationProperties.Name="{Binding DescribeText}"
+                        IsVisible="{Binding !DescribeCommand.IsRunning}">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <ic:SymbolIcon Symbol="Sparkle" FontSize="16" Foreground="{StaticResource GoblinGreenBrush}" />
+                    <TextBlock Text="{Binding DescribeText}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button Classes="subtle" Command="{Binding DescribeCancelCommand}" AutomationProperties.Name="{x:Static res:KitStrings.CancelDescribe}"
+                        IsVisible="{Binding DescribeCommand.IsRunning}">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <ic:SymbolIcon Symbol="Stop" IconVariant="Filled" FontSize="14" Foreground="{StaticResource DangerBrush}" />
+                    <TextBlock Text="{x:Static res:KitStrings.CancelDescribe}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
               </StackPanel>
-              <StackPanel Spacing="6">
+              <StackPanel Spacing="8">
                 <TextBlock Classes="muted" Text="{x:Static res:KitStrings.NotDescribed}" TextWrapping="Wrap" FontSize="{StaticResource BodyFontSize}"
                            IsVisible="{Binding !HasEnrichment}" />
-                <TextBlock Text="{Binding AiFacts}" FontWeight="SemiBold" TextWrapping="Wrap" IsVisible="{Binding HasEnrichment}" />
+                <TextBlock Text="{Binding AiFacts}" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"
+                           TextWrapping="Wrap" IsVisible="{Binding HasEnrichment}" />
                 <TextBlock Text="{Binding AiDescription}" TextWrapping="Wrap"
                            IsVisible="{Binding AiDescription, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <ItemsControl ItemsSource="{Binding AiTags}" IsVisible="{Binding HasAiTags}">
@@ -181,8 +254,8 @@
                   </ItemsControl.ItemsPanel>
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="x:String">
-                      <Border Background="{StaticResource RaisedBrush}" CornerRadius="{StaticResource SmallCornerRadius}" Padding="10,3">
-                        <TextBlock Text="{Binding}" FontSize="{StaticResource CaptionFontSize}" />
+                      <Border Classes="aiTag">
+                        <TextBlock Text="{Binding}" FontSize="{StaticResource CaptionFontSize}" VerticalAlignment="Center" />
                       </Border>
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
@@ -230,8 +303,13 @@
               <ToggleButton Classes="part" IsChecked="{Binding IsSelected}" ToolTip.Tip="{Binding ToolTipText}">
                 <StackPanel>
                   <Border Height="172" CornerRadius="10,10,0,0" ClipToBounds="True" Background="{StaticResource PanelBrush}">
-                    <Image Classes="preview" Source="{Binding Preview}" Stretch="Uniform" Margin="8"
-                           Classes.loaded="{Binding Preview, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <Panel>
+                      <Image Classes="preview" Source="{Binding Preview}" Stretch="Uniform" Margin="8"
+                             Classes.loaded="{Binding Preview, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                      <Border Classes="tick" IsVisible="{Binding IsSelected}">
+                        <ic:SymbolIcon Symbol="Checkmark" FontSize="14" Foreground="{StaticResource WindowBackgroundBrush}" />
+                      </Border>
+                    </Panel>
                   </Border>
                   <StackPanel Margin="10,8,10,10" Spacing="2">
                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />

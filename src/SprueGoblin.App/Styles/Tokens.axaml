@@ -46,4 +46,6 @@
   <CornerRadius x:Key="SmallCornerRadius">6</CornerRadius>
   <CornerRadius x:Key="CardCornerRadius">12</CornerRadius>
   <CornerRadius x:Key="FloatingCornerRadius">16</CornerRadius>
+  <!-- Fully round ends for tag chips, which are never taller than 28. -->
+  <CornerRadius x:Key="PillCornerRadius">14</CornerRadius>
 </ResourceDictionary>
