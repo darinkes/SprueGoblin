@@ -5,7 +5,7 @@ new session can pick it up without the conversation it came from.
 [AGENTS.md](../AGENTS.md) has the conventions and the facts about real
 model libraries; this file has what to build and in which order.
 
-Status: step 0 is done. **Step 0b is next.**
+Status: steps 0 and 0b are done. **Step 1 is next.**
 
 ## Goal
 
@@ -48,7 +48,8 @@ SDK. So AOT goes, and with it the rule that every package must be free of
 reflection. A request with a real key has not been made yet.
 
 What this costs: a larger download and a slower start than a sibling app
-(both unmeasured so far). What it gains besides the SDK: the app can be
+(measured in step 0b: a 140 MB executable that shows its window after
+0.5 s, with ReadyToRun). What it gains besides the SDK: the app can be
 published for Linux and macOS from Windows, since only Native AOT needs
 the target system's toolchain.
 
@@ -91,7 +92,7 @@ guessing harder.
 Repository, build settings, Core with app data paths and settings, the
 Avalonia shell, the publish script, CI on three systems, the agent guide.
 
-## Step 0b — Take Native AOT out of the build (next)
+## Step 0b — Take Native AOT out of the build (done)
 
 The plan changed after step 0, so the build files still carry AOT
 settings. Remove them before anything else, in one or two small commits:
@@ -114,7 +115,12 @@ model folder and closes cleanly. Note the size of the output and the
 start-up time in AGENTS.md; if the start is slow, try
 `PublishReadyToRun` and measure again.
 
-## Step 1 — Scanner, kits and catalog
+Result: without ReadyToRun the window appeared after 0.9 s (97 MB);
+with it after 0.5 s (140 MB), so the script uses it. Single-file
+compression on top gave 61 MB but 0.7 s; not used, since downloads get
+zipped anyway.
+
+## Step 1 — Scanner, kits and catalog (next)
 
 Everything in Core, written test-first (`tdd` skill). Tests build small
 libraries in temporary folders; they never read the real one.

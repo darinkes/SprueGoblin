@@ -11,8 +11,8 @@ permissions:
 
 jobs:
   build:
-    # Native AOT cannot build for another operating system, and code that only works on one of them
-    # shows up nowhere else: so every push builds, tests and publishes on all three.
+    # Code that only works on one operating system shows up nowhere else, so every push builds,
+    # tests and publishes on all three.
     strategy:
       fail-fast: false
       matrix:
@@ -34,7 +34,7 @@ jobs:
       - name: Check formatting
         run: dotnet format --verify-no-changes
 
-      - name: Publish (Native AOT)
+      - name: Publish (self-contained, single file)
         shell: pwsh
         run: ./tools/publish.ps1
 

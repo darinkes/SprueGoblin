@@ -31,16 +31,12 @@ update the status here and there when a step is finished.
 | Step | Content | Status |
 |------|---------|--------|
 | 0 | Skeleton, build, check of the Anthropic SDK | done |
-| 0b | Take Native AOT out of the build files | next |
-| 1 | Scanner, kit grouping, SQLite catalog with full-text search, metadata from names and README files | open |
+| 0b | Take Native AOT out of the build files | done |
+| 1 | Scanner, kit grouping, SQLite catalog with full-text search, metadata from names and README files | next |
 | 2 | Mesh readers (STL, OBJ, 3MF) and the thumbnail renderer | open |
 | 3 | UI: library grid, filters, kit page; open parts in the slicer | open |
 | 4 | Claude enrichment with the Anthropic SDK: dry-run cost estimate, sample, batch run | open |
 | 5 | Extras: turntable preview, ZIP browsing, duplicate report, favourites, print log | open |
-
-**Until step 0b is done, the build files contradict this guide:** the app
-project still sets `PublishAot`, `Directory.Build.targets` still sets
-`IsAotCompatible`, and `tools/publish.ps1` still makes a Native AOT build.
 
 What a real library looks like (measured on the maintainer's, 54 GB):
 
@@ -73,8 +69,10 @@ What a real library looks like (measured on the maintainer's, 54 GB):
 - **Anthropic** (the official NuGet package) for the Claude enrichment,
   from step 4, in a project of its own
 - **xUnit v3** on the Microsoft Testing Platform (see `global.json`)
-- **Publish:** self-contained and single-file, not trimmed; warnings fail
-  the build
+- **Publish:** self-contained, single-file and ReadyToRun, not trimmed;
+  warnings fail the build. Measured on Windows at the end of step 0b:
+  one 140 MB executable, window after 0.5 s (0.9 s without ReadyToRun at
+  97 MB; 0.7 s with single-file compression at 61 MB)
 
 ## Layout
 

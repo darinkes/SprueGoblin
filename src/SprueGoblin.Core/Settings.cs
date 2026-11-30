@@ -45,7 +45,7 @@ public static class SettingsStore
     }
 }
 
-/// <summary>Source-generated serializer, so settings work with Native AOT (no reflection).</summary>
+/// <summary>Source-generated serializer: no reflection, and a type it can't handle fails the build.</summary>
 [JsonSourceGenerationOptions(
     WriteIndented = true,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,

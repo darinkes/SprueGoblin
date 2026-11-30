@@ -7,7 +7,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- Enforce .editorconfig code style (IDExxxx) at build time, not only in the editor. -->
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
-    <!-- A trim or AOT warning is a crash waiting in the published build, so no warning may stay. -->
+    <!-- Warnings that are allowed to stay pile up until nobody reads them, so none may stay. -->
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <Authors>Stefan Rinkes</Authors>
