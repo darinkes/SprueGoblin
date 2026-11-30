@@ -316,6 +316,24 @@ public sealed partial class CatalogDatabase : IDisposable
         }
     }
 
+    /// <summary>Clears every failure reason, so the queue tries those kits again.</summary>
+    public void ClearQueueProblems()
+    {
+        lock (_lock)
+        {
+            Execute("UPDATE enrichment_queue SET problem = NULL");
+        }
+    }
+
+    /// <summary>Takes the kits whose last try failed out of the queue.</summary>
+    public void RemoveFailedFromQueue()
+    {
+        lock (_lock)
+        {
+            Execute("DELETE FROM enrichment_queue WHERE problem IS NOT NULL");
+        }
+    }
+
     /// <summary>Notes why the AI could not describe a queued kit; null clears it for another try.</summary>
     public void SetQueueProblem(long kitId, string? problem)
     {

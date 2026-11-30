@@ -14,11 +14,19 @@ internal sealed class FakeEnricher : IKitEnricher
 
     public Action? AfterAnswer { get; init; }
 
+    /// <summary>Awaited before answering, to hold a kit "running" while a test looks at the queue.</summary>
+    public Func<string, CancellationToken, Task>? BeforeAnswer { get; init; }
+
     public List<string> Asked { get; } = [];
 
-    public Task<KitEnrichment> EnrichAsync(EnrichmentRequest request, CancellationToken cancellationToken)
+    public async Task<KitEnrichment> EnrichAsync(EnrichmentRequest request, CancellationToken cancellationToken)
     {
         Asked.Add(request.Title);
+        if (BeforeAnswer is not null)
+        {
+            await BeforeAnswer(request.Title, cancellationToken);
+        }
+
         if (FailFor.Contains(request.Title))
         {
             throw new EnrichmentException($"No answer for {request.Title}.");
@@ -27,6 +35,6 @@ internal sealed class FakeEnricher : IKitEnricher
         KitEnrichment answer = Answer?.Invoke(request)
             ?? new KitEnrichment($"Faction of {request.Title}", "Infantry", "", "", [], IsNsfw: false, 0.5, []);
         AfterAnswer?.Invoke();
-        return Task.FromResult(answer);
+        return answer;
     }
 }
