@@ -38,6 +38,10 @@ output, the Batch API, models and prices.
 - Commit on your own in small, reviewable commits using the message style
   above (write the message to a file and use `git commit -F`). Pushing or
   creating releases still needs the maintainer's go-ahead.
+- Until the repository is pushed, amending and reshaping local history is
+  fine when it makes the history cleaner (e.g. folding a fix into the
+  commit it fixes). Every commit must still build on its own. Once there
+  is a shared remote, only add new commits.
 - Verify UI changes in the running app (screenshots), including the
   published build.
 - Never change anything inside a model library while testing. Start the
