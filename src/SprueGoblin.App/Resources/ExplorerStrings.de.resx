@@ -180,4 +180,7 @@
   <data name="RemoveSourceTooltip" xml:space="preserve">
     <value>Diese Quelle aus der Bibliothek nehmen; ihre Dateien bleiben, wo sie sind</value>
   </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Abbrechen</value>
+  </data>
 </root>

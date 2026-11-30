@@ -1,0 +1,24 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:res="using:SprueGoblin.App.Resources"
+        x:Class="SprueGoblin.App.Views.ConfirmDialogWindow"
+        Width="460"
+        SizeToContent="Height"
+        CanResize="False"
+        CanMinimize="False"
+        CanMaximize="False"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Icon="avares://SprueGoblin/Assets/SprueGoblin.ico"
+        Background="{StaticResource PanelBrush}">
+  <!-- The question, what it means, and two buttons: the action named for what it does, and Cancel. Enter confirms,
+       Escape cancels. -->
+  <StackPanel Margin="24,20,24,20" Spacing="12">
+    <TextBlock x:Name="TitleText" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" TextWrapping="Wrap" />
+    <TextBlock x:Name="MessageText" Foreground="{StaticResource MutedTextBrush}" TextWrapping="Wrap" LineHeight="20" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,8,0,0">
+      <Button x:Name="ConfirmButton" Classes="accent" IsDefault="True" Padding="16,6" FontWeight="SemiBold" Click="OnConfirmClick" />
+      <Button Content="{x:Static res:ExplorerStrings.Cancel}" IsCancel="True" Padding="16,6" Click="OnCancelClick" />
+    </StackPanel>
+  </StackPanel>
+</Window>

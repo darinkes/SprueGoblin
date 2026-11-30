@@ -72,6 +72,24 @@
       <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
 
+    <!-- Removing something: "danger" is a subtle button with red text (e.g. a delete icon in a row);
+         "dangerFilled" confirms a removal, so it never looks like an ordinary OK. -->
+    <Style Selector="Button.danger">
+      <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+    </Style>
+    <Style Selector="Button.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource DangerSurfaceBrush}" />
+      <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+    </Style>
+    <Style Selector="Button.dangerFilled">
+      <Setter Property="Background" Value="{StaticResource DangerBrush}" />
+      <Setter Property="Foreground" Value="{StaticResource WindowBackgroundBrush}" />
+    </Style>
+    <Style Selector="Button.dangerFilled:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#ff9a9a" />
+      <Setter Property="Foreground" Value="{StaticResource WindowBackgroundBrush}" />
+    </Style>
+
     <!-- Icon plus label inside a button: the same size and spacing everywhere. -->
     <Style Selector="StackPanel.iconText">
       <Setter Property="Orientation" Value="Horizontal" />
