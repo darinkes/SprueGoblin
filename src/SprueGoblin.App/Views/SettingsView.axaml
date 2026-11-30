@@ -69,6 +69,18 @@
       <Setter Property="AutomationProperties.Name" Value="{Binding Converter={x:Static views:TagBrushes.Name}}" />
     </Style>
 
+    <!-- The connection's answer and the model note: muted while all is well, red for a failed connection,
+         gold for a model that won't do. -->
+    <Style Selector="TextBlock.connection, TextBlock.modelNote">
+      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+    </Style>
+    <Style Selector="TextBlock.connection.failed">
+      <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+    </Style>
+    <Style Selector="TextBlock.modelNote.warning">
+      <Setter Property="Foreground" Value="{StaticResource TagGoldBrush}" />
+    </Style>
+
     <Style Selector="Ellipse.tagDot">
       <Setter Property="Width" Value="12" />
       <Setter Property="Height" Value="12" />
@@ -276,6 +288,48 @@
         <!-- AI: where the descriptions come from. -->
         <StackPanel Spacing="16" IsVisible="{Binding IsAiShown}">
           <TextBlock Classes="sectionTitle" Text="{Binding SelectedSection.Name}" />
+
+          <!-- Servers found on this computer; the section searches by itself the first time it opens. -->
+          <Border Classes="card">
+            <StackPanel Spacing="10">
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Classes="subtle" Command="{Binding FindServersCommand}" VerticalAlignment="Center"
+                        AutomationProperties.Name="{x:Static res:SettingsStrings.AiFindServers}">
+                  <StackPanel Classes="iconText">
+                    <ic:SymbolIcon Symbol="ArrowSync" />
+                    <TextBlock Text="{x:Static res:SettingsStrings.AiFindServers}" />
+                  </StackPanel>
+                </Button>
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                  <Border Classes="badge">
+                    <ic:SymbolIcon Symbol="Search" FontSize="18" Foreground="{StaticResource GoblinGreenBrush}" />
+                  </Border>
+                  <TextBlock Classes="section" Text="{x:Static res:SettingsStrings.AiFoundServers}" />
+                </StackPanel>
+              </DockPanel>
+              <ProgressBar IsIndeterminate="True" Height="3" MinHeight="3" CornerRadius="2" Background="Transparent"
+                           IsVisible="{Binding FindServersCommand.IsRunning}" />
+              <TextBlock Classes="muted" Text="{Binding ServerSearchText}"
+                         IsVisible="{Binding ServerSearchText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              <ItemsControl ItemsSource="{Binding FoundServers}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:AiServerChoiceViewModel">
+                    <Border Classes="row">
+                      <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="{x:Static res:SettingsStrings.AiUseServer}" VerticalAlignment="Center"
+                                Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).UseServerCommand}"
+                                CommandParameter="{Binding}" />
+                        <ic:SymbolIcon DockPanel.Dock="Left" Symbol="Server" FontSize="18" Margin="0,0,12,0" VerticalAlignment="Center"
+                                       Foreground="{StaticResource MutedTextBrush}" />
+                        <TextBlock Text="{Binding Text}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Text}" />
+                      </DockPanel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+
           <Border Classes="card">
             <StackPanel Spacing="10">
               <StackPanel Orientation="Horizontal" Spacing="12">
@@ -285,20 +339,63 @@
                 <TextBlock Classes="section" Text="{x:Static res:SettingsStrings.Ai}" />
               </StackPanel>
               <TextBlock Classes="muted" Text="{x:Static res:SettingsStrings.AiNote}" />
-              <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="8" MaxWidth="560"
-                    HorizontalAlignment="Left" Margin="0,4,0,0">
+              <!-- Address with its test, the answer below it; the model with the server's models as suggestions,
+                   free typing still possible, and what the app knows about the model below it. -->
+              <!-- The field column has a cap of its own, so a long note below the fields wraps instead of widening them. -->
+              <Grid RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="8" Margin="0,4,0,0">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="100*" MaxWidth="400" />
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
                 <TextBlock Text="{x:Static res:SettingsStrings.AiEndpoint}" VerticalAlignment="Center" />
-                <TextBox Grid.Column="1" Text="{Binding AiEndpoint}" PlaceholderText="{x:Static res:SettingsStrings.AiEndpointHint}" MinWidth="360"
+                <TextBox Grid.Column="1" Text="{Binding AiEndpoint}" PlaceholderText="{x:Static res:SettingsStrings.AiEndpointHint}"
                          AutomationProperties.Name="{x:Static res:SettingsStrings.AiEndpoint}" />
-                <TextBlock Grid.Row="1" Text="{x:Static res:SettingsStrings.AiModel}" VerticalAlignment="Center" />
-                <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding AiModel}" PlaceholderText="{x:Static res:SettingsStrings.AiModelHint}"
-                         AutomationProperties.Name="{x:Static res:SettingsStrings.AiModel}" />
+                <Button Grid.Column="2" Command="{Binding TestConnectionCommand}" VerticalAlignment="Center"
+                        AutomationProperties.Name="{x:Static res:SettingsStrings.AiTestConnection}">
+                  <StackPanel Classes="iconText">
+                    <ic:SymbolIcon Symbol="PlugConnected" />
+                    <TextBlock Text="{x:Static res:SettingsStrings.AiTestConnection}" />
+                  </StackPanel>
+                </Button>
+
+                <!-- Icon and text side by side in a grid, not a horizontal panel, so the text wraps at the card's edge. -->
+                <Grid Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" ColumnDefinitions="Auto,*" ColumnSpacing="8"
+                      IsVisible="{Binding ConnectionText, Converter={x:Static ObjectConverters.IsNotNull}}">
+                  <ic:SymbolIcon Symbol="CheckmarkCircle" FontSize="16" Foreground="{StaticResource GoblinGreenBrush}" VerticalAlignment="Top"
+                                 IsVisible="{Binding IsConnected, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:True}}" />
+                  <ic:SymbolIcon Symbol="ErrorCircle" FontSize="16" Foreground="{StaticResource DangerBrush}" VerticalAlignment="Top"
+                                 IsVisible="{Binding IsConnected, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:False}}" />
+                  <ic:SymbolIcon Symbol="ArrowSync" FontSize="16" Foreground="{StaticResource MutedTextBrush}" VerticalAlignment="Top"
+                                 IsVisible="{Binding IsConnected, Converter={x:Static ObjectConverters.IsNull}}" />
+                  <TextBlock Grid.Column="1" Classes="connection" Text="{Binding ConnectionText}" TextWrapping="Wrap" MaxWidth="560"
+                             HorizontalAlignment="Left"
+                             Classes.failed="{Binding IsConnected, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:False}}" />
+                </Grid>
+
+                <TextBlock Grid.Row="2" Text="{x:Static res:SettingsStrings.AiModel}" VerticalAlignment="Center" />
+                <AutoCompleteBox Grid.Row="2" Grid.Column="1" Text="{Binding AiModel}" ItemsSource="{Binding AvailableModels}"
+                                 MinimumPrefixLength="0" FilterMode="Contains" MaxDropDownHeight="280"
+                                 PlaceholderText="{x:Static res:SettingsStrings.AiModelHint}"
+                                 AutomationProperties.Name="{x:Static res:SettingsStrings.AiModel}" />
+
+                <Grid Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="3" ColumnDefinitions="Auto,*" ColumnSpacing="8"
+                      IsVisible="{Binding ModelNote, Converter={x:Static ObjectConverters.IsNotNull}}">
+                  <ic:SymbolIcon Symbol="Info" FontSize="16" Foreground="{StaticResource MutedTextBrush}" VerticalAlignment="Top"
+                                 IsVisible="{Binding !IsModelNoteAWarning}" />
+                  <ic:SymbolIcon Symbol="Warning" FontSize="16" Foreground="{StaticResource TagGoldBrush}" VerticalAlignment="Top"
+                                 IsVisible="{Binding IsModelNoteAWarning}" />
+                  <TextBlock Grid.Column="1" Classes="modelNote" Text="{Binding ModelNote}" TextWrapping="Wrap" MaxWidth="560"
+                             HorizontalAlignment="Left" Classes.warning="{Binding IsModelNoteAWarning}" />
+                </Grid>
               </Grid>
-              <StackPanel Orientation="Horizontal" Spacing="8"
-                          IsVisible="{Binding AiProblem, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8"
+                    IsVisible="{Binding AiProblem, Converter={x:Static ObjectConverters.IsNotNull}}">
                 <ic:SymbolIcon Symbol="ErrorCircle" FontSize="16" Foreground="{StaticResource DangerBrush}" VerticalAlignment="Top" />
-                <TextBlock Text="{Binding AiProblem}" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap" MaxWidth="680" />
-              </StackPanel>
+                <TextBlock Grid.Column="1" Text="{Binding AiProblem}" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap" MaxWidth="680"
+                           HorizontalAlignment="Left" />
+              </Grid>
             </StackPanel>
           </Border>
         </StackPanel>
