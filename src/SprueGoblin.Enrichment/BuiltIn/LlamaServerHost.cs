@@ -97,6 +97,7 @@ public sealed class LlamaServerHost : IAsyncDisposable
             "--no-webui",
             "--reasoning", "off",
             "--api-key", apiKey,
+            "--cors-origins", "localhost",
         ];
         foreach (string argument in arguments)
         {

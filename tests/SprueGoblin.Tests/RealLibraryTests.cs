@@ -139,6 +139,7 @@ public sealed class RealLibraryTests(ITestOutputHelper output)
     /// SPRUEGOBLIN_RENDER_OUTPUT/enrichment-sample-&lt;model&gt;.md.
     /// SPRUEGOBLIN_DATA is an app data folder whose previews are rendered; the answers are saved in its catalog.
     /// SPRUEGOBLIN_ANSWER_LANGUAGE (e.g. "German") is the language of descriptions and tags, English by default.
+    /// SPRUEGOBLIN_API_KEY is sent as a bearer token, for a llama-server started as the app starts it.
     /// SPRUEGOBLIN_ENDPOINT and SPRUEGOBLIN_MODEL choose the OpenAI-compatible server, by default Ollama through a
     /// tunnel on this machine.
     /// </summary>
@@ -164,7 +165,7 @@ public sealed class RealLibraryTests(ITestOutputHelper output)
         await new LibraryScanner(catalog).ScanAsync(LibraryFolder, progress: null, CancellationToken.None);
         var store = new PreviewStore(paths.ThumbnailDirectory);
         using HttpClient http = SprueGoblin.Enrichment.OpenAiCompatibleEnricher.CreateHttpClient();
-        var enricher = new SprueGoblin.Enrichment.OpenAiCompatibleEnricher(http, new SprueGoblin.Enrichment.OpenAiCompatibleOptions(endpoint, model, ApiKey: null));
+        var enricher = new SprueGoblin.Enrichment.OpenAiCompatibleEnricher(http, new SprueGoblin.Enrichment.OpenAiCompatibleOptions(endpoint, model, ApiKey: Environment.GetEnvironmentVariable("SPRUEGOBLIN_API_KEY")));
 
         var report = new System.Text.StringBuilder($"# Enrichment sample: {model}\n\n");
         // SPRUEGOBLIN_KITS, titles separated by "|", tries a few of the ten again.

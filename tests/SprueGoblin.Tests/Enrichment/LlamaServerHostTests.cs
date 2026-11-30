@@ -25,6 +25,7 @@ public sealed class LlamaServerHostTests
         Assert.Equal("1", After(arguments, "-np"));
         Assert.Equal("off", After(arguments, "--reasoning"));
         Assert.Equal("secret", After(arguments, "--api-key"));
+        Assert.Equal("localhost", After(arguments, "--cors-origins"));
         Assert.False(start.UseShellExecute);
         Assert.True(start.CreateNoWindow);
     }
