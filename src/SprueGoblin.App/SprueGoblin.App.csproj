@@ -34,4 +34,14 @@
       <PublicClass>true</PublicClass>
     </EmbeddedResource>
   </ItemGroup>
+
+  <!-- The app icon and the mascot, drawn in design/brand and rendered by tools/build-brand.cs.
+       The .ico goes into the executable for the file manager and the taskbar; the window shows
+       it through Icon in MainWindow.axaml. -->
+  <PropertyGroup>
+    <ApplicationIcon>Assets/SprueGoblin.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <AvaloniaResource Include="Assets/**" />
+  </ItemGroup>
 </Project>

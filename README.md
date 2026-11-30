@@ -1,3 +1,8 @@
+<p align="center">
+  <img src="design/brand/banner.png" width="100%"
+       alt="SprueGoblin: a goblin with sprue cutters in one hand and a sprue in the other">
+</p>
+
 # SprueGoblin
 
 A desktop catalog for 3D-printable miniatures: it scans a folder of
@@ -36,5 +41,5 @@ To try it on a model folder without touching your settings:
 | `src/SprueGoblin.Core` | App data and settings, the scanner and the catalog; later the slicer launcher |
 | `src/SprueGoblin.Meshes` | Mesh readers and the software renderer for previews |
 | `tests/SprueGoblin.Tests` | xUnit v3 tests |
-| `tools/` | Publish script |
-| `design/` | The plan |
+| `tools/` | Publish script; `build-brand.cs` renders the icon and mascot |
+| `design/` | The plan; `brand/` holds the icon, mascot and banner as SVG |

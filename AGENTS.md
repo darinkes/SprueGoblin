@@ -87,6 +87,7 @@ What a real library looks like (measured on the maintainer's, 54 GB):
 ```
 src/
   SprueGoblin.App/       Avalonia UI
+    Assets/              App icon and mascot, rendered from design/brand
     Resources/           UI texts: <Area>Strings.resx (English), Texts helper
     Services/            AppServices (the long-lived services)
     Styles/              Tokens.axaml: every colour, size and radius
@@ -109,8 +110,9 @@ tests/SprueGoblin.Tests/ xUnit v3 tests for Core, Meshes, Enrichment and the
                          view models; Meshes/Expected holds renders checked
                          by eye; RealLibraryTests run by hand against a real
                          library
-tools/                   publish.ps1
+tools/                   publish.ps1; build-brand.cs renders the brand art
 design/                  plan.md: the plan, step by step
+  brand/                 Icon, small icon, mascot and banner as SVG
 ```
 
 App references everything, Meshes and Enrichment reference Core, and only
@@ -122,6 +124,12 @@ renew them after a deliberate change to the renderer, set
 `SPRUEGOBLIN_UPDATE_EXPECTED` to that folder, run the tests, look at
 every picture, and raise `PreviewStore.RendererVersion` so existing
 previews are rendered again.
+
+The icon, mascot and README banner are drawn by hand as SVG in
+`design/brand`. After changing one, run `dotnet run tools/build-brand.cs`
+from the repository root: it writes the `.ico` and PNGs into
+`src/SprueGoblin.App/Assets` and `design/brand`. Sizes below 48 pixels
+use `icon-small.svg`, since the full drawing turns to mush there.
 
 ## Commands
 

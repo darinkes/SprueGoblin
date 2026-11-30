@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <!-- The app icon for 16 to 32 pixels, drawn on a 32-unit grid: the same goblin and runner as
+       icon.svg, with only the shapes that survive at that size. -->
+  <rect x="0" y="0" width="32" height="32" rx="7" fill="#2a2139"/>
+
+  <path d="M 10 12 L 0.5 6.5 L 9 19 Z" fill="#7fc744"/>
+  <path d="M 22 12 L 31.5 6.5 L 23 19 Z" fill="#7fc744"/>
+  <ellipse cx="16" cy="15.5" rx="8.5" ry="8" fill="#9be15d"/>
+
+  <ellipse cx="12.5" cy="14.5" rx="2.6" ry="3" fill="#f7f2cc"/>
+  <ellipse cx="19.5" cy="14.5" rx="2.6" ry="3" fill="#f7f2cc"/>
+  <circle cx="13.3" cy="15" r="1.5" fill="#100c17"/>
+  <circle cx="20.3" cy="15" r="1.5" fill="#100c17"/>
+
+  <rect x="7" y="25" width="3" height="7" fill="#8a7da0"/>
+  <rect x="22" y="25" width="3" height="7" fill="#8a7da0"/>
+  <rect x="2.5" y="21.5" width="27" height="4.5" rx="2.25" fill="#c9bfd9" stroke="#0e0a14" stroke-width="0.8"/>
+  <g fill="#9be15d" stroke="#0e0a14" stroke-width="0.8">
+    <circle cx="8" cy="22" r="1.8"/>
+    <circle cx="11.5" cy="22" r="1.8"/>
+    <circle cx="20.5" cy="22" r="1.8"/>
+    <circle cx="24" cy="22" r="1.8"/>
+  </g>
+</svg>
