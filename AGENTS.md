@@ -88,7 +88,8 @@ What a real library looks like (measured on the maintainer's, 54 GB):
 src/
   SprueGoblin.App/       Avalonia UI
     Assets/              App icon and mascot, rendered from design/brand
-    Resources/           UI texts: <Area>Strings.resx (English), Texts helper
+    Resources/           UI texts: <Area>Strings.resx (English) and
+                         <Area>Strings.de.resx (German), Texts helper
     Services/            AppServices (the long-lived services)
     Styles/              Tokens.axaml: every colour, size and radius
     ViewModels/          Main window, library (+ filters, AI run), kit page,
@@ -111,7 +112,7 @@ tests/SprueGoblin.Tests/ xUnit v3 tests for Core, Meshes, Enrichment and the
                          by eye; RealLibraryTests run by hand against a real
                          library
 tools/                   publish.ps1; build-brand.cs renders the brand art
-design/                  plan.md: the plan, step by step
+design/                  plan.md: the plan, step by step; i18n.md: languages
   brand/                 Icon, small icon, mascot and banner as SVG
 ```
 
@@ -175,13 +176,21 @@ turns violations into build errors. **Readable code beats clever code.**
 - Prefer small named methods over dense one-liners and stacked ternaries
 - File-scoped namespaces, `sealed` classes where possible
 
-### Texts
+### Texts and languages
+
+SprueGoblin speaks English and German; [design/i18n.md](design/i18n.md) has
+the details, the German style guide and the glossary.
 
 - Never hard-code text the user sees. Add it to the area's `*Strings.resx`
-  and use `{x:Static res:CommonStrings.Key}` in AXAML or `CommonStrings.Key`
-  in code; `Texts.Format` and `Texts.ForCount` fill in values and counts.
-- English only for now. German follows the same scheme
-  (`<Area>Strings.de.resx`) once the UI has settled.
+  and `*Strings.de.resx` and use `{x:Static res:CommonStrings.Key}` in AXAML
+  or `CommonStrings.Key` in code; `Texts.Format` and `Texts.ForCount` fill in
+  values and counts.
+- Write the German, don't translate it: "du", short, natural for German
+  hobbyists, keeping the English words they use (Kit, Slicer, Supports,
+  Tags). `TranslationTests` catch a missing German text, other
+  placeholders and "Sie".
+- Check new texts in both languages in the app (`--data` on a folder whose
+  `settings.json` has `"Language": "de"`), at the real widths.
 
 ### MVVM rules
 

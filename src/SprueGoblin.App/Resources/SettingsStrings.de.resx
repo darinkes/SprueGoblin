@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Einstellungen</value>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>Fertig</value>
+  </data>
+  <data name="ModelFolders" xml:space="preserve">
+    <value>Modellordner</value>
+  </data>
+  <data name="ModelFoldersNote" xml:space="preserve">
+    <value>SprueGoblin liest diese Ordner nur. Nimmst du einen raus, verschwinden seine Kits und deine Änderungen daran aus dem Katalog; die Dateien bleiben, wie sie sind.</value>
+  </data>
+  <data name="AddFolder" xml:space="preserve">
+    <value>Ordner hinzufügen</value>
+  </data>
+  <data name="AddFolderTitle" xml:space="preserve">
+    <value>Ein Ordner mit Modellen</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Entfernen</value>
+  </data>
+  <data name="Slicer" xml:space="preserve">
+    <value>Slicer</value>
+  </data>
+  <data name="ChooseSlicer" xml:space="preserve">
+    <value>Slicer wählen</value>
+  </data>
+  <data name="ChooseSlicerTitle" xml:space="preserve">
+    <value>Das Slicer-Programm</value>
+  </data>
+  <data name="UseDefaultSlicer" xml:space="preserve">
+    <value>Bambu Studio nehmen</value>
+  </data>
+  <data name="DefaultSlicerFound" xml:space="preserve">
+    <value>Bambu Studio, am üblichen Ort gefunden</value>
+  </data>
+  <data name="NoSlicerFound" xml:space="preserve">
+    <value>Kein Slicer gefunden. Installier Bambu Studio oder wähl deinen Slicer.</value>
+  </data>
+  <data name="SessionNote" xml:space="preserve">
+    <value>Diese Sitzung nutzt {0}, angegeben mit --folder. Änderungen hier gelten, sobald SprueGoblin wieder ohne --folder startet.</value>
+  </data>
+  <data name="Ai" xml:space="preserve">
+    <value>KI-Beschreibungen</value>
+  </data>
+  <data name="AiNote" xml:space="preserve">
+    <value>Ein Sprachmodell mit Bilderkennung kann für jedes Kit Fraktion und Einheit nennen, vorschlagen, wofür es als Proxy taugt, und Tags vergeben. Es läuft auf einem Server mit OpenAI-kompatibler API, z. B. Ollama auf diesem oder einem anderen Rechner. Gesendet werden nur Namen, Texte und kleine Bilder, nie die Modelldateien. Lass beide Felder leer, wenn du ohne KI arbeiten willst.</value>
+  </data>
+  <data name="AiEndpoint" xml:space="preserve">
+    <value>Serveradresse</value>
+  </data>
+  <data name="AiEndpointHint" xml:space="preserve">
+    <value>http://localhost:11434/v1</value>
+  </data>
+  <data name="AiModel" xml:space="preserve">
+    <value>Modell</value>
+  </data>
+  <data name="AiModelHint" xml:space="preserve">
+    <value>qwen3.5:35b-a3b</value>
+  </data>
+  <data name="AiEndpointInvalid" xml:space="preserve">
+    <value>Die Serveradresse muss mit http:// oder https:// anfangen, z. B. http://localhost:11434/v1 für Ollama.</value>
+  </data>
+  <data name="AiModelMissing" xml:space="preserve">
+    <value>Gib das Modell an, das der Server nutzen soll.</value>
+  </data>
+  <data name="Language" xml:space="preserve">
+    <value>Sprache</value>
+  </data>
+  <data name="LanguageSystem" xml:space="preserve">
+    <value>Wie das System ({0})</value>
+  </data>
+  <data name="LanguageRestartNote" xml:space="preserve">
+    <value>SprueGoblin wechselt die Sprache beim nächsten Start.</value>
+  </data>
+  <data name="RestartNow" xml:space="preserve">
+    <value>Jetzt neu starten</value>
+  </data>
+</root>

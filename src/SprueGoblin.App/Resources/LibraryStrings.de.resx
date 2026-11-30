@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="SearchPlaceholder" xml:space="preserve">
+    <value>Kits, Creator, Teile suchen</value>
+  </data>
+  <data name="SortBestMatch" xml:space="preserve">
+    <value>Beste Treffer</value>
+  </data>
+  <data name="SortTitle" xml:space="preserve">
+    <value>Titel</value>
+  </data>
+  <data name="SortNewest" xml:space="preserve">
+    <value>Neueste zuerst</value>
+  </data>
+  <data name="SortMostParts" xml:space="preserve">
+    <value>Meiste Teile</value>
+  </data>
+  <data name="Scanning" xml:space="preserve">
+    <value>Durchsuche den Modellordner: {0} von {1} Dateien</value>
+  </data>
+  <data name="RenderingPreviews" xml:space="preserve">
+    <value>Rendere Vorschauen: {0} von {1} Teilen</value>
+  </data>
+  <data name="KitCount" xml:space="preserve">
+    <value>{0} Kit</value>
+  </data>
+  <data name="KitsCount" xml:space="preserve">
+    <value>{0} Kits</value>
+  </data>
+  <data name="MatchCount" xml:space="preserve">
+    <value>{0} Kit passt</value>
+  </data>
+  <data name="MatchesCount" xml:space="preserve">
+    <value>{0} Kits passen</value>
+  </data>
+  <data name="FolderUnavailable" xml:space="preserve">
+    <value>Der Modellordner {0} lässt sich nicht lesen. Ist das Laufwerk verbunden?</value>
+  </data>
+  <data name="LibraryLooksEmpty" xml:space="preserve">
+    <value>Der Modellordner {0} wirkt leer, deshalb bleibt der Katalog, wie er war. Ist das Laufwerk verbunden?</value>
+  </data>
+  <data name="NoKits" xml:space="preserve">
+    <value>Noch keine Kits. Sobald der Modellordner durchsucht ist, tauchen sie hier auf.</value>
+  </data>
+  <data name="NoFilterMatches" xml:space="preserve">
+    <value>Kein Kit passt zu diesen Filtern.</value>
+  </data>
+  <data name="NoMatches" xml:space="preserve">
+    <value>Kein Kit passt zu „{0}“.</value>
+  </data>
+  <data name="CardPart" xml:space="preserve">
+    <value>{0} Teil</value>
+  </data>
+  <data name="CardParts" xml:space="preserve">
+    <value>{0} Teile</value>
+  </data>
+  <data name="CardCreatorPart" xml:space="preserve">
+    <value>{1} · {0} Teil</value>
+  </data>
+  <data name="CardCreatorParts" xml:space="preserve">
+    <value>{1} · {0} Teile</value>
+  </data>
+  <data name="QueueWaiting" xml:space="preserve">
+    <value>Wartet</value>
+  </data>
+  <data name="QueueDescribing" xml:space="preserve">
+    <value>Beschreibe…</value>
+  </data>
+  <data name="QueueFailed" xml:space="preserve">
+    <value>Fehlgeschlagen</value>
+  </data>
+  <data name="QueueProgress" xml:space="preserve">
+    <value>Beschreibe mit {0}: {1} von {2}</value>
+  </data>
+  <data name="QueueProgressTimeLeft" xml:space="preserve">
+    <value>Beschreibe mit {0}: {1} von {2}, noch etwa {3} min</value>
+  </data>
+  <data name="QueuePaused" xml:space="preserve">
+    <value>Pausiert. Mit „Fortsetzen“ geht es weiter.</value>
+  </data>
+  <data name="QueuePausedByProblem" xml:space="preserve">
+    <value>Pausiert: Der KI-Server hat dreimal hintereinander nicht geantwortet. {0}</value>
+  </data>
+  <data name="QueueNoAi" xml:space="preserve">
+    <value>Kein KI-Server eingerichtet. Kits warten hier, bis du in den Einstellungen einen wählst.</value>
+  </data>
+  <data name="QueueOneKit" xml:space="preserve">
+    <value>{0} Kit wartet</value>
+  </data>
+  <data name="QueueKits" xml:space="preserve">
+    <value>{0} Kits warten</value>
+  </data>
+  <data name="AllKits" xml:space="preserve">
+    <value>Alle Kits</value>
+  </data>
+  <data name="AiQueue" xml:space="preserve">
+    <value>KI-Warteschlange</value>
+  </data>
+  <data name="LooseKits" xml:space="preserve">
+    <value>Lose Dateien</value>
+  </data>
+  <data name="TagDescribed" xml:space="preserve">
+    <value>KI</value>
+  </data>
+  <data name="TagNotDescribed" xml:space="preserve">
+    <value>Nicht beschrieben</value>
+  </data>
+  <data name="TagQueued" xml:space="preserve">
+    <value>In der Warteschlange</value>
+  </data>
+  <data name="ShowAllTags" xml:space="preserve">
+    <value>Alle {0} zeigen</value>
+  </data>
+  <data name="ShowFewerTags" xml:space="preserve">
+    <value>Weniger zeigen</value>
+  </data>
+  <data name="TagGroupStatus" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="TagGroupUserTags" xml:space="preserve">
+    <value>Deine Tags</value>
+  </data>
+  <data name="TagGroupFaction" xml:space="preserve">
+    <value>Fraktion</value>
+  </data>
+  <data name="TagGroupUnitType" xml:space="preserve">
+    <value>Einheitentyp</value>
+  </data>
+  <data name="TagGroupAiTags" xml:space="preserve">
+    <value>KI-Tags</value>
+  </data>
+  <data name="TagGroupParts" xml:space="preserve">
+    <value>Teile</value>
+  </data>
+  <data name="TagGroupFileType" xml:space="preserve">
+    <value>Dateityp</value>
+  </data>
+  <data name="TagGroupSupports" xml:space="preserve">
+    <value>Supports</value>
+  </data>
+  <data name="TagGroupCreator" xml:space="preserve">
+    <value>Creator</value>
+  </data>
+  <data name="TagGroupSource" xml:space="preserve">
+    <value>Quelle</value>
+  </data>
+  <data name="PageSubtitleNotDescribed" xml:space="preserve">
+    <value>{0} · {1} nicht beschrieben</value>
+  </data>
+  <data name="SelectedOneKit" xml:space="preserve">
+    <value>{0} Kit ausgewählt</value>
+  </data>
+  <data name="SelectedKits" xml:space="preserve">
+    <value>{0} Kits ausgewählt</value>
+  </data>
+  <data name="AiStateDescribed" xml:space="preserve">
+    <value>Beschrieben</value>
+  </data>
+  <data name="SortCollection" xml:space="preserve">
+    <value>Sammlung</value>
+  </data>
+  <data name="SortFaction" xml:space="preserve">
+    <value>Fraktion</value>
+  </data>
+  <data name="SortUnitType" xml:space="preserve">
+    <value>Einheitentyp</value>
+  </data>
+  <data name="SortAiState" xml:space="preserve">
+    <value>KI-Status</value>
+  </data>
+</root>

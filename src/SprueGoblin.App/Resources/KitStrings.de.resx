@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Back" xml:space="preserve">
+    <value>Zurück zur Bibliothek</value>
+  </data>
+  <data name="Rename" xml:space="preserve">
+    <value>Umbenennen</value>
+  </data>
+  <data name="AddTag" xml:space="preserve">
+    <value>Tag hinzufügen</value>
+  </data>
+  <data name="RemoveTag" xml:space="preserve">
+    <value>Tag entfernen</value>
+  </data>
+  <data name="Parts" xml:space="preserve">
+    <value>Teile</value>
+  </data>
+  <data name="Pictures" xml:space="preserve">
+    <value>Bilder</value>
+  </data>
+  <data name="ShowInFolder" xml:space="preserve">
+    <value>Im Ordner anzeigen</value>
+  </data>
+  <data name="OpenSource" xml:space="preserve">
+    <value>Auf {0} öffnen</value>
+  </data>
+  <data name="OpenSourceUnnamed" xml:space="preserve">
+    <value>Quellseite öffnen</value>
+  </data>
+  <data name="OpenInSlicer" xml:space="preserve">
+    <value>Im Slicer öffnen</value>
+  </data>
+  <data name="SelectUnsupported" xml:space="preserve">
+    <value>Nur ohne Supports</value>
+  </data>
+  <data name="SelectAll" xml:space="preserve">
+    <value>Alle</value>
+  </data>
+  <data name="SelectNone" xml:space="preserve">
+    <value>Keine</value>
+  </data>
+  <data name="Selected" xml:space="preserve">
+    <value>{0} von {1} Teilen ausgewählt</value>
+  </data>
+  <data name="NoSlicer" xml:space="preserve">
+    <value>Kein Slicer gefunden. Installier Bambu Studio oder wähl deinen Slicer in den Einstellungen.</value>
+  </data>
+  <data name="OpenedInSlicer" xml:space="preserve">
+    <value>{0} Teile an den Slicer geschickt.</value>
+  </data>
+  <data name="OpenedOneType" xml:space="preserve">
+    <value>Der Slicer nimmt nur einen Dateityp auf einmal: {0} {1}-Dateien geschickt. Öffne die übrigen {2} einzeln.</value>
+  </data>
+  <data name="PartSize" xml:space="preserve">
+    <value>{0:0} × {1:0} × {2:0} mm</value>
+  </data>
+  <data name="PartTriangles" xml:space="preserve">
+    <value>{0:N0} Dreiecke</value>
+  </data>
+  <data name="ByCreator" xml:space="preserve">
+    <value>von {0}</value>
+  </data>
+  <data name="PublishedOn" xml:space="preserve">
+    <value>veröffentlicht am {0:d}</value>
+  </data>
+  <data name="DownloadedOn" xml:space="preserve">
+    <value>heruntergeladen am {0:d}</value>
+  </data>
+  <data name="Supported" xml:space="preserve">
+    <value>Mit Supports</value>
+  </data>
+  <data name="Presupported" xml:space="preserve">
+    <value>Vorgesupportet</value>
+  </data>
+  <data name="Unsupported" xml:space="preserve">
+    <value>Ohne Supports</value>
+  </data>
+  <data name="RoleHead" xml:space="preserve">
+    <value>Kopf</value>
+  </data>
+  <data name="RoleTorso" xml:space="preserve">
+    <value>Torso</value>
+  </data>
+  <data name="RoleArm" xml:space="preserve">
+    <value>Arm</value>
+  </data>
+  <data name="RoleLeg" xml:space="preserve">
+    <value>Bein</value>
+  </data>
+  <data name="RoleBackpack" xml:space="preserve">
+    <value>Rucksack</value>
+  </data>
+  <data name="RoleShoulder" xml:space="preserve">
+    <value>Schulter</value>
+  </data>
+  <data name="RoleWing" xml:space="preserve">
+    <value>Flügel</value>
+  </data>
+  <data name="RoleShield" xml:space="preserve">
+    <value>Schild</value>
+  </data>
+  <data name="RoleWeapon" xml:space="preserve">
+    <value>Waffe</value>
+  </data>
+  <data name="RoleModel" xml:space="preserve">
+    <value>Ganzes Modell</value>
+  </data>
+  <data name="RoleBase" xml:space="preserve">
+    <value>Base</value>
+  </data>
+  <data name="AiSection" xml:space="preserve">
+    <value>KI-Beschreibung</value>
+  </data>
+  <data name="NotDescribed" xml:space="preserve">
+    <value>Noch nicht beschrieben. Die KI schaut sich Namen und Vorschauen an und schlägt Fraktion, Einheit und Tags vor.</value>
+  </data>
+  <data name="Describe" xml:space="preserve">
+    <value>Mit KI beschreiben</value>
+  </data>
+  <data name="DescribeAgain" xml:space="preserve">
+    <value>Neu beschreiben</value>
+  </data>
+  <data name="Describing" xml:space="preserve">
+    <value>Frage {0}…</value>
+  </data>
+  <data name="DescribeFailed" xml:space="preserve">
+    <value>Keine Beschreibung: {0}</value>
+  </data>
+  <data name="StandsInFor" xml:space="preserve">
+    <value>Proxy für {0}</value>
+  </data>
+  <data name="DescribedBy" xml:space="preserve">
+    <value>Beschrieben von {0} am {1:d} · laut eigener Aussage zu {2:P0} sicher</value>
+  </data>
+  <data name="QueuedForAi" xml:space="preserve">
+    <value>Wartet in der KI-Warteschlange.</value>
+  </data>
+  <data name="QueuedWithoutAi" xml:space="preserve">
+    <value>Wartet in der KI-Warteschlange. Es ist noch kein KI-Server eingerichtet; wähl einen in den Einstellungen.</value>
+  </data>
+  <data name="RemoveFromQueue" xml:space="preserve">
+    <value>Aus der Warteschlange nehmen</value>
+  </data>
+</root>
