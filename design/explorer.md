@@ -264,3 +264,26 @@ edits.
 3. Together: walk every journey (find a kit by tags, describe a
    selection, watch and edit the queue, restart with a queue) in the
    published app with the real library and a test data folder.
+
+## 7. Status (2026-11-30)
+
+Built as planned: catalog tags and counts (schema 4), the queue in the
+catalog and its runner, the view models of section 5, and the views:
+sidebar, header with chips, grid with badges, details list, action bar,
+queue view, kit page. The drop-downs and "describe all" are gone.
+
+Walked in the published app with the real library and a test data
+folder, against the local qwen3.5:35b-a3b:
+
+- Find by tags: a faction, then a unit type narrows to the kits that
+  have both; the other factions stay offered with their counts.
+- Describe a selection: badges go queued → describing → AI, the queue
+  view and the status line follow, faction and tags appear on the cards
+  as each answer comes.
+- Restart with a queue: it comes back paused, with the pause icon on
+  the sidebar entry; Resume goes on.
+- Found and fixed on the way: the status line kept "Describing…" after
+  a run, and a paused queue named no model.
+
+Open: describing in German for a German UI (asked), and a run of the
+whole library once the maintainer has picked the model.
