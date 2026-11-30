@@ -51,6 +51,9 @@ public static class KitTags
     public const string NotDescribed = "NotDescribed";
     public const string Queued = "Queued";
 
+    /// <summary>Described with an older prompt; describing it again gives a better answer.</summary>
+    public const string Outdated = "Outdated";
+
     public const string Stl = "Stl";
     public const string Obj = "Obj";
     public const string ThreeMf = "ThreeMf";

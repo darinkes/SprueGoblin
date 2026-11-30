@@ -13,6 +13,12 @@ namespace SprueGoblin.Core.Enrichment;
 /// </summary>
 public static class EnrichmentPrompt
 {
+    /// <summary>
+    /// Stored with every answer. Raise it when a change to the question makes earlier answers worth redoing; the
+    /// library then marks those kits, so the user can describe them again. 1: factions and unit types from fixed lists.
+    /// </summary>
+    public const int Version = 1;
+
     /// <summary>A kit with hundreds of parts would drown the question; the first ones show what kind of kit it is.</summary>
     public const int MaximumListedParts = 80;
 

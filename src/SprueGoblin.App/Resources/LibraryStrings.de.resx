@@ -219,4 +219,7 @@
   <data name="RenderingPreviewsOne" xml:space="preserve">
     <value>Rendere Vorschauen: {0} von {1} Teil</value>
   </data>
+  <data name="TagOutdated" xml:space="preserve">
+    <value>Ältere Antwort</value>
+  </data>
 </root>

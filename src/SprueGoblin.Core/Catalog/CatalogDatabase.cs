@@ -16,7 +16,7 @@ namespace SprueGoblin.Core.Catalog;
 /// </summary>
 public sealed partial class CatalogDatabase : IDisposable
 {
-    private const int SchemaVersion = 6;
+    private const int SchemaVersion = 7;
     private const string DateFormat = "yyyy-MM-dd";
     private const string MeshKinds = "('BinaryStl', 'AsciiStl', 'Obj', 'ThreeMf')";
 
@@ -24,11 +24,14 @@ public sealed partial class CatalogDatabase : IDisposable
     /// Every tag of every kit as (kit_id, kind, name), kinds and fixed names as in <see cref="TagKind"/> and
     /// <see cref="KitTags"/>. A common table expression, so filters and counts read tags the same way.
     /// </summary>
-    private const string TagRows = $"""
+    private static readonly string s_tagRows = $"""
         tag_rows (kit_id, kind, name) AS (
             SELECT k.id, 'Status', CASE WHEN e.content_key IS NULL THEN 'NotDescribed' ELSE 'Described' END
             FROM kits k LEFT JOIN kit_enrichments e ON e.content_key = k.content_key
             WHERE k.content_key IS NOT NULL
+            UNION ALL
+            SELECT k.id, 'Status', 'Outdated' FROM kits k JOIN kit_enrichments e ON e.content_key = k.content_key
+            WHERE e.prompt_version < {EnrichmentPrompt.Version}
             UNION ALL
             SELECT k.id, 'Status', 'Queued' FROM kits k JOIN enrichment_queue q ON q.content_key = k.content_key
             UNION ALL
@@ -162,7 +165,7 @@ public sealed partial class CatalogDatabase : IDisposable
             // Cover: a picture of the whole kit before one of a part, the bigger file the bigger picture. For a
             // render, the largest part, unsupported first, since supports hide the model.
             StringBuilder sql = new($"""
-                WITH {TagRows}
+                WITH {s_tagRows}
                 SELECT k.id, ifnull(k.user_title, k.title) AS shown_title, k.collection, k.creator, k.site,
                        (SELECT count(*) FROM files f WHERE f.kit_id = k.id AND f.kind IN {MeshKinds}) AS part_count,
                        (SELECT r.path FROM roots r WHERE r.id = k.root_id),
@@ -237,7 +240,7 @@ public sealed partial class CatalogDatabase : IDisposable
         {
             using SqliteCommand command = _connection.CreateCommand();
             StringBuilder sql = new($"""
-                WITH {TagRows}
+                WITH {s_tagRows}
                 SELECT t.kind, t.name, count(DISTINCT t.kit_id) AS kits FROM tag_rows t
                 WHERE t.kit_id IN (SELECT k.id
                 """);
@@ -672,7 +675,14 @@ public sealed partial class CatalogDatabase : IDisposable
     /// Saves a model's answer for a kit, stored by the kit's content: copies of the kit and the kit after its folder
     /// was renamed share it, and it is gone once the kit's parts change. The search index takes it in at once.
     /// </summary>
-    public void SaveEnrichment(long kitId, string provider, string model, KitEnrichment enrichment, DateTimeOffset createdAt)
+    /// <param name="promptVersion">The <see cref="EnrichmentPrompt.Version"/> the model was asked with.</param>
+    public void SaveEnrichment(
+        long kitId,
+        string provider,
+        string model,
+        KitEnrichment enrichment,
+        DateTimeOffset createdAt,
+        int promptVersion = EnrichmentPrompt.Version)
     {
         lock (_lock)
         {
@@ -680,11 +690,14 @@ public sealed partial class CatalogDatabase : IDisposable
             using SqliteCommand command = _connection.CreateCommand();
             command.CommandText = """
                 INSERT OR REPLACE INTO kit_enrichments
-                    (content_key, provider, model, faction, unit_type, proxy_for, description, tags, nsfw, confidence, parts, created_at)
-                SELECT content_key, $provider, $model, $faction, $unitType, $proxyFor, $description, $tags, $nsfw, $confidence, $parts, $createdAt
+                    (content_key, provider, model, faction, unit_type, proxy_for, description, tags, nsfw, confidence, parts, created_at,
+                     prompt_version)
+                SELECT content_key, $provider, $model, $faction, $unitType, $proxyFor, $description, $tags, $nsfw, $confidence, $parts, $createdAt,
+                       $promptVersion
                 FROM kits WHERE id = $kit AND content_key IS NOT NULL
                 """;
             command.Parameters.AddWithValue("$kit", kitId);
+            command.Parameters.AddWithValue("$promptVersion", promptVersion);
             command.Parameters.AddWithValue("$provider", provider);
             command.Parameters.AddWithValue("$model", model);
             command.Parameters.AddWithValue("$faction", enrichment.Faction);
@@ -732,7 +745,7 @@ public sealed partial class CatalogDatabase : IDisposable
             using SqliteCommand command = _connection.CreateCommand();
             command.CommandText = """
                 SELECT e.provider, e.model, e.faction, e.unit_type, e.proxy_for, e.description, e.tags, e.nsfw, e.confidence,
-                       e.parts, e.created_at
+                       e.parts, e.created_at, e.prompt_version
                 FROM kits k JOIN kit_enrichments e ON e.content_key = k.content_key
                 WHERE k.id = $kit
                 """;
@@ -754,7 +767,8 @@ public sealed partial class CatalogDatabase : IDisposable
                 IsNsfw: reader.GetInt64(7) != 0,
                 Confidence: reader.GetDouble(8),
                 Parts: JsonSerializer.Deserialize(reader.GetString(9), CatalogJsonContext.Default.ListPartEnrichment) ?? []);
-            return new StoredEnrichment(reader.GetString(0), reader.GetString(1), new DateTimeOffset(reader.GetInt64(10), TimeSpan.Zero), enrichment);
+            return new StoredEnrichment(
+                reader.GetString(0), reader.GetString(1), new DateTimeOffset(reader.GetInt64(10), TimeSpan.Zero), enrichment, reader.GetInt32(11));
         }
     }
 
@@ -1127,7 +1141,7 @@ public sealed partial class CatalogDatabase : IDisposable
 
     /// <summary>
     /// Appends " FROM … WHERE …" for the kits (as "k") matching the search text and every filter; the statement must
-    /// start with "WITH <see cref="TagRows"/>".
+    /// start with "WITH <see cref="s_tagRows"/>".
     /// </summary>
     private static void AppendKitsMatching(StringBuilder sql, SqliteCommand command, KitQuery query, string? match)
     {
@@ -1554,6 +1568,12 @@ public sealed partial class CatalogDatabase : IDisposable
                     SELECT t.content_key, t.tag FROM kit_enrichment_tags t
                     WHERE NOT EXISTS (SELECT 1 FROM kit_hidden_ai_tags h WHERE h.content_key = t.content_key AND h.tag = t.tag);
                 """);
+        }
+
+        if (version < 7)
+        {
+            // Which version of the question an answer was given to; answers from before count as the oldest.
+            MigrateTo(7, "ALTER TABLE kit_enrichments ADD COLUMN prompt_version INTEGER NOT NULL DEFAULT 0;");
         }
     }
 

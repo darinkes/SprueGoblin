@@ -198,4 +198,7 @@
   <data name="NoUnitType" xml:space="preserve">
     <value>Not set</value>
   </data>
+  <data name="AnswerOutdated" xml:space="preserve">
+    <value>SprueGoblin asks the AI better questions now. Describe the kit again for a better answer; your corrections stay.</value>
+  </data>
 </root>

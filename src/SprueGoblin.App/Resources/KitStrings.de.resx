@@ -198,4 +198,7 @@
   <data name="NoUnitType" xml:space="preserve">
     <value>Keine Angabe</value>
   </data>
+  <data name="AnswerOutdated" xml:space="preserve">
+    <value>SprueGoblin fragt die KI inzwischen besser. Beschreib das Kit neu, dann wird die Antwort besser; deine Korrekturen bleiben.</value>
+  </data>
 </root>

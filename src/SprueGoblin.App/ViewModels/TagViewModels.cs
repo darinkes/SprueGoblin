@@ -62,6 +62,7 @@ public sealed partial class TagViewModel(KitTag tag, int count, bool isActive, A
             (TagKind.Status, KitTags.Described) => LibraryStrings.TagDescribed,
             (TagKind.Status, KitTags.NotDescribed) => LibraryStrings.TagNotDescribed,
             (TagKind.Status, KitTags.Queued) => LibraryStrings.TagQueued,
+            (TagKind.Status, KitTags.Outdated) => LibraryStrings.TagOutdated,
             (TagKind.FileType, KitTags.Stl) => "STL",
             (TagKind.FileType, KitTags.Obj) => "OBJ",
             (TagKind.FileType, KitTags.ThreeMf) => "3MF",

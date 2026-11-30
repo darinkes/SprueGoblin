@@ -1,3 +1,4 @@
+using SprueGoblin.Core.Enrichment;
 using SprueGoblin.Core.Scanning;
 
 namespace SprueGoblin.Core.Catalog;
@@ -101,7 +102,17 @@ public sealed record CatalogFile(
 
 /// <summary>A model's answer as stored: who gave it and when.</summary>
 /// <param name="Provider">"ollama", "openai", "claude": the kind of service that answered.</param>
-public sealed record StoredEnrichment(string Provider, string Model, DateTimeOffset CreatedAt, Enrichment.KitEnrichment Enrichment);
+/// <param name="PromptVersion">The <see cref="EnrichmentPrompt.Version"/> the answer was given to; 0 from before.</param>
+public sealed record StoredEnrichment(
+    string Provider,
+    string Model,
+    DateTimeOffset CreatedAt,
+    KitEnrichment Enrichment,
+    int PromptVersion = EnrichmentPrompt.Version)
+{
+    /// <summary>The question has been improved since; describing the kit again gives a better answer.</summary>
+    public bool IsFromOlderPrompt => PromptVersion < EnrichmentPrompt.Version;
+}
 
 /// <summary>
 /// What the user corrected in the AI's answer about a kit. They win over every answer, also the next one, and need
@@ -119,5 +130,5 @@ public sealed record AnswerEdits(string? Faction, string? UnitType, string? Prox
 }
 
 /// <summary>Source-generated JSON for what the catalog stores as text.</summary>
-[System.Text.Json.Serialization.JsonSerializable(typeof(List<Enrichment.PartEnrichment>))]
+[System.Text.Json.Serialization.JsonSerializable(typeof(List<PartEnrichment>))]
 internal sealed partial class CatalogJsonContext : System.Text.Json.Serialization.JsonSerializerContext;

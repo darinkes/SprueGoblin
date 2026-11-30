@@ -173,7 +173,7 @@ public sealed partial class KitPageViewModel : ObservableObject
 
     /// <summary>What the AI said about the kit; null until it has been described.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasEnrichment), nameof(ShowsAi), nameof(AiFacts), nameof(AiDescription), nameof(AiTags), nameof(HasAiTags), nameof(AiNote), nameof(DescribeText))]
+    [NotifyPropertyChangedFor(nameof(HasEnrichment), nameof(ShowsAi), nameof(AiFacts), nameof(AiDescription), nameof(AiTags), nameof(HasAiTags), nameof(AiNote), nameof(DescribeText), nameof(IsAnswerOutdated))]
     public partial StoredEnrichment? Enrichment { get; set; }
 
     public bool HasEnrichment => Enrichment is not null;
@@ -254,6 +254,9 @@ public sealed partial class KitPageViewModel : ObservableObject
         : null;
 
     public string DescribeText => HasEnrichment ? KitStrings.DescribeAgain : KitStrings.Describe;
+
+    /// <summary>The answer was given to an older question; the page suggests describing the kit again.</summary>
+    public bool IsAnswerOutdated => Enrichment?.IsFromOlderPrompt == true;
 
     /// <summary>A message after an action, such as a missing slicer; null when there is nothing to say.</summary>
     [ObservableProperty]

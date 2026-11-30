@@ -353,6 +353,22 @@ public sealed class KitPageViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task AnAnswerToAnOlderQuestion_IsPointedOut_UntilDescribedAgain()
+    {
+        _library.Add("cinder/Kit/a.stl", Cube());
+        KitPageViewModel page = await Open("Kit", queue: Queue(new FakeEnricher()));
+        var old = new KitEnrichment("Kiln", "Monster", "", "", [], IsNsfw: false, 0.5, []);
+        _catalog.SaveEnrichment(page.Kit.Id, "test", "old-model", old, DateTimeOffset.UnixEpoch, promptVersion: 0);
+        page = new KitPageViewModel(_catalog, page.Kit.Id, _store, new NoImages(), _system, () => { }, _queue);
+        Assert.True(page.IsAnswerOutdated);
+
+        page.DescribeCommand.Execute(null);
+        await _queue!.WhenIdle();
+
+        Assert.False(page.IsAnswerOutdated);
+    }
+
+    [Fact]
     public async Task UseTheAiAnswer_DropsTheCorrections()
     {
         _library.Add("cinder/Kit/a.stl", Cube());
