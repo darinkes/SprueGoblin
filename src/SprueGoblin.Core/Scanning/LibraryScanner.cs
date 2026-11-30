@@ -4,7 +4,8 @@ using SprueGoblin.Core.Catalog;
 namespace SprueGoblin.Core.Scanning;
 
 /// <param name="FilesDone">Files looked at so far, including those the catalog already knew.</param>
-public sealed record ScanProgress(int FilesDone, int FilesTotal);
+/// <param name="CurrentPath">The file just read, relative to the scanned folder with "/"; null when not known.</param>
+public sealed record ScanProgress(int FilesDone, int FilesTotal, string? CurrentPath = null);
 
 /// <summary>What a scan found.</summary>
 /// <param name="FilesRead">Files that were new or changed and had to be read; 0 on a rescan of an unchanged library.</param>
@@ -162,7 +163,7 @@ public sealed class LibraryScanner(CatalogDatabase catalog, TimeProvider? timePr
                     files.Add(file);
                 }
 
-                ReportProgress();
+                ReportProgress(relativePath);
             }
 
             return files;
@@ -215,12 +216,12 @@ public sealed class LibraryScanner(CatalogDatabase catalog, TimeProvider? timePr
             return (attributes & (FileAttributes.Offline | RecallOnOpen | RecallOnDataAccess)) != 0;
         }
 
-        private void ReportProgress()
+        private void ReportProgress(string relativePath)
         {
             _filesDone++;
             if (_filesDone % ProgressInterval == 0 || _filesDone == _filesTotal)
             {
-                progress?.Report(new ScanProgress(_filesDone, _filesTotal));
+                progress?.Report(new ScanProgress(_filesDone, _filesTotal, relativePath));
             }
         }
     }

@@ -1161,6 +1161,13 @@ public sealed partial class CatalogDatabase : IDisposable
             command.Parameters.AddWithValue("$collection", collection);
         }
 
+        // As one JSON array: thousands of kits would be thousands of parameters.
+        if (query.KitIds is { } kitIds)
+        {
+            sql.Append(" AND k.id IN (SELECT value FROM json_each($kitIds))");
+            command.Parameters.AddWithValue("$kitIds", $"[{string.Join(',', kitIds)}]");
+        }
+
         // Tags of one kind widen the view (Dusk Guard or Tower Sons), different kinds narrow it.
         int index = 0;
         foreach (IGrouping<TagKind, KitTag> kind in (query.Tags ?? []).GroupBy(tag => tag.Kind))

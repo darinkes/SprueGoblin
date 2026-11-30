@@ -31,9 +31,20 @@ public sealed partial class LibraryViewModel
         string[] accepted = [.. paths.Where(LibrarySources.CanAdd).Select(Path.GetFullPath)];
         int skipped = paths.Count - accepted.Length;
         string[] added = [.. accepted.Distinct().Where(path => !_sources.Any(source => LibrarySources.IsInside(path, source)))];
+        List<ActivityResultViewModel> notes = [];
+        if (skipped > 0)
+        {
+            notes.Add(new ActivityResultViewModel(Texts.ForCount(skipped, LibraryStrings.SkippedOneItem, LibraryStrings.SkippedItems), ActivityResultKind.Warning));
+        }
+
         if (added.Length == 0)
         {
-            Status = skipped > 0 ? Texts.ForCount(skipped, LibraryStrings.SkippedOneItem, LibraryStrings.SkippedItems) : LibraryStrings.AlreadyInLibrary;
+            if (accepted.Length > 0)
+            {
+                notes.Add(new ActivityResultViewModel(LibraryStrings.AlreadyInLibrary, ActivityResultKind.Info));
+            }
+
+            ShowNothingAdded(notes);
             return;
         }
 
@@ -43,11 +54,8 @@ public sealed partial class LibraryViewModel
         OnPropertyChanged(nameof(Sources));
         OnPropertyChanged(nameof(IsLibraryEmpty));
 
-        int kitsBefore = _catalog.Search(new Core.Catalog.KitQuery()).Count;
+        _nextActivity = new ActivityPlan(ActivityKind.Add, added, notes);
         await RescanAsync();
-        int kitsAdded = _catalog.Search(new Core.Catalog.KitQuery()).Count - kitsBefore;
-        string result = Texts.ForCount(kitsAdded, LibraryStrings.AddedOneKit, LibraryStrings.AddedKits);
-        Status = skipped == 0 ? result : $"{result} {Texts.ForCount(skipped, LibraryStrings.SkippedOneItem, LibraryStrings.SkippedItems)}";
     }
 
     [RelayCommand]

@@ -34,7 +34,7 @@ public sealed partial class LibraryViewModel
         get
         {
             KitQuery query = Query;
-            return query.Collection is not null || query.Tags is { Count: > 0 } || !string.IsNullOrWhiteSpace(query.Text);
+            return query.Collection is not null || query.Tags is { Count: > 0 } || !string.IsNullOrWhiteSpace(query.Text) || query.KitIds is not null;
         }
     }
 
@@ -43,7 +43,8 @@ public sealed partial class LibraryViewModel
         Collection: SelectedCollection is { IsAll: false } collection ? collection.Name : null,
         Tags: [.. _activeTags],
         Sort: SelectedSort?.Value as KitSort? ?? KitSort.BestMatch,
-        Descending: _descending);
+        Descending: _descending,
+        KitIds: IsShowingAdded ? _addedKitIds : null);
 
     partial void OnSelectedSortChanged(FilterChoice? value)
     {

@@ -52,6 +52,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
 
         IReadOnlyList<string> before = Library?.Sources ?? [];
+
+        // Taken before the settings are applied: that forgets the kits of removed sources.
+        IReadOnlySet<long> kitsBefore = Library?.KitIds() ?? new HashSet<long>();
         IReadOnlyList<string> sources = _applySettings(result);
 
         // The AI server may have been set up, changed or switched off.
@@ -65,6 +68,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
         Library?.StopWork();
         Library = _createLibrary?.Invoke(sources);
+        Library?.ExpectSourceChange(before, kitsBefore);
         Library?.RefreshCommand.Execute(null);
     }
 }

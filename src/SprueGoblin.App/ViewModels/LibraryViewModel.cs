@@ -68,6 +68,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         _previewWorker = previewWorker;
         _covers = covers;
         _openKit = openKit;
+        Activity = new ActivityViewModel(StopWork, ShowAdded);
     }
 
     public ObservableCollection<KitCardViewModel> Kits { get; } = [];
@@ -172,35 +173,51 @@ public sealed partial class LibraryViewModel : ObservableObject
 
     private async Task RefreshCoreAsync(CancellationToken cancellationToken)
     {
+        ActivityRun run = BeginActivity();
+        try
+        {
+            await ReadSourcesAsync(run, cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            FinishActivity(run, stopped: true);
+            throw;
+        }
+
+        FinishActivity(run, stopped: false);
+    }
+
+    private async Task ReadSourcesAsync(ActivityRun run, CancellationToken cancellationToken)
+    {
         UpdateCollections();
         ShowKits();
-        string? problem = null;
         foreach (string missing in _sources.Where(source => !Directory.Exists(source) && !File.Exists(source)))
         {
             // A disconnected drive or a moved folder: the catalog keeps what it had.
-            problem ??= Texts.Format(LibraryStrings.FolderUnavailable, missing);
+            run.Warnings.Add(Texts.Format(LibraryStrings.FolderUnavailable, missing));
         }
 
         string[] sources = [.. _sources];
-        foreach (ScanRoot root in await Task.Run(() => LibrarySources.Plan(sources), cancellationToken))
+        IReadOnlyList<ScanRoot> roots = await Task.Run(() => LibrarySources.Plan(sources), cancellationToken);
+        for (int index = 0; index < roots.Count; index++)
         {
-            problem ??= await ScanAsync(root, cancellationToken);
+            await ScanAsync(roots[index], index, roots.Count, run, cancellationToken);
         }
 
         UpdateCollections();
         ShowKits();
-        await RenderPreviewsAsync(cancellationToken);
+        run.IsRendering = true;
+        await RenderPreviewsAsync(run, cancellationToken);
 
         // Covers that could not be loaded while rendering (cards created meanwhile) get their render now.
         _covers.Load(Kits);
-        Status = problem ?? CountText();
     }
 
     /// <summary>
     /// Renders the missing previews, the parts shown as covers first, so the grid fills within seconds; each
     /// cover appears as soon as its render is saved.
     /// </summary>
-    private async Task RenderPreviewsAsync(CancellationToken cancellationToken)
+    private async Task RenderPreviewsAsync(ActivityRun run, CancellationToken cancellationToken)
     {
         string[] coverParts = [.. _catalog.Search(new KitQuery())
             .Where(kit => kit.CoverPicturePath is null)
@@ -212,8 +229,14 @@ public sealed partial class LibraryViewModel : ObservableObject
             .Where(card => card.Summary.CoverFingerprint is not null)
             .ToLookup(card => card.Summary.CoverFingerprint!);
 
+        // The status line too: the kit page shows it, and the card is not there.
         var progress = new Progress<PreviewProgress>(preview =>
-            Status = Texts.ForCountOf(preview.Total, LibraryStrings.RenderingPreviewsOne, LibraryStrings.RenderingPreviews, preview.Done, preview.Total));
+        {
+            run.PreviewsDone = preview.Done;
+            run.PreviewsTotal = preview.Total;
+            Activity.ShowRendering(preview.Done, preview.Total);
+            Status = Texts.ForCountOf(preview.Total, LibraryStrings.RenderingPreviewsOne, LibraryStrings.RenderingPreviews, preview.Done, preview.Total);
+        });
 
         // Created here on the UI thread, a Progress posts each report back to it: the open kit page may show
         // the new preview, which must happen there.
@@ -229,20 +252,36 @@ public sealed partial class LibraryViewModel : ObservableObject
         });
     }
 
-    /// <summary>Scans one root; returns a text for the user when it could not be scanned as a whole.</summary>
-    private async Task<string?> ScanAsync(ScanRoot root, CancellationToken cancellationToken)
+    /// <summary>Scans one root; what could not be read goes into the activity's warnings.</summary>
+    private async Task ScanAsync(ScanRoot root, int index, int count, ActivityRun run, CancellationToken cancellationToken)
     {
         var progress = new Progress<ScanProgress>(scan =>
-            Status = Texts.ForCountOf(scan.FilesTotal, LibraryStrings.ScanningOne, LibraryStrings.Scanning, scan.FilesDone, scan.FilesTotal));
+        {
+            ShowReading(index, count, root.Directory, scan);
+            Status = Texts.ForCountOf(scan.FilesTotal, LibraryStrings.ScanningOne, LibraryStrings.Scanning, scan.FilesDone, scan.FilesTotal);
+        });
         try
         {
             ScanReport report = await _scanner.ScanAsync(root, progress, cancellationToken);
-            return report.LibraryLooksEmpty ? Texts.Format(LibraryStrings.LibraryLooksEmpty, root.Directory) : null;
+            if (report.LibraryLooksEmpty)
+            {
+                run.Warnings.Add(Texts.Format(LibraryStrings.LibraryLooksEmpty, root.Directory));
+            }
+
+            if (report.UnreadableFolders > 0)
+            {
+                run.Warnings.Add(Texts.ForCount(report.UnreadableFolders, ActivityStrings.UnreadableFoldersOne, ActivityStrings.UnreadableFolders));
+            }
+
+            if (report.UnreadableFiles > 0)
+            {
+                run.Warnings.Add(Texts.ForCount(report.UnreadableFiles, ActivityStrings.UnreadableFilesOne, ActivityStrings.UnreadableFiles));
+            }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             // A disconnected drive or a folder without permission: the catalog keeps what it had.
-            return Texts.Format(LibraryStrings.FolderUnavailable, root.Directory);
+            run.Warnings.Add(Texts.Format(LibraryStrings.FolderUnavailable, root.Directory));
         }
     }
 

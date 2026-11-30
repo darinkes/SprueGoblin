@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="NothingAdded" xml:space="preserve">
+    <value>Nichts hinzugefügt</value>
+  </data>
+  <data name="Adding" xml:space="preserve">
+    <value>„{0}“ wird hinzugefügt …</value>
+  </data>
+  <data name="AddingMany" xml:space="preserve">
+    <value>{0} Ordner und Dateien werden hinzugefügt …</value>
+  </data>
+  <data name="Removing" xml:space="preserve">
+    <value>„{0}“ wird entfernt …</value>
+  </data>
+  <data name="RemovingMany" xml:space="preserve">
+    <value>{0} Ordner und Dateien werden entfernt …</value>
+  </data>
+  <data name="Updating" xml:space="preserve">
+    <value>Bibliothek wird aktualisiert …</value>
+  </data>
+  <data name="Added" xml:space="preserve">
+    <value>„{0}“ hinzugefügt</value>
+  </data>
+  <data name="AddedMany" xml:space="preserve">
+    <value>{0} Ordner und Dateien hinzugefügt</value>
+  </data>
+  <data name="Removed" xml:space="preserve">
+    <value>„{0}“ entfernt</value>
+  </data>
+  <data name="RemovedMany" xml:space="preserve">
+    <value>{0} Ordner und Dateien entfernt</value>
+  </data>
+  <data name="Updated" xml:space="preserve">
+    <value>Bibliothek aktualisiert</value>
+  </data>
+  <data name="UpToDate" xml:space="preserve">
+    <value>Die Bibliothek ist aktuell.</value>
+  </data>
+  <data name="StepReading" xml:space="preserve">
+    <value>Schritt 1 von 2 · Dateien lesen</value>
+  </data>
+  <data name="StepPreviews" xml:space="preserve">
+    <value>Schritt 2 von 2 · Vorschauen rendern</value>
+  </data>
+  <data name="FilesOfOne" xml:space="preserve">
+    <value>{0:N0} von {1:N0} Datei</value>
+  </data>
+  <data name="FilesOf" xml:space="preserve">
+    <value>{0:N0} von {1:N0} Dateien</value>
+  </data>
+  <data name="PreviewsOfOne" xml:space="preserve">
+    <value>{0:N0} von {1:N0} Vorschau</value>
+  </data>
+  <data name="PreviewsOf" xml:space="preserve">
+    <value>{0:N0} von {1:N0} Vorschauen</value>
+  </data>
+  <data name="SourceOf" xml:space="preserve">
+    <value>Quelle {0} von {1}: {2}</value>
+  </data>
+  <data name="MinutesLeft" xml:space="preserve">
+    <value>Noch etwa {0} Min.</value>
+  </data>
+  <data name="LessThanAMinuteLeft" xml:space="preserve">
+    <value>Gleich fertig</value>
+  </data>
+  <data name="KitsAddedOne" xml:space="preserve">
+    <value>+{0} Kit</value>
+  </data>
+  <data name="KitsAdded" xml:space="preserve">
+    <value>+{0:N0} Kits</value>
+  </data>
+  <data name="PartsOne" xml:space="preserve">
+    <value>{0:N0} Teil</value>
+  </data>
+  <data name="Parts" xml:space="preserve">
+    <value>{0:N0} Teile</value>
+  </data>
+  <data name="KitsRemovedOne" xml:space="preserve">
+    <value>−{0} Kit</value>
+  </data>
+  <data name="KitsRemoved" xml:space="preserve">
+    <value>−{0:N0} Kits</value>
+  </data>
+  <data name="RemovedKeeps" xml:space="preserve">
+    <value>KI-Antworten und deine Korrekturen bleiben gespeichert und kommen zurück, wenn du es wieder hinzufügst. Deine eigenen Tags und Titel an diesen Kits sind weg.</value>
+  </data>
+  <data name="NoNewKits" xml:space="preserve">
+    <value>Keine neuen Kits gefunden.</value>
+  </data>
+  <data name="PreviewsRenderedOne" xml:space="preserve">
+    <value>{0} Vorschau gerendert</value>
+  </data>
+  <data name="PreviewsRendered" xml:space="preserve">
+    <value>{0:N0} Vorschauen gerendert</value>
+  </data>
+  <data name="UnreadableFoldersOne" xml:space="preserve">
+    <value>{0} Ordner konnte nicht gelesen werden</value>
+  </data>
+  <data name="UnreadableFolders" xml:space="preserve">
+    <value>{0:N0} Ordner konnten nicht gelesen werden</value>
+  </data>
+  <data name="UnreadableFilesOne" xml:space="preserve">
+    <value>{0} Datei konnte nicht gelesen werden</value>
+  </data>
+  <data name="UnreadableFiles" xml:space="preserve">
+    <value>{0:N0} Dateien konnten nicht gelesen werden</value>
+  </data>
+  <data name="StoppedReading" xml:space="preserve">
+    <value>Beim Lesen der Dateien gestoppt. Die Bibliothek behält, was sie vorher hatte.</value>
+  </data>
+  <data name="StoppedRendering" xml:space="preserve">
+    <value>Nach {0:N0} von {1:N0} Vorschauen gestoppt. Der Rest wird beim nächsten Mal gerendert.</value>
+  </data>
+  <data name="FilterNewlyAdded" xml:space="preserve">
+    <value>Neu hinzugefügt</value>
+  </data>
+</root>

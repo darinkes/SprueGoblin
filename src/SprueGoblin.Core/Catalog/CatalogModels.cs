@@ -34,7 +34,8 @@ public sealed record KitQuery(
     string? Collection = null,
     KitSort Sort = KitSort.BestMatch,
     IReadOnlyList<KitTag>? Tags = null,
-    bool Descending = false);
+    bool Descending = false,
+    IReadOnlyCollection<long>? KitIds = null);
 
 /// <summary>One kit in a list of search results.</summary>
 /// <param name="Title">The user's title if they gave one, else the scanned one.</param>

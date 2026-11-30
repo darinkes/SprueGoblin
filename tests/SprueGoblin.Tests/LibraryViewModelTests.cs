@@ -1,4 +1,5 @@
 using System.Globalization;
+using SprueGoblin.App.Resources;
 using SprueGoblin.App.Services;
 using SprueGoblin.App.ViewModels;
 using SprueGoblin.Core.Catalog;
@@ -72,7 +73,8 @@ public sealed class LibraryViewModelTests : IDisposable
 
         await viewModel.RefreshCommand.ExecuteAsync(null);
 
-        Assert.Contains("can't be read", viewModel.Status, StringComparison.Ordinal);
+        Assert.Contains(viewModel.Activity.Results, result => result.Kind == ActivityResultKind.Warning && result.Text.Contains("can't be read", StringComparison.Ordinal));
+        Assert.True(viewModel.Activity.HasWarnings);
         Assert.Equal(LibraryStringsNoKits, viewModel.EmptyText);
     }
 
@@ -311,7 +313,11 @@ public sealed class LibraryViewModelTests : IDisposable
         Assert.False(viewModel.IsLibraryEmpty);
         Assert.Equal([downloads.FullPath("Lord of Storms"), downloads.FullPath("mutant.stl")], Assert.Single(saved));
         Assert.Equal(["Lord of Storms", "mutant"], viewModel.Kits.Select(kit => kit.Title));
-        Assert.Equal("Added 2 kits. 1 item skipped: not a folder or model file.", viewModel.Status);
+        Assert.Equal("2 folders and files added", viewModel.Activity.Title);
+        Assert.Equal(
+            [("+2 kits · 2 parts", ActivityResultKind.Added), ("1 item skipped: not a folder or model file.", ActivityResultKind.Warning), ("1 preview rendered", ActivityResultKind.Info)],
+            viewModel.Activity.Results.Select(result => (result.Text, result.Kind)));
+        Assert.False(viewModel.Activity.CanShowAdded, "Everything is new in an empty library.");
         CollectionViewModel single = viewModel.Collections.Single(collection => !collection.IsAll);
         Assert.True(single.IsSingleKits);
         Assert.Equal("Single kits", single.Label);
@@ -326,7 +332,89 @@ public sealed class LibraryViewModelTests : IDisposable
         await viewModel.AddSourcesAsync([_library.FullPath("devils/Brass Behemoth")]);
 
         Assert.Equal([_library.Root], viewModel.Sources);
-        Assert.Equal("Already in the library.", viewModel.Status);
+        Assert.Equal(("Nothing added", ActivityResultKind.Info), (viewModel.Activity.Title, Assert.Single(viewModel.Activity.Results).Kind));
+        Assert.Equal("Already in the library.", viewModel.Activity.Results[0].Text);
+    }
+
+    [Fact]
+    public async Task AddingToALibrary_ShowsWhatCameIn_AndCanShowItAlone()
+    {
+        using var downloads = new TestLibrary();
+        downloads.Mesh("Lord of Storms/SD1_Body.stl").Mesh("Lord of Storms/SD1_Wing.stl");
+        LibraryViewModel viewModel = Create(sources: [_library.FullPath("devils")]);
+        await viewModel.RefreshCommand.ExecuteAsync(null);
+
+        await viewModel.AddSourcesAsync([downloads.FullPath("Lord of Storms")]);
+
+        ActivityViewModel activity = viewModel.Activity;
+        Assert.True(activity.IsDone);
+        Assert.Equal((ActivityKind.Add, "“Lord of Storms” added"), (activity.Kind, activity.Title));
+        Assert.Equal("+1 kit · 2 parts", activity.Results[0].Text);
+        Assert.True(activity.CanShowAdded);
+
+        activity.ShowAddedCommand.Execute(null);
+
+        Assert.True(viewModel.IsShowingAdded);
+        Assert.Equal(["Lord of Storms"], viewModel.Kits.Select(kit => kit.Title));
+        viewModel.ClearAddedFilterCommand.Execute(null);
+        Assert.Equal(3, viewModel.Kits.Count);
+    }
+
+    [Fact]
+    public async Task ARefreshThatChangedNothing_LeavesNoCard()
+    {
+        LibraryViewModel viewModel = Create();
+        await viewModel.RefreshCommand.ExecuteAsync(null);
+        Assert.True(viewModel.Activity.IsDone);
+        Assert.Equal((ActivityKind.Update, "Library updated"), (viewModel.Activity.Kind, viewModel.Activity.Title));
+
+        await viewModel.RefreshCommand.ExecuteAsync(null);
+
+        Assert.False(viewModel.Activity.IsVisible);
+        Assert.Equal("The library is up to date.", viewModel.Status);
+    }
+
+    [Fact]
+    public async Task RemovingASource_SaysWhatWentAndWhatStays()
+    {
+        string[] both = [_library.FullPath("devils"), _library.FullPath("dusk_guard")];
+        LibraryViewModel before = Create(sources: both);
+        await before.RefreshCommand.ExecuteAsync(null);
+        IReadOnlySet<long> kitsBefore = before.KitIds();
+        foreach (string root in LibrarySources.RootsNotNeeded(_catalog.GetRoots(), [both[0]]))
+        {
+            _catalog.ForgetRoot(root);
+        }
+
+        LibraryViewModel after = Create(sources: [both[0]]);
+        after.ExpectSourceChange(both, kitsBefore);
+        await after.RefreshCommand.ExecuteAsync(null);
+
+        Assert.Equal((ActivityKind.Remove, "“dusk_guard” removed"), (after.Activity.Kind, after.Activity.Title));
+        Assert.Equal(
+            [("−1 kit", ActivityResultKind.Removed), (ActivityStrings.RemovedKeeps, ActivityResultKind.Info)],
+            after.Activity.Results.Select(result => (result.Text, result.Kind)));
+    }
+
+    [Fact]
+    public void Activity_TellsTheTimeLeft_OnceItCanJudge()
+    {
+        var time = new SteppedTime();
+        var activity = new ActivityViewModel(() => { }, () => { }, time);
+        activity.Begin(ActivityKind.Update, "Updating");
+
+        activity.ShowRendering(0, 100);
+        time.Advance(TimeSpan.FromSeconds(2));
+        activity.ShowRendering(2, 100);
+        Assert.Null(activity.RemainingText);
+
+        time.Advance(TimeSpan.FromSeconds(28));
+        activity.ShowRendering(10, 100);
+
+        Assert.Equal("About 5 min left", activity.RemainingText);
+        Assert.Equal(0.1, activity.Progress, 3);
+        Assert.Equal("Step 2 of 2 · Rendering previews", activity.StepText);
+        Assert.Equal("10 of 100 previews", activity.Detail);
     }
 
     [Fact]
@@ -507,6 +595,24 @@ public sealed class LibraryViewModelTests : IDisposable
     }
 
     /// <summary>Remembers what it was asked to load instead of decoding pictures, which needs a UI platform.</summary>
+    /// <summary>A clock that only moves when told.</summary>
+    private sealed class SteppedTime : TimeProvider
+    {
+        private long _ticks;
+
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
+        public override long GetTimestamp()
+        {
+            return _ticks;
+        }
+
+        public void Advance(TimeSpan time)
+        {
+            _ticks += time.Ticks;
+        }
+    }
+
     private sealed class RecordingCoverLoader : ICoverLoader
     {
         public List<KitCardViewModel> All { get; } = [];
