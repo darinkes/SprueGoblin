@@ -6,8 +6,11 @@ namespace SprueGoblin.Core;
 /// <summary>User settings, stored as JSON next to the catalog database.</summary>
 public sealed class AppSettings
 {
-    /// <summary>The folders SprueGoblin scans for models. Empty until the user has picked one.</summary>
-    public List<string> LibraryFolders { get; set; } = [];
+    /// <summary>
+    /// The folders and model files the library is made of, as the user added them; what each one is, a library,
+    /// a collection, a kit or a single file, is told anew at every scan. Empty until the user adds something.
+    /// </summary>
+    public List<string> Sources { get; set; } = [];
 
     /// <summary>The slicer to open parts in; null for Bambu Studio where it is usually installed.</summary>
     public string? SlicerPath { get; set; }

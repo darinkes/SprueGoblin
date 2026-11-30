@@ -18,7 +18,10 @@ namespace SprueGoblin.App.ViewModels;
 public sealed partial class LibraryViewModel : ObservableObject
 {
     private readonly CatalogDatabase _catalog;
-    private readonly IReadOnlyList<string> _libraryFolders;
+    private readonly List<string> _sources;
+    private readonly Action<IReadOnlyList<string>>? _saveSources;
+    private readonly IFolderPicker? _folderPicker;
+    private readonly IFilePicker? _filePicker;
     private readonly LibraryScanner _scanner;
     private readonly PreviewWorker _previewWorker;
     private readonly ICoverLoader _covers;
@@ -34,18 +37,25 @@ public sealed partial class LibraryViewModel : ObservableObject
     /// <param name="queue">The app's AI queue; without one (tests) the library makes its own.</param>
     /// <param name="system">Shows a kit in the file manager.</param>
     /// <param name="settings">Where the grid's card size and the chosen view are kept; saved when the app closes.</param>
+    /// <param name="saveSources">Keeps the sources after the user added some.</param>
     public LibraryViewModel(
         CatalogDatabase catalog,
-        IReadOnlyList<string> libraryFolders,
+        IReadOnlyList<string> sources,
         PreviewWorker previewWorker,
         ICoverLoader covers,
         Func<long, Action, QueueViewModel, KitPageViewModel>? openKit = null,
         Func<EnrichmentRunner?>? createEnrichmentRunner = null,
         EnrichmentQueue? queue = null,
         ISystemActions? system = null,
-        AppSettings? settings = null)
+        AppSettings? settings = null,
+        Action<IReadOnlyList<string>>? saveSources = null,
+        IFolderPicker? folderPicker = null,
+        IFilePicker? filePicker = null)
     {
         _system = system;
+        _saveSources = saveSources;
+        _folderPicker = folderPicker;
+        _filePicker = filePicker;
         CardWidth = settings?.CardWidth ?? DefaultCardWidth;
         Layout = settings?.LibraryShowsDetails == true ? KitLayout.Details : KitLayout.Cards;
         _settings = settings;
@@ -53,7 +63,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         Queue.Refreshed += OnQueueRefreshed;
         SelectedKits.CollectionChanged += OnSelectionChanged;
         _catalog = catalog;
-        _libraryFolders = libraryFolders;
+        _sources = [.. sources];
         _scanner = new LibraryScanner(catalog);
         _previewWorker = previewWorker;
         _covers = covers;
@@ -131,7 +141,7 @@ public sealed partial class LibraryViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Shows what the catalog knows at once, then scans every model folder, shows the result, and renders the
+    /// Shows what the catalog knows at once, then scans every source, shows the result, and renders the
     /// previews that are missing, filling in covers as they come.
     /// </summary>
     [RelayCommand(IncludeCancelCommand = true)]
@@ -165,9 +175,16 @@ public sealed partial class LibraryViewModel : ObservableObject
         UpdateCollections();
         ShowKits();
         string? problem = null;
-        foreach (string folder in _libraryFolders)
+        foreach (string missing in _sources.Where(source => !Directory.Exists(source) && !File.Exists(source)))
         {
-            problem ??= await ScanAsync(folder, cancellationToken);
+            // A disconnected drive or a moved folder: the catalog keeps what it had.
+            problem ??= Texts.Format(LibraryStrings.FolderUnavailable, missing);
+        }
+
+        string[] sources = [.. _sources];
+        foreach (ScanRoot root in await Task.Run(() => LibrarySources.Plan(sources), cancellationToken))
+        {
+            problem ??= await ScanAsync(root, cancellationToken);
         }
 
         UpdateCollections();
@@ -212,20 +229,20 @@ public sealed partial class LibraryViewModel : ObservableObject
         });
     }
 
-    /// <summary>Scans one folder; returns a text for the user when it could not be scanned as a whole.</summary>
-    private async Task<string?> ScanAsync(string folder, CancellationToken cancellationToken)
+    /// <summary>Scans one root; returns a text for the user when it could not be scanned as a whole.</summary>
+    private async Task<string?> ScanAsync(ScanRoot root, CancellationToken cancellationToken)
     {
         var progress = new Progress<ScanProgress>(scan =>
             Status = Texts.Format(LibraryStrings.Scanning, scan.FilesDone, scan.FilesTotal));
         try
         {
-            ScanReport report = await _scanner.ScanAsync(folder, progress, cancellationToken);
-            return report.LibraryLooksEmpty ? Texts.Format(LibraryStrings.LibraryLooksEmpty, folder) : null;
+            ScanReport report = await _scanner.ScanAsync(root, progress, cancellationToken);
+            return report.LibraryLooksEmpty ? Texts.Format(LibraryStrings.LibraryLooksEmpty, root.Directory) : null;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             // A disconnected drive or a folder without permission: the catalog keeps what it had.
-            return Texts.Format(LibraryStrings.FolderUnavailable, folder);
+            return Texts.Format(LibraryStrings.FolderUnavailable, root.Directory);
         }
     }
 

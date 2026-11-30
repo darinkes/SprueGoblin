@@ -91,4 +91,7 @@
   <data name="RestartNow" xml:space="preserve">
     <value>Restart now</value>
   </data>
+  <data name="AddFilesTitle" xml:space="preserve">
+    <value>Add model files</value>
+  </data>
 </root>

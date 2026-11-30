@@ -7,25 +7,25 @@ namespace SprueGoblin.Tests;
 public sealed class AppServicesTests
 {
     [Fact]
-    public void EffectiveLibraryFolders_AreTheSavedOnes()
+    public void EffectiveSources_AreTheSavedOnes()
     {
         using var folder = new TemporaryFolder();
         var paths = new AppPaths(folder.Path);
-        SettingsStore.Save(paths.SettingsPath, new AppSettings { LibraryFolders = ["/models/cinder"] });
+        SettingsStore.Save(paths.SettingsPath, new AppSettings { Sources = ["/models/cinder"] });
 
         using var services = new AppServices(paths);
 
-        Assert.Equal(["/models/cinder"], services.EffectiveLibraryFolders);
+        Assert.Equal(["/models/cinder"], services.EffectiveSources);
     }
 
     [Fact]
-    public void ApplySettings_SavesThemAndForgetsRemovedFolders()
+    public void ApplySettings_SavesThemAndForgetsRemovedSources()
     {
         using var folder = new TemporaryFolder();
         var paths = new AppPaths(folder.Combine("data"));
         string cinder = folder.Combine("cinder");
         string devils = folder.Combine("devils");
-        SettingsStore.Save(paths.SettingsPath, new AppSettings { LibraryFolders = [cinder, devils] });
+        SettingsStore.Save(paths.SettingsPath, new AppSettings { Sources = [cinder, devils] });
         using var services = new AppServices(paths);
         services.Catalog.SaveScan(cinder, [], DateTimeOffset.UnixEpoch);
         services.Catalog.SaveScan(devils, [], DateTimeOffset.UnixEpoch);
@@ -35,7 +35,7 @@ public sealed class AppServicesTests
         Assert.Equal([devils], inEffect);
         Assert.Equal([Path.GetFullPath(devils)], services.Catalog.GetRoots());
         AppSettings saved = SettingsStore.Load(paths.SettingsPath);
-        Assert.Equal([devils], saved.LibraryFolders);
+        Assert.Equal([devils], saved.Sources);
         Assert.Equal("/opt/orca", saved.SlicerPath);
     }
 
@@ -44,7 +44,7 @@ public sealed class AppServicesTests
     {
         using var folder = new TemporaryFolder();
         var paths = new AppPaths(folder.Path);
-        SettingsStore.Save(paths.SettingsPath, new AppSettings { LibraryFolders = ["/models/cinder"] });
+        SettingsStore.Save(paths.SettingsPath, new AppSettings { Sources = ["/models/cinder"] });
 
         using var services = new AppServices(paths)
         {
@@ -52,7 +52,7 @@ public sealed class AppServicesTests
         };
         services.SaveSettings();
 
-        Assert.Equal(["/models/test"], services.EffectiveLibraryFolders);
-        Assert.Equal(["/models/cinder"], SettingsStore.Load(paths.SettingsPath).LibraryFolders);
+        Assert.Equal(["/models/test"], services.EffectiveSources);
+        Assert.Equal(["/models/cinder"], SettingsStore.Load(paths.SettingsPath).Sources);
     }
 }

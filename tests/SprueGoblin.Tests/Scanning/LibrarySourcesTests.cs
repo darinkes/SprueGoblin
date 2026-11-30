@@ -184,6 +184,20 @@ public sealed class LibrarySourcesTests : IDisposable
     }
 
     [Fact]
+    public void RootsNoSourceNeedsAnyMore_AreToldByThePathsAlone()
+    {
+        // No disk access: a source on an unplugged drive still keeps its root.
+        string library = Path.Combine("X:", "models", "war");
+        string downloads = Path.Combine("X:", "downloads");
+        string other = Path.Combine("X:", "other");
+        IReadOnlyList<string> roots = [library, downloads, other];
+
+        IReadOnlyList<string> orphans = LibrarySources.RootsNotNeeded(roots, [library, Path.Combine(downloads, "mutant.stl")]);
+
+        Assert.Equal([other], orphans);
+    }
+
+    [Fact]
     public async Task ScanningASelection_PutsItsKitsInTheCatalog()
     {
         _library

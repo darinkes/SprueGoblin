@@ -1,73 +1,90 @@
 using SprueGoblin.App.Services;
 using SprueGoblin.App.ViewModels;
+using SprueGoblin.Core;
 using SprueGoblin.Core.Catalog;
 using SprueGoblin.Meshes;
 
 namespace SprueGoblin.Tests;
 
-public sealed class MainWindowViewModelTests
+public sealed class MainWindowViewModelTests : IDisposable
 {
-    [Fact]
-    public void LibrarySummary_WithoutFolder_SaysNoneIsChosen()
-    {
-        var viewModel = new MainWindowViewModel([]);
+    private readonly TemporaryFolder _data = new();
+    private readonly CatalogDatabase _catalog;
+    private readonly PreviewWorker _worker;
 
-        Assert.Equal("No model folder chosen yet.", viewModel.LibrarySummary);
+    public MainWindowViewModelTests()
+    {
+        _catalog = new CatalogDatabase(_data.Combine("catalog.db"));
+        _worker = new PreviewWorker(_catalog, new PreviewStore(_data.Combine("thumbnails")));
+    }
+
+    public void Dispose()
+    {
+        _catalog.Dispose();
+        _data.Dispose();
     }
 
     [Fact]
-    public void LibrarySummary_WithOneFolder_NamesIt()
+    public void WithoutSources_TheEmptyLibraryShows()
     {
-        var viewModel = new MainWindowViewModel(["/models/cinder"]);
+        // No first-run screen: the user adds folders and files to the empty library.
+        var viewModel = new MainWindowViewModel([], CreateLibrary);
 
-        Assert.Equal("Model folder: /models/cinder", viewModel.LibrarySummary);
-    }
-
-    [Fact]
-    public async Task ChoosingAFolder_SavesItAndShowsTheLibrary()
-    {
-        List<IReadOnlyList<string>> saved = [];
-        using var data = new TemporaryFolder();
-        using var catalog = new CatalogDatabase(data.Combine("catalog.db"));
-        var worker = new PreviewWorker(catalog, new PreviewStore(data.Combine("thumbnails")));
-        var viewModel = new MainWindowViewModel(
-            [],
-            folders => new LibraryViewModel(catalog, folders, worker, new NoCovers()),
-            new FixedFolderPicker(data.Path),
-            saved.Add);
-
-        await viewModel.ChooseLibraryFolderCommand.ExecuteAsync(null);
-        await viewModel.Library!.RefreshCommand.ExecutionTask!;
-
-        Assert.Equal([data.Path], Assert.Single(saved));
-        Assert.True(viewModel.HasLibraryFolders);
         Assert.NotNull(viewModel.Library);
+        Assert.True(viewModel.Library.IsLibraryEmpty);
+        Assert.True(viewModel.HasLibraryFolders);
     }
 
     [Fact]
-    public async Task CancellingThePicker_ChangesNothing()
+    public async Task ChangedSourcesInTheSettings_StartTheLibraryOver()
     {
-        var viewModel = new MainWindowViewModel([], folderPicker: new FixedFolderPicker(null), saveFolders: _ => Assert.Fail("Nothing should be saved."));
+        string folder = _data.Combine("models");
+        Directory.CreateDirectory(folder);
+        var settings = new AppSettings();
+        MainWindowViewModel viewModel = null!;
+        viewModel = new MainWindowViewModel(
+            [],
+            CreateLibrary,
+            close => new SettingsViewModel(settings, new NoPicker(), new NoPicker(), slicerFound: true, sessionFolder: null, close),
+            result => result.Sources);
+        LibraryViewModel before = viewModel.Library!;
+        viewModel.OpenSettingsCommand.Execute(null);
+        viewModel.CurrentSettings!.Sources.Add(new SourceViewModel(folder));
 
-        await viewModel.ChooseLibraryFolderCommand.ExecuteAsync(null);
+        viewModel.CurrentSettings.CloseCommand.Execute(null);
 
-        Assert.False(viewModel.HasLibraryFolders);
-        Assert.Null(viewModel.Library);
+        // The new library scans at once; the catalog must outlive that scan.
+        await viewModel.Library!.RefreshCommand.ExecutionTask!;
+        Assert.NotSame(before, viewModel.Library);
+        Assert.Equal([folder], viewModel.Library!.Sources);
+        Assert.Null(viewModel.CurrentSettings);
     }
 
-    [Fact]
-    public void LibrarySummary_WithSeveralFolders_CountsAndNamesThem()
+    private LibraryViewModel CreateLibrary(IReadOnlyList<string> sources)
     {
-        var viewModel = new MainWindowViewModel(["/models/cinder", "/models/devils"]);
-
-        Assert.Equal("2 model folders: /models/cinder, /models/devils", viewModel.LibrarySummary);
+        return new LibraryViewModel(_catalog, sources, _worker, new NoCovers());
     }
 
-    private sealed class FixedFolderPicker(string? folder) : IFolderPicker
+    private sealed class NoPicker : IFolderPicker, IFilePicker
     {
         public Task<string?> PickFolderAsync(string title)
         {
-            return Task.FromResult(folder);
+            return Task.FromResult<string?>(null);
+        }
+
+        public Task<IReadOnlyList<string>> PickFoldersAsync(string title)
+        {
+            return Task.FromResult<IReadOnlyList<string>>([]);
+        }
+
+        public Task<string?> PickFileAsync(string title)
+        {
+            return Task.FromResult<string?>(null);
+        }
+
+        public Task<IReadOnlyList<string>> PickModelFilesAsync(string title)
+        {
+            return Task.FromResult<IReadOnlyList<string>>([]);
         }
     }
 

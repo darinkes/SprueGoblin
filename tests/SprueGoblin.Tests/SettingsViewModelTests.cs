@@ -8,33 +8,44 @@ namespace SprueGoblin.Tests;
 public sealed class SettingsViewModelTests
 {
     [Fact]
-    public async Task AddFolder_AddsThePickedFolderOnce()
+    public async Task AddFolder_AddsEachPickedFolderOnce()
     {
-        var settings = new AppSettings { LibraryFolders = ["/models/cinder"] };
+        var settings = new AppSettings { Sources = ["/models/cinder"] };
         SettingsViewModel viewModel = Create(settings, new QueuedPicker("/models/devils", "/models/devils", null));
 
         await viewModel.AddFolderCommand.ExecuteAsync(null);
         await viewModel.AddFolderCommand.ExecuteAsync(null);
         await viewModel.AddFolderCommand.ExecuteAsync(null);
 
-        Assert.Equal(["/models/cinder", "/models/devils"], viewModel.Folders);
+        Assert.Equal(["/models/cinder", "/models/devils"], viewModel.Sources.Select(source => source.Path));
+        Assert.Equal("devils", viewModel.Sources[1].Name);
     }
 
     [Fact]
-    public void RemoveFolder_TakesItOut()
+    public async Task AddFiles_AddsThePickedModels()
     {
-        SettingsViewModel viewModel = Create(new AppSettings { LibraryFolders = ["/models/cinder", "/models/devils"] });
+        var viewModel = new SettingsViewModel(new AppSettings(), new QueuedPicker(), new QueuedFilePicker("/downloads/mutant.stl"), slicerFound: true, sessionFolder: null, _ => { });
 
-        viewModel.RemoveFolderCommand.Execute("/models/cinder");
+        await viewModel.AddFilesCommand.ExecuteAsync(null);
 
-        Assert.Equal(["/models/devils"], viewModel.Folders);
+        Assert.Equal(["/downloads/mutant.stl"], viewModel.Sources.Select(source => source.Path));
+    }
+
+    [Fact]
+    public void RemoveSource_TakesItOut()
+    {
+        SettingsViewModel viewModel = Create(new AppSettings { Sources = ["/models/cinder", "/models/devils"] });
+
+        viewModel.RemoveSourceCommand.Execute(viewModel.Sources[0]);
+
+        Assert.Equal(["/models/devils"], viewModel.Sources.Select(source => source.Path));
     }
 
     [Fact]
     public async Task Close_HandsOverTheNewSettings()
     {
         SettingsResult? result = null;
-        var settings = new AppSettings { LibraryFolders = ["/models/cinder"] };
+        var settings = new AppSettings { Sources = ["/models/cinder"] };
         var viewModel = new SettingsViewModel(settings, new QueuedPicker("/models/devils"), new QueuedFilePicker("/opt/orca/orca-slicer"), slicerFound: true, sessionFolder: null, closed => result = closed);
         await viewModel.AddFolderCommand.ExecuteAsync(null);
         await viewModel.ChooseSlicerCommand.ExecuteAsync(null);
@@ -42,7 +53,7 @@ public sealed class SettingsViewModelTests
         viewModel.CloseCommand.Execute(null);
 
         Assert.NotNull(result);
-        Assert.Equal(["/models/cinder", "/models/devils"], result.LibraryFolders);
+        Assert.Equal(["/models/cinder", "/models/devils"], result.Sources);
         Assert.Equal("/opt/orca/orca-slicer", result.SlicerPath);
     }
 
@@ -198,6 +209,11 @@ public sealed class SettingsViewModelTests
         {
             return Task.FromResult(_folders.Count > 0 ? _folders.Dequeue() : null);
         }
+
+        public async Task<IReadOnlyList<string>> PickFoldersAsync(string title)
+        {
+            return await PickFolderAsync(title) is { } folder ? [folder] : [];
+        }
     }
 
     private sealed class QueuedFilePicker(params string?[] files) : IFilePicker
@@ -207,6 +223,11 @@ public sealed class SettingsViewModelTests
         public Task<string?> PickFileAsync(string title)
         {
             return Task.FromResult(_files.Count > 0 ? _files.Dequeue() : null);
+        }
+
+        public async Task<IReadOnlyList<string>> PickModelFilesAsync(string title)
+        {
+            return await PickFileAsync(title) is { } file ? [file] : [];
         }
     }
 }

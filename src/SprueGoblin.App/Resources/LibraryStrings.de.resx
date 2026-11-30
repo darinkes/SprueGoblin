@@ -109,7 +109,7 @@
     <value>KI-Warteschlange</value>
   </data>
   <data name="LooseKits" xml:space="preserve">
-    <value>Lose Dateien</value>
+    <value>Einzelne Kits</value>
   </data>
   <data name="TagDescribed" xml:space="preserve">
     <value>KI</value>
@@ -197,5 +197,20 @@
   </data>
   <data name="UnitBits" xml:space="preserve">
     <value>Bits</value>
+  </data>
+  <data name="AddedOneKit" xml:space="preserve">
+    <value>{0} Bausatz hinzugefügt.</value>
+  </data>
+  <data name="AddedKits" xml:space="preserve">
+    <value>{0} Bausätze hinzugefügt.</value>
+  </data>
+  <data name="SkippedOneItem" xml:space="preserve">
+    <value>{0} Element übersprungen: kein Ordner und keine Modelldatei.</value>
+  </data>
+  <data name="SkippedItems" xml:space="preserve">
+    <value>{0} Elemente übersprungen: keine Ordner oder Modelldateien.</value>
+  </data>
+  <data name="AlreadyInLibrary" xml:space="preserve">
+    <value>Schon in der Bibliothek.</value>
   </data>
 </root>

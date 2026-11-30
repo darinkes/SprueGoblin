@@ -25,7 +25,7 @@ public sealed class PersistenceTests
 
         AppSettings settings = SettingsStore.Load(folder.Combine("settings.json"));
 
-        Assert.Empty(settings.LibraryFolders);
+        Assert.Empty(settings.Sources);
     }
 
     [Fact]
@@ -35,13 +35,13 @@ public sealed class PersistenceTests
         string path = folder.Combine("settings.json");
         var settings = new AppSettings
         {
-            LibraryFolders = ["/models/cinder", @"D:\Minis\Dusk Guard"],
+            Sources = ["/models/cinder", @"D:\Minis\Dusk Guard"],
         };
 
         SettingsStore.Save(path, settings);
         AppSettings loaded = SettingsStore.Load(path);
 
-        Assert.Equal(settings.LibraryFolders, loaded.LibraryFolders);
+        Assert.Equal(settings.Sources, loaded.Sources);
     }
 
     [Fact]
@@ -64,6 +64,6 @@ public sealed class PersistenceTests
 
         AppSettings settings = SettingsStore.Load(path);
 
-        Assert.Empty(settings.LibraryFolders);
+        Assert.Empty(settings.Sources);
     }
 }

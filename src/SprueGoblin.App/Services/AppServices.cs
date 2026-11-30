@@ -3,6 +3,7 @@ using SprueGoblin.App.ViewModels;
 using SprueGoblin.Core;
 using SprueGoblin.Core.Catalog;
 using SprueGoblin.Core.Enrichment;
+using SprueGoblin.Core.Scanning;
 using SprueGoblin.Enrichment;
 using SprueGoblin.Meshes;
 
@@ -44,20 +45,35 @@ public sealed class AppServices : IDisposable
     /// Model folder from the command line (--folder), used for this session only and never saved.
     /// Handy for testing with a separate folder without touching the user's settings.
     /// </summary>
-    public string? SessionLibraryFolder { get; set; }
-
-    /// <summary>The model folders in effect: the session override, else the saved ones (empty = none chosen yet).</summary>
-    public IReadOnlyList<string> EffectiveLibraryFolders
+    public string? SessionLibraryFolder
     {
-        get
+        get;
+        set
         {
-            if (SessionLibraryFolder is { } folder)
-            {
-                return [folder];
-            }
-
-            return Settings.LibraryFolders;
+            field = value;
+            _sessionSources = value is null ? null : [value];
         }
+    }
+
+    // What this session added on top of --folder; kept in memory only, like the folder itself.
+    private List<string>? _sessionSources;
+
+    /// <summary>The sources in effect: this session's (--folder and what was added to it), else the saved ones.</summary>
+    public IReadOnlyList<string> EffectiveSources => _sessionSources ?? Settings.Sources;
+
+    /// <summary>
+    /// Keeps the library's sources after it added some: in the settings, or for a --folder session in memory only.
+    /// </summary>
+    public void SaveSources(IReadOnlyList<string> sources)
+    {
+        if (_sessionSources is not null)
+        {
+            _sessionSources = [.. sources];
+            return;
+        }
+
+        Settings.Sources = [.. sources];
+        SaveSettings();
     }
 
     /// <summary>
@@ -115,24 +131,26 @@ public sealed class AppServices : IDisposable
     }
 
     /// <summary>
-    /// Saves what the settings page returned. A model folder taken out of the list leaves the catalog with its
-    /// kits; the files themselves are never touched. Returns the model folders now in effect.
+    /// Saves what the settings page returned. A source taken out of the list takes its kits out of the catalog
+    /// once no other source needs their folder; the files themselves are never touched. Returns the sources now
+    /// in effect.
     /// </summary>
     public IReadOnlyList<string> ApplySettings(SettingsResult result)
     {
-        string[] removed = [.. Settings.LibraryFolders.Except(result.LibraryFolders)];
-        Settings.LibraryFolders = [.. result.LibraryFolders];
         Settings.SlicerPath = result.SlicerPath;
         Settings.AiEndpoint = result.AiEndpoint;
         Settings.AiModel = result.AiModel;
         Settings.Language = result.Language;
+
+        // The page edits the saved sources, also while --folder stands in for them in this session.
+        Settings.Sources = [.. result.Sources];
         SaveSettings();
-        foreach (string folder in removed)
+        foreach (string root in LibrarySources.RootsNotNeeded(Catalog.GetRoots(), EffectiveSources))
         {
-            Catalog.ForgetRoot(folder);
+            Catalog.ForgetRoot(root);
         }
 
-        return EffectiveLibraryFolders;
+        return EffectiveSources;
     }
 
     public void Dispose()

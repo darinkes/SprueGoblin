@@ -64,17 +64,17 @@
               <TextBlock Classes="section" Text="{x:Static res:SettingsStrings.ModelFolders}" />
             </StackPanel>
             <TextBlock Classes="muted" Text="{x:Static res:SettingsStrings.ModelFoldersNote}" />
-            <ItemsControl ItemsSource="{Binding Folders}">
+            <ItemsControl ItemsSource="{Binding Sources}">
               <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="x:String">
+                <DataTemplate x:DataType="vm:SourceViewModel">
                   <Border Classes="row">
                     <DockPanel>
                       <Button DockPanel.Dock="Right" Classes="subtle" Content="{x:Static res:SettingsStrings.Remove}"
-                              Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).RemoveFolderCommand}"
+                              Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).RemoveSourceCommand}"
                               CommandParameter="{Binding}" />
                       <ic:SymbolIcon DockPanel.Dock="Left" Symbol="Folder" FontSize="16" Margin="0,0,10,0"
                                      Foreground="{StaticResource MutedTextBrush}" />
-                      <TextBlock Text="{Binding}" VerticalAlignment="Center" TextTrimming="PathSegmentEllipsis" ToolTip.Tip="{Binding}" />
+                      <TextBlock Text="{Binding Path}" VerticalAlignment="Center" TextTrimming="PathSegmentEllipsis" ToolTip.Tip="{Binding Path}" />
                     </DockPanel>
                   </Border>
                 </DataTemplate>

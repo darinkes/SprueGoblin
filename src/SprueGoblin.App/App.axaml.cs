@@ -48,24 +48,23 @@ public partial class App : Application
             var covers = new CoverLoader(services.Previews, new AvaloniaUiDispatcher());
             var images = new ImageLoader();
             var system = new SystemActions(services, () => window);
-            LibraryViewModel CreateLibrary(IReadOnlyList<string> folders)
+            var folderPicker = new FolderPicker(() => window);
+            var filePicker = new FilePicker(() => window);
+            LibraryViewModel CreateLibrary(IReadOnlyList<string> sources)
             {
                 return new LibraryViewModel(
                     services.Catalog,
-                    folders,
+                    sources,
                     previewWorker,
                     covers,
                     (kitId, close, queue) => new KitPageViewModel(services.Catalog, kitId, services.Previews, images, system, close, queue),
                     services.CreateEnrichmentRunner,
                     services.Queue,
                     system,
-                    services.Settings);
-            }
-
-            void SaveFolders(IReadOnlyList<string> folders)
-            {
-                services.Settings.LibraryFolders = [.. folders];
-                services.SaveSettings();
+                    services.Settings,
+                    services.SaveSources,
+                    folderPicker,
+                    filePicker);
             }
 
             // A new language needs a restart: closing goes through the usual clean-up first, and the new instance
@@ -77,14 +76,13 @@ public partial class App : Application
                 window.Close();
             }
 
-            var folderPicker = new FolderPicker(() => window);
             SettingsViewModel CreateSettings(Action<SettingsResult> close)
             {
                 bool slicerFound = SlicerCommands.Open(new SystemEnvironment(), slicerPath: null, []) is not null;
                 return new SettingsViewModel(
                     services.Settings,
                     folderPicker,
-                    new FilePicker(() => window),
+                    filePicker,
                     slicerFound,
                     services.SessionLibraryFolder,
                     close,
@@ -93,8 +91,7 @@ public partial class App : Application
                     Restart);
             }
 
-            var viewModel = new MainWindowViewModel(
-                services.EffectiveLibraryFolders, CreateLibrary, folderPicker, SaveFolders, CreateSettings, services.ApplySettings);
+            var viewModel = new MainWindowViewModel(services.EffectiveSources, CreateLibrary, CreateSettings, services.ApplySettings);
             window.DataContext = viewModel;
 
             // Scanning starts once the window shows, so the kits the catalog already knows appear at once.

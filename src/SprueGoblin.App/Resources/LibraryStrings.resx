@@ -109,7 +109,7 @@
     <value>AI queue</value>
   </data>
   <data name="LooseKits" xml:space="preserve">
-    <value>Loose files</value>
+    <value>Single kits</value>
   </data>
   <data name="TagDescribed" xml:space="preserve">
     <value>AI</value>
@@ -197,5 +197,20 @@
   </data>
   <data name="UnitBits" xml:space="preserve">
     <value>Bits</value>
+  </data>
+  <data name="AddedOneKit" xml:space="preserve">
+    <value>Added {0} kit.</value>
+  </data>
+  <data name="AddedKits" xml:space="preserve">
+    <value>Added {0} kits.</value>
+  </data>
+  <data name="SkippedOneItem" xml:space="preserve">
+    <value>{0} item skipped: not a folder or model file.</value>
+  </data>
+  <data name="SkippedItems" xml:space="preserve">
+    <value>{0} items skipped: not a folder or model file.</value>
+  </data>
+  <data name="AlreadyInLibrary" xml:space="preserve">
+    <value>Already in the library.</value>
   </data>
 </root>

@@ -32,6 +32,9 @@ public sealed class CollectionViewModel(string name, string label, int count, bo
     public int Count { get; } = count;
 
     public bool IsAll { get; } = isAll;
+
+    /// <summary>The kits of no collection: single model files and kit folders added on their own.</summary>
+    public bool IsSingleKits => !IsAll && Name.Length == 0;
 }
 
 /// <summary>A tag in the sidebar, the filter chips or on a card; a click turns it on or off as a filter.</summary>

@@ -295,6 +295,48 @@ public sealed class LibraryViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task AnEmptyLibrary_TakesDroppedFoldersAndFiles()
+    {
+        List<IReadOnlyList<string>> saved = [];
+        using var downloads = new TestLibrary();
+        downloads
+            .Mesh("Lord of Storms/SD1_Body.stl")
+            .Mesh("mutant.stl")
+            .Png("cover.png");
+        LibraryViewModel viewModel = Create(sources: [], saveSources: saved.Add);
+        Assert.True(viewModel.IsLibraryEmpty);
+
+        await viewModel.AddSourcesAsync([downloads.FullPath("Lord of Storms"), downloads.FullPath("mutant.stl"), downloads.FullPath("cover.png")]);
+
+        Assert.False(viewModel.IsLibraryEmpty);
+        Assert.Equal([downloads.FullPath("Lord of Storms"), downloads.FullPath("mutant.stl")], Assert.Single(saved));
+        Assert.Equal(["Lord of Storms", "mutant"], viewModel.Kits.Select(kit => kit.Title));
+        Assert.Equal("Added 2 kits. 1 item skipped: not a folder or model file.", viewModel.Status);
+        CollectionViewModel single = viewModel.Collections.Single(collection => !collection.IsAll);
+        Assert.True(single.IsSingleKits);
+        Assert.Equal("Single kits", single.Label);
+    }
+
+    [Fact]
+    public async Task AFolderAlreadyInTheLibrary_IsNotAddedAgain()
+    {
+        LibraryViewModel viewModel = Create();
+        await viewModel.RefreshCommand.ExecuteAsync(null);
+
+        await viewModel.AddSourcesAsync([_library.FullPath("devils/Brass Behemoth")]);
+
+        Assert.Equal([_library.Root], viewModel.Sources);
+        Assert.Equal("Already in the library.", viewModel.Status);
+    }
+
+    [Fact]
+    public void CanAdd_TakesFoldersAndModelFilesOnly()
+    {
+        Assert.True(LibraryViewModel.CanAdd([_library.FullPath("devils"), _library.FullPath("missing.png")]));
+        Assert.False(LibraryViewModel.CanAdd([_library.FullPath("dusk_guard/Pike goblins/README.txt")]));
+    }
+
+    [Fact]
     public async Task ShowQueue_SwitchesTheContent_UntilAFolderIsChosen()
     {
         LibraryViewModel viewModel = Create();
@@ -418,7 +460,13 @@ public sealed class LibraryViewModelTests : IDisposable
     }
     private static string LibraryStringsNoKits => App.Resources.LibraryStrings.NoKits;
 
-    private LibraryViewModel Create(string? folder = null, FakeEnricher? enricher = null, ISystemActions? system = null, Core.AppSettings? settings = null)
+    private LibraryViewModel Create(
+        string? folder = null,
+        FakeEnricher? enricher = null,
+        ISystemActions? system = null,
+        Core.AppSettings? settings = null,
+        IReadOnlyList<string>? sources = null,
+        Action<IReadOnlyList<string>>? saveSources = null)
     {
         var worker = new PreviewWorker(_catalog, _store, mainSize: 32, sheetCellSize: 24);
         EnrichmentRunner? CreateRunner()
@@ -428,7 +476,15 @@ public sealed class LibraryViewModelTests : IDisposable
                 : new EnrichmentRunner(_catalog, enricher, "test", id => EnrichmentRequestBuilder.Build(_catalog, id, _ => null, _ => null));
         }
 
-        return new LibraryViewModel(_catalog, [folder ?? _library.Root], worker, _covers, createEnrichmentRunner: CreateRunner, system: system, settings: settings);
+        return new LibraryViewModel(
+            _catalog,
+            sources ?? [folder ?? _library.Root],
+            worker,
+            _covers,
+            createEnrichmentRunner: CreateRunner,
+            system: system,
+            settings: settings,
+            saveSources: saveSources);
     }
 
     private sealed class RecordingSystem : ISystemActions

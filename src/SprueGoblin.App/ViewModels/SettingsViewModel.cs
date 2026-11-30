@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using SprueGoblin.App.Resources;
 using SprueGoblin.App.Services;
 using SprueGoblin.Core;
+using SprueGoblin.Core.Scanning;
 using SprueGoblin.Enrichment;
 
 namespace SprueGoblin.App.ViewModels;
@@ -14,18 +15,30 @@ namespace SprueGoblin.App.ViewModels;
 /// <param name="AiEndpoint">The AI server's address as typed, trimmed; null for none.</param>
 /// <param name="AiModel">The model on that server, trimmed; null for none.</param>
 /// <param name="Language">The language of the user interface ("en", "de"); null follows the system.</param>
+/// <param name="Sources">The folders and model files the library is made of.</param>
 public sealed record SettingsResult(
-    IReadOnlyList<string> LibraryFolders,
+    IReadOnlyList<string> Sources,
     string? SlicerPath,
     string? AiEndpoint = null,
     string? AiModel = null,
     string? Language = null);
 
+/// <summary>A folder or model file the library is made of.</summary>
+public sealed class SourceViewModel(string path)
+{
+    public string Path { get; } = path;
+
+    /// <summary>The folder's or file's own name, for the list; the full path goes in the tooltip.</summary>
+    public string Name { get; } = System.IO.Path.GetFileName(System.IO.Path.TrimEndingDirectorySeparator(path)) is { Length: > 0 } name ? name : path;
+
+    public bool IsFile { get; } = File.Exists(path);
+}
+
 /// <summary>One entry of the language list.</summary>
 /// <param name="Code">"en" or "de"; null for the system's language.</param>
 public sealed record LanguageChoice(string? Code, string Label);
 
-/// <summary>The settings page: model folders, the slicer and the AI server. Changes are handed over when it closes.</summary>
+/// <summary>The settings page: the library's sources, the slicer, the AI server and the language. Changes are handed over when it closes.</summary>
 public sealed partial class SettingsViewModel : ObservableObject
 {
     private readonly IFolderPicker _folderPicker;
@@ -66,14 +79,15 @@ public sealed partial class SettingsViewModel : ObservableObject
             new LanguageChoice("de", "Deutsch"),
         ];
         SelectedLanguage = Languages.FirstOrDefault(choice => choice.Code == settings.Language) ?? Languages[0];
-        Folders = [.. settings.LibraryFolders];
+        Sources = [.. settings.Sources.Select(source => new SourceViewModel(source))];
         SlicerPath = settings.SlicerPath;
         AiEndpoint = settings.AiEndpoint ?? "";
         AiModel = settings.AiModel ?? "";
         SessionNote = sessionFolder is null ? null : Texts.Format(SettingsStrings.SessionNote, sessionFolder);
     }
 
-    public ObservableCollection<string> Folders { get; }
+    /// <summary>The folders and model files the library is made of.</summary>
+    public ObservableCollection<SourceViewModel> Sources { get; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SlicerText), nameof(HasChosenSlicer))]
@@ -151,18 +165,29 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private async Task AddFolderAsync()
     {
-        if (await _folderPicker.PickFolderAsync(SettingsStrings.AddFolderTitle) is { } folder && !Folders.Contains(folder))
-        {
-            Folders.Add(folder);
-        }
+        AddSources(await _folderPicker.PickFoldersAsync(SettingsStrings.AddFolderTitle));
     }
 
     [RelayCommand]
-    private void RemoveFolder(string? folder)
+    private async Task AddFilesAsync()
     {
-        if (folder is not null)
+        AddSources(await _filePicker.PickModelFilesAsync(SettingsStrings.AddFilesTitle));
+    }
+
+    [RelayCommand]
+    private void RemoveSource(SourceViewModel? source)
+    {
+        if (source is not null)
         {
-            Folders.Remove(folder);
+            Sources.Remove(source);
+        }
+    }
+
+    private void AddSources(IReadOnlyList<string> paths)
+    {
+        foreach (string path in paths.Where(path => !Sources.Any(source => LibrarySources.SamePath(source.Path, path))))
+        {
+            Sources.Add(new SourceViewModel(path));
         }
     }
 
@@ -184,7 +209,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private void Close()
     {
-        _close(new SettingsResult([.. Folders], SlicerPath, NullIfEmpty(AiEndpoint), NullIfEmpty(AiModel), SelectedLanguage.Code));
+        _close(new SettingsResult([.. Sources.Select(source => source.Path)], SlicerPath, NullIfEmpty(AiEndpoint), NullIfEmpty(AiModel), SelectedLanguage.Code));
     }
 
     private static string? NullIfEmpty(string text)

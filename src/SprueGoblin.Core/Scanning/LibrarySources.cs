@@ -127,6 +127,24 @@ public static partial class LibrarySources
         return roots;
     }
 
+    /// <summary>
+    /// The catalog's roots that no source needs any more: a root is needed by a source that is the root itself, lies
+    /// directly in it (a kit, collection or file grouped there) or holds it. Paths only, no disk access, so a source
+    /// on a drive that is away keeps its kits and the user's edits to them.
+    /// </summary>
+    public static IReadOnlyList<string> RootsNotNeeded(IReadOnlyList<string> roots, IReadOnlyList<string> sources)
+    {
+        return [.. roots.Where(root => !sources.Any(source =>
+            SamePath(source, root) || SamePath(Path.GetDirectoryName(source) ?? source, root) || IsInside(root, source)))];
+    }
+
+    /// <summary>Whether two paths name the same folder or file; case counts only where the file system cares.</summary>
+    public static bool SamePath(string first, string second)
+    {
+        StringComparison comparison = OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+        return string.Equals(Path.TrimEndingDirectorySeparator(first), Path.TrimEndingDirectorySeparator(second), comparison);
+    }
+
     /// <summary>Whether <paramref name="path"/> is <paramref name="folder"/> itself or lies below it.</summary>
     public static bool IsInside(string path, string folder)
     {
