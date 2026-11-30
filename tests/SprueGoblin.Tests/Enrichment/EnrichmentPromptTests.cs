@@ -175,11 +175,11 @@ public sealed class EnrichmentPromptTests
     [InlineData("Pike Goblins", "Pike Goblins")]
     [InlineData("Cinder Legion", "")]
     [InlineData("cinder star knight", "")]
-    [InlineData("Grimy Remix Squad", "")]
-    [InlineData(" disgusting remix squad ", "")]
-    public void Answer_DropsAProxyThatIsAFactionOrTheTitle(string answered, string expected)
+    [InlineData("Grimy Remix Squad", "Grimy Remix Squad")]
+    public void Answer_DropsAProxyThatIsAFaction_ButKeepsTheTitle(string answered, string expected)
     {
         // Told not to in the prompt, gemma did it more often: naming the mistake primed it. A check can't prime.
+        // The title stays: Peat Walkers, Brass Behemoth and Shriekers lost their right proxy to a title check.
         string answer = $$"""{"faction":"","unit_type":"","proxy_for":"{{answered}}","description":"","tags":[],"nsfw":false,"confidence":0.5,"parts":[]}""";
 
         Assert.Equal(expected, EnrichmentPrompt.ReadAnswer(answer, s_request).ProxyFor);
