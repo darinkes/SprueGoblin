@@ -287,3 +287,17 @@ folder, against the local qwen3.5:35b-a3b:
 
 Open: describing in German for a German UI (asked), and a run of the
 whole library once the maintainer has picked the model.
+
+## 8. Sources instead of one model folder (2026-11-30)
+
+The maintainer did not want the first start to assume a model folder.
+The library starts empty in the normal view; folders and model files
+are added by dropping them on the window or with "Add folder…" / "Add
+files…" (sidebar "+", empty state, Settings › Sources). They are read
+where they lie. What a source is (library, collection, kit or single
+file) is told from its contents (`LibrarySources`); on the
+maintainer's library every folder came out right. Kits of no
+collection are listed as "Single kits".
+
+Checked by the maintainer in the published app: dropping folders and
+files and the system pickers work.
