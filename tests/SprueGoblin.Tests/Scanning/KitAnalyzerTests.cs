@@ -207,6 +207,19 @@ public sealed class KitAnalyzerTests
     }
 
     [Fact]
+    public void PicturesWithTheSameNameInDifferentFolders_AreDifferentPictures()
+    {
+        using TestLibrary library = new TestLibrary()
+            .Mesh("cinder/Kit/body.stl")
+            .Png("cinder/Kit/pose 1/1.jpg")
+            .Png("cinder/Kit/pose 2/1.jpg");
+
+        Kit kit = Analyze(library, "cinder/Kit");
+
+        Assert.All(kit.Pictures, picture => Assert.True(picture.IsBestPicture));
+    }
+
+    [Fact]
     public void OtherFiles_AreAttachments()
     {
         using TestLibrary library = new TestLibrary()

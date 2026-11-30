@@ -30,8 +30,17 @@ public sealed partial class CatalogDatabase : IDisposable
         };
         _connection = new SqliteConnection(connectionString.ToString());
         _connection.Open();
-        Execute("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;");
-        Migrate();
+        try
+        {
+            Execute("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;");
+            Migrate();
+        }
+        catch (Exception e) when (e is NotSupportedException or SqliteException)
+        {
+            // Nobody can dispose a catalog whose constructor failed, so the file must be let go here.
+            _connection.Dispose();
+            throw;
+        }
     }
 
     public void Dispose()
@@ -312,14 +321,55 @@ public sealed partial class CatalogDatabase : IDisposable
         }
     }
 
+    /// <summary>The library roots the catalog holds kits of.</summary>
+    public IReadOnlyList<string> GetRoots()
+    {
+        lock (_lock)
+        {
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = "SELECT path FROM roots ORDER BY path";
+
+            List<string> roots = [];
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                roots.Add(reader.GetString(0));
+            }
+
+            return roots;
+        }
+    }
+
     /// <summary>
-    /// Windows paths are case-insensitive, so "D:\Minis" and "d:\minis" must be the same root. Inside a root,
-    /// paths keep their case: Linux allows "Body.STL" and "body.stl" side by side.
+    /// Removes a library root with all its kits, files and the user's edits to them, e.g. after the user moved
+    /// the library to another drive. Without this, the old copy would stay in the search forever.
+    /// </summary>
+    public void ForgetRoot(string rootPath)
+    {
+        lock (_lock)
+        {
+            using SqliteTransaction transaction = _connection.BeginTransaction();
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = """
+                DELETE FROM kit_search WHERE rowid IN (
+                    SELECT k.id FROM kits k JOIN roots r ON r.id = k.root_id WHERE r.path_key = $key);
+                DELETE FROM roots WHERE path_key = $key;
+                """;
+            command.Parameters.AddWithValue("$key", RootKey(rootPath));
+            command.ExecuteNonQuery();
+            transaction.Commit();
+        }
+    }
+
+    /// <summary>
+    /// Windows and macOS (by default) don't tell case apart in paths, so "D:\Minis" and "d:\minis" must be the
+    /// same root. Inside a root, paths keep their case: Linux allows "Body.STL" and "body.stl" side by side.
     /// </summary>
     private static string RootKey(string rootPath)
     {
         string fullPath = NormalizeRoot(rootPath);
-        return OperatingSystem.IsWindows() ? fullPath.ToUpperInvariant() : fullPath;
+        bool ignoresCase = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS();
+        return ignoresCase ? fullPath.ToUpperInvariant() : fullPath;
     }
 
     private static string NormalizeRoot(string rootPath)
@@ -423,7 +473,8 @@ public sealed partial class CatalogDatabase : IDisposable
         LibraryFile file = kitFile.File;
         using SqliteCommand command = _connection.CreateCommand();
 
-        // A full hash is only valid for the content it was computed from.
+        // A full hash is only valid for the content it was computed from. The fingerprint misses an edit in the
+        // middle of a file, so a changed size or time also counts as new content.
         command.CommandText = """
             INSERT INTO files (root_id, kit_id, path, name, kind, size, mtime, fingerprint, triangles, role, support,
                                picture_of, is_best_picture, generation)
@@ -433,7 +484,9 @@ public sealed partial class CatalogDatabase : IDisposable
                 kit_id = excluded.kit_id, name = excluded.name, kind = excluded.kind, size = excluded.size,
                 mtime = excluded.mtime, triangles = excluded.triangles, role = excluded.role, support = excluded.support,
                 picture_of = excluded.picture_of, is_best_picture = excluded.is_best_picture, generation = excluded.generation,
-                full_hash = CASE WHEN fingerprint = excluded.fingerprint THEN full_hash END,
+                full_hash = CASE
+                    WHEN fingerprint = excluded.fingerprint AND size = excluded.size AND mtime = excluded.mtime THEN full_hash
+                END,
                 fingerprint = excluded.fingerprint
             """;
         command.Parameters.AddWithValue("$root", rootId);
@@ -514,23 +567,33 @@ public sealed partial class CatalogDatabase : IDisposable
         command.ExecuteNonQuery();
     }
 
+    /// <summary>
+    /// Brings the schema up to date, one version per transaction, so a crash can't leave a half-made step behind.
+    /// A catalog from a newer SprueGoblin is refused: older code would misread it and lower its version.
+    /// </summary>
     private void Migrate()
     {
         int version = Convert.ToInt32(Scalar("PRAGMA user_version;"), CultureInfo.InvariantCulture);
+        if (version > SchemaVersion)
+        {
+            throw new NotSupportedException($"The catalog has schema version {version}; this SprueGoblin knows up to {SchemaVersion}.");
+        }
+
         if (version < 1)
         {
             // Enums are stored by name, so reordering them can't corrupt the catalog. "generation" is the scan
-            // that last saw a row; rows an older generation saw are gone from disk.
-            Execute("""
+            // that last saw a row; rows an older generation saw are gone from disk. AUTOINCREMENT keeps the ids of
+            // removed kits and files from being given out again.
+            MigrateTo(1, """
                 CREATE TABLE roots (
-                    id         INTEGER PRIMARY KEY,
+                    id         INTEGER PRIMARY KEY AUTOINCREMENT,
                     path       TEXT    NOT NULL,
                     path_key   TEXT    NOT NULL UNIQUE,
                     generation INTEGER NOT NULL,
                     scanned_at INTEGER NOT NULL
                 );
                 CREATE TABLE kits (
-                    id            INTEGER PRIMARY KEY,
+                    id            INTEGER PRIMARY KEY AUTOINCREMENT,
                     root_id       INTEGER NOT NULL REFERENCES roots (id) ON DELETE CASCADE,
                     path          TEXT    NOT NULL,
                     collection    TEXT    NOT NULL,
@@ -550,7 +613,7 @@ public sealed partial class CatalogDatabase : IDisposable
                     UNIQUE (root_id, path)
                 );
                 CREATE TABLE files (
-                    id              INTEGER PRIMARY KEY,
+                    id              INTEGER PRIMARY KEY AUTOINCREMENT,
                     root_id         INTEGER NOT NULL REFERENCES roots (id) ON DELETE CASCADE,
                     kit_id          INTEGER NOT NULL REFERENCES kits (id) ON DELETE CASCADE,
                     path            TEXT    NOT NULL,
@@ -582,8 +645,14 @@ public sealed partial class CatalogDatabase : IDisposable
                 );
                 """);
         }
+    }
 
-        Execute($"PRAGMA user_version = {SchemaVersion};");
+    private void MigrateTo(int version, string sql)
+    {
+        using SqliteTransaction transaction = _connection.BeginTransaction();
+        Execute(sql);
+        Execute($"PRAGMA user_version = {version};");
+        transaction.Commit();
     }
 
     private void Execute(string sql)

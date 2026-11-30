@@ -110,7 +110,7 @@ public sealed class LibraryScanner(CatalogDatabase catalog, TimeProvider? timePr
             cancellationToken.ThrowIfCancellationRequested();
             try
             {
-                catalog.SetFullHash(fileId, FileFingerprint.ComputeFullHash(path));
+                catalog.SetFullHash(fileId, FileFingerprint.ComputeFullHash(path, cancellationToken));
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {

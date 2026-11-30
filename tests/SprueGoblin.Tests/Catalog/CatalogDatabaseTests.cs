@@ -165,6 +165,69 @@ public sealed class CatalogDatabaseTests : IDisposable
     }
 
     [Fact]
+    public void ForgetRoot_RemovesItsKitsFromTheCatalogAndTheSearch()
+    {
+        string otherRoot = _folder.Combine("other library");
+        _catalog.SaveScan(_root, [BrassBehemoth()], s_firstScan);
+        _catalog.SaveScan(otherRoot, [PikeGoblins()], s_firstScan);
+
+        _catalog.ForgetRoot(_root);
+
+        Assert.Equal(["Pike goblins"], Titles(_catalog.Search("")));
+        Assert.Empty(_catalog.Search("brass behemoth"));
+        Assert.Equal([Path.GetFullPath(otherRoot)], _catalog.GetRoots());
+    }
+
+    [Fact]
+    public void Ids_OfRemovedKits_AreNeverGivenAgain()
+    {
+        // Thumbnails or a selection remembered by id must never point at another kit.
+        _catalog.SaveScan(_root, [BrassBehemoth(), PikeGoblins()], s_firstScan);
+        long removedId = _catalog.Search("pike").Single().Id;
+        _catalog.SaveScan(_root, [BrassBehemoth()], s_secondScan);
+
+        _catalog.SaveScan(_root, [BrassBehemoth(), PikeGoblins() with { RelativePath = "dusk_guard/Renamed" }], s_secondScan);
+
+        Assert.NotEqual(removedId, _catalog.Search("pike").Single().Id);
+    }
+
+    [Fact]
+    public void FullHash_IsForgottenWhenTheFileChanges()
+    {
+        // The fingerprint only covers the start and end; an edit in the middle keeps it, but not size and time.
+        Kit kit = PikeGoblins();
+        LibraryFile body = kit.Files[0].File;
+        Kit twin = kit with { RelativePath = "dusk_guard/Twin", Files = [new KitFile(body with { RelativePath = "dusk_guard/Twin/body.stl" })] };
+        _catalog.SaveScan(_root, [kit, twin], s_firstScan);
+        foreach ((long fileId, _) in _catalog.GetFilesNeedingFullHash())
+        {
+            _catalog.SetFullHash(fileId, "same");
+        }
+
+        Kit edited = kit with { Files = [kit.Files[0] with { File = body with { ModifiedUtc = body.ModifiedUtc.AddMinutes(1) } }] };
+        _catalog.SaveScan(_root, [edited, twin], s_secondScan);
+
+        (long _, string path) = Assert.Single(_catalog.GetFilesNeedingFullHash());
+        Assert.EndsWith("Body.STL", path, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void CatalogFromANewerVersion_IsNotOpened()
+    {
+        // Opening it would run older migrations over a newer schema and lower its version.
+        string path = _folder.Combine("newer.db");
+        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={path};Pooling=False"))
+        {
+            connection.Open();
+            using Microsoft.Data.Sqlite.SqliteCommand command = connection.CreateCommand();
+            command.CommandText = "PRAGMA user_version = 999;";
+            command.ExecuteNonQuery();
+        }
+
+        Assert.Throws<NotSupportedException>(() => new CatalogDatabase(path));
+    }
+
+    [Fact]
     public void Catalog_SurvivesReopening()
     {
         string path = _folder.Combine("reopened.db");

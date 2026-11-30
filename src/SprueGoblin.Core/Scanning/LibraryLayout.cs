@@ -61,25 +61,30 @@ public static class LibraryLayout
 
     /// <summary>
     /// Every loose model file becomes a kit; loose files with the same name and another extension (a picture,
-    /// a slicer project) join it. Other loose files belong to no kit.
+    /// a slicer project) join it, the first such kit only, since a file belongs to one kit. Other loose files
+    /// belong to no kit.
     /// </summary>
     public static IReadOnlyList<KitLocation> LooseKits(IReadOnlyList<LibraryFile> looseFiles)
     {
+        ILookup<(string Folder, string Stem), string> companionsByName = looseFiles
+            .Where(file => !file.Kind.IsMesh() && file.Kind != FileKind.Junk)
+            .ToLookup(file => NameKey(file.RelativePath), file => file.RelativePath);
+        HashSet<(string Folder, string Stem)> taken = [];
+
         List<KitLocation> kits = [];
         foreach (LibraryFile mesh in looseFiles.Where(file => file.Kind.IsMesh()))
         {
-            string folder = FolderOf(mesh.RelativePath);
-            string stem = Path.GetFileNameWithoutExtension(mesh.RelativePath);
-            IEnumerable<string> companions = looseFiles
-                .Where(file => !file.Kind.IsMesh() && file.Kind != FileKind.Junk)
-                .Where(file => FolderOf(file.RelativePath) == folder)
-                .Where(file => Path.GetFileNameWithoutExtension(file.RelativePath).Equals(stem, StringComparison.OrdinalIgnoreCase))
-                .Select(file => file.RelativePath);
-
-            kits.Add(new KitLocation(folder, mesh.RelativePath, IsLooseFile: true, [mesh.RelativePath, .. companions]));
+            (string Folder, string Stem) key = NameKey(mesh.RelativePath);
+            string[] companions = taken.Add(key) ? [.. companionsByName[key]] : [];
+            kits.Add(new KitLocation(key.Folder, mesh.RelativePath, IsLooseFile: true, [mesh.RelativePath, .. companions]));
         }
 
         return kits;
+    }
+
+    private static (string Folder, string Stem) NameKey(string relativePath)
+    {
+        return (FolderOf(relativePath), Path.GetFileNameWithoutExtension(relativePath).ToUpperInvariant());
     }
 
     /// <summary>

@@ -144,8 +144,11 @@ public static class KitAnalyzer
             .Where(file => file.Kind == FileKind.Image)
             .Select(file => (File: file, Name: PreviewNames.Parse(Path.GetFileName(file.RelativePath))))
             .ToList();
+        var namesByFile = pictures.ToDictionary(picture => picture.File, picture => picture.Name);
+
+        // Sizes of one picture lie side by side; "pose 1/1.jpg" and "pose 2/1.jpg" are different pictures.
         HashSet<LibraryFile> bestPictures = [.. pictures
-            .GroupBy(picture => picture.Name.Key)
+            .GroupBy(picture => (Folder: Path.GetDirectoryName(picture.File.RelativePath), picture.Name.Key))
             .Select(group => group.MaxBy(picture => picture.Name.Rank).File)];
 
         List<KitFile> described = [];
@@ -158,7 +161,7 @@ public static class KitAnalyzer
             }
             else if (file.Kind == FileKind.Image)
             {
-                PreviewName name = pictures.First(picture => picture.File == file).Name;
+                PreviewName name = namesByFile[file];
                 described.Add(new KitFile(file, PictureOf: FindPart(parts, name.PartName), IsBestPicture: bestPictures.Contains(file)));
             }
             else if (file.Kind == FileKind.Attachment)

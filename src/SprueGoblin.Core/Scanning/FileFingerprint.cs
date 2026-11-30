@@ -37,9 +37,21 @@ public static class FileFingerprint
         return string.Create(CultureInfo.InvariantCulture, $"{length:x}-{edges}");
     }
 
-    public static string ComputeFullHash(string path)
+    /// <summary>SHA-256 of the whole file, read in blocks so that cancelling a 440 MB mesh takes effect at once.</summary>
+    public static string ComputeFullHash(string path, CancellationToken cancellationToken = default)
     {
-        using FileStream stream = LibraryFiles.OpenRead(path);
-        return Convert.ToHexStringLower(SHA256.HashData(stream));
+        using FileStream stream = LibraryFiles.OpenRead(path, bufferSize: 0);
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        byte[] buffer = new byte[1024 * 1024];
+        int read;
+        do
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            read = stream.Read(buffer);
+            hash.AppendData(buffer, 0, read);
+        }
+        while (read > 0);
+
+        return Convert.ToHexStringLower(hash.GetHashAndReset());
     }
 }

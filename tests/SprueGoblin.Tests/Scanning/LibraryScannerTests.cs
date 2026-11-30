@@ -239,6 +239,17 @@ public sealed class LibraryScannerTests : IDisposable
     }
 
     [Fact]
+    public void FullHash_CanBeCancelled()
+    {
+        // A 440 MB mesh takes a while to hash; cancelling must not wait for the end.
+        using TestLibrary library = new TestLibrary().Add("a/big.stl", TestFiles.BinaryStl(triangles: 100_000));
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+
+        Assert.ThrowsAny<OperationCanceledException>(() => FileFingerprint.ComputeFullHash(library.FullPath("a/big.stl"), cancellation.Token));
+    }
+
+    [Fact]
     public void Fingerprint_IsTheSameForTheSameContent()
     {
         using TestLibrary library = new TestLibrary()

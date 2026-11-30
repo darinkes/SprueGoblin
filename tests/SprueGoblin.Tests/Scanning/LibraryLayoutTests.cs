@@ -110,6 +110,21 @@ public sealed class LibraryLayoutTests
     }
 
     [Fact]
+    public void LoosePicture_JoinsOnlyOneOfTwoMeshesWithItsName()
+    {
+        using TestLibrary library = new TestLibrary()
+            .Mesh("orcs/orc.stl")
+            .Text("orcs/orc.obj", "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n")
+            .Png("orcs/orc.png");
+        LibraryFile[] looseFiles = [.. LibraryLayout.Read(library.Root).LooseFiles.Select(library.Describe)];
+
+        IReadOnlyList<KitLocation> kits = LibraryLayout.LooseKits(looseFiles);
+
+        Assert.Equal(2, kits.Count);
+        Assert.Single(kits, kit => kit.Files.Contains("orcs/orc.png"));
+    }
+
+    [Fact]
     public void LooseFileInTheRoot_HasNoCollection()
     {
         using TestLibrary library = new TestLibrary().Mesh("lonely.stl");
