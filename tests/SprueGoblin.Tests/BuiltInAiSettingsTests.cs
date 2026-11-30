@@ -51,7 +51,7 @@ public sealed class BuiltInAiSettingsTests : IDisposable
         await using BuiltInAiService service = Service(new VideoCard("NVIDIA GeForce RTX 3060 Ti", 8L << 30, GpuVendor.Nvidia));
         using var viewModel = new BuiltInAiViewModel(service, null);
 
-        Assert.StartsWith("The model wants a graphics card with 10 GB or more.", viewModel.CardWarning, StringComparison.Ordinal);
+        Assert.StartsWith("The model runs best on a graphics card with 10 GB or more.", viewModel.CardWarning, StringComparison.Ordinal);
     }
 
     [Fact]

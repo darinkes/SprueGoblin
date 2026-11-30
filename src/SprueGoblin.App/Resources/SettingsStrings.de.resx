@@ -46,7 +46,7 @@
     <value>KI-Beschreibungen</value>
   </data>
   <data name="AiNote" xml:space="preserve">
-    <value>Ein Sprachmodell mit Bilderkennung kann für jedes Kit Fraktion und Einheit nennen, vorschlagen, wofür es als Proxy taugt, und Tags vergeben. Es läuft auf einem Server mit OpenAI-kompatibler API, z. B. Ollama auf diesem oder einem anderen Rechner. Gesendet werden nur Namen, Texte und kleine Bilder, nie die Modelldateien. Lass beide Felder leer, wenn du ohne KI arbeiten willst.</value>
+    <value>Der Server bekommt nur Namen, Texte und kleine Bilder, nie die Modelldateien. Lass beide Felder leer, wenn du ohne KI arbeiten willst.</value>
   </data>
   <data name="AiEndpoint" xml:space="preserve">
     <value>Serveradresse</value>
@@ -163,13 +163,13 @@
     <value>Keine Grafikkarte gefunden</value>
   </data>
   <data name="BuiltInCardSmall" xml:space="preserve">
-    <value>Das Modell braucht eine Grafikkarte mit {0} GB oder mehr. Auf dieser läuft ein Teil auf dem Prozessor, das ist deutlich langsamer.</value>
+    <value>Am schnellsten läuft das Modell auf einer Grafikkarte mit {0} GB oder mehr. Auf dieser rechnet ein Teil auf dem Prozessor, das ist deutlich langsamer.</value>
   </data>
   <data name="BuiltInSize" xml:space="preserve">
     <value>Download: {0:0.0} GB, in SprueGoblins eigenen Ordner. Im System wird nichts installiert.</value>
   </data>
   <data name="BuiltInNotHere" xml:space="preserve">
-    <value>Die eingebaute KI gibt es für dieses System noch nicht. Nimm bis dahin Ollama oder LM Studio mit einem gemma-Modell.</value>
+    <value>Die eingebaute KI gibt es für dieses System noch nicht. Nimm bis dahin Ollama oder LM Studio mit einem Gemma-Modell.</value>
   </data>
   <data name="BuiltInProgress" xml:space="preserve">
     <value>{0:0.0} von {1:0.0} GB · {2}</value>
@@ -193,6 +193,15 @@
     <value>Modell und llama.cpp werden gelöscht, {0:0.0} GB werden frei. Die Beschreibungen bleiben.</value>
   </data>
   <data name="BuiltInLicense" xml:space="preserve">
-    <value>gemma 4 12B von Google (Apache 2.0) läuft in llama.cpp (MIT).</value>
+    <value>Gemma 4 12B von Google (Apache 2.0) läuft in llama.cpp (MIT).</value>
+  </data>
+  <data name="AiIntro" xml:space="preserve">
+    <value>Ein Sprachmodell mit Bilderkennung kann für jedes Kit Fraktion und Einheit nennen, vorschlagen, wofür es als Proxy taugt, und Tags vergeben. Such dir aus, wo es läuft:</value>
+  </data>
+  <data name="AiChoiceBuiltInHint" xml:space="preserve">
+    <value>Ein Download, läuft auf deiner Grafikkarte. Nichts einzurichten, nichts verlässt den Rechner.</value>
+  </data>
+  <data name="AiChoiceServerHint" xml:space="preserve">
+    <value>Ollama, LM Studio oder ein anderer Server mit OpenAI-kompatibler API, auf diesem oder einem anderen Rechner.</value>
   </data>
 </root>

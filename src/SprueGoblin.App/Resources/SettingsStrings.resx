@@ -46,7 +46,7 @@
     <value>AI descriptions</value>
   </data>
   <data name="AiNote" xml:space="preserve">
-    <value>A language model with vision can name each kit's faction and unit, suggest what it stands in for and add tags. It runs on a server that speaks OpenAI's API, such as Ollama on this or another computer. Only names, texts and small pictures are sent, never the model files. Leave both fields empty to do without.</value>
+    <value>Only names, texts and small pictures are sent to the server, never the model files. Leave both fields empty to do without AI.</value>
   </data>
   <data name="AiEndpoint" xml:space="preserve">
     <value>Server address</value>
@@ -164,13 +164,13 @@
     <value>No graphics card found</value>
   </data>
   <data name="BuiltInCardSmall" xml:space="preserve">
-    <value>The model wants a graphics card with {0} GB or more. On this one, part of it runs on the processor, which is much slower.</value>
+    <value>The model runs best on a graphics card with {0} GB or more. On this one, part of it runs on the processor, which is much slower.</value>
   </data>
   <data name="BuiltInSize" xml:space="preserve">
     <value>Download: {0:0.0} GB, into SprueGoblin's own folder. Nothing is installed in the system.</value>
   </data>
   <data name="BuiltInNotHere" xml:space="preserve">
-    <value>The built-in AI is not ready for this system yet. Use Ollama or LM Studio with a gemma model meanwhile.</value>
+    <value>The built-in AI is not ready for this system yet. Use Ollama or LM Studio with a Gemma model meanwhile.</value>
   </data>
   <data name="BuiltInProgress" xml:space="preserve">
     <value>{0:0.0} of {1:0.0} GB · {2}</value>
@@ -194,6 +194,15 @@
     <value>The model and llama.cpp are deleted; {0:0.0} GB are freed. The descriptions stay.</value>
   </data>
   <data name="BuiltInLicense" xml:space="preserve">
-    <value>gemma 4 12B by Google (Apache 2.0) runs in llama.cpp (MIT).</value>
+    <value>Gemma 4 12B by Google (Apache 2.0) runs in llama.cpp (MIT).</value>
+  </data>
+  <data name="AiIntro" xml:space="preserve">
+    <value>A language model with vision can name each kit's faction and unit, suggest what it stands in for and add tags. Choose where it runs:</value>
+  </data>
+  <data name="AiChoiceBuiltInHint" xml:space="preserve">
+    <value>One download, runs on your graphics card. Nothing to set up, nothing leaves this computer.</value>
+  </data>
+  <data name="AiChoiceServerHint" xml:space="preserve">
+    <value>Ollama, LM Studio or another server with OpenAI's API, on this or another computer.</value>
   </data>
 </root>

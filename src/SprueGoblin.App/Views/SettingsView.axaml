@@ -81,6 +81,32 @@
       <Setter Property="Foreground" Value="{StaticResource TagGoldBrush}" />
     </Style>
 
+    <!-- Built-in AI or own server: two tiles, the chosen one raised with a green edge. -->
+    <Style Selector="RadioButton.choice">
+      <Setter Property="Background" Value="{StaticResource CardBrush}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="1.5" />
+      <Setter Property="CornerRadius" Value="{StaticResource SmallCornerRadius}" />
+      <Setter Property="Padding" Value="10,10,12,12" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Top" />
+    </Style>
+    <Style Selector="RadioButton.choice:pointerover">
+      <Setter Property="Background" Value="{StaticResource CardHoverBrush}" />
+    </Style>
+    <Style Selector="RadioButton.choice:checked">
+      <Setter Property="Background" Value="{StaticResource RaisedBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource GoblinGreenBrush}" />
+    </Style>
+    <Style Selector="ProgressBar.download">
+      <Setter Property="Height" Value="6" />
+      <Setter Property="MinHeight" Value="6" />
+      <Setter Property="CornerRadius" Value="3" />
+      <Setter Property="Foreground" Value="{StaticResource GoblinGreenBrush}" />
+      <Setter Property="Background" Value="{StaticResource RaisedBrush}" />
+    </Style>
+
     <Style Selector="Ellipse.tagDot">
       <Setter Property="Width" Value="12" />
       <Setter Property="Height" Value="12" />
@@ -289,8 +315,101 @@
         <StackPanel Spacing="16" IsVisible="{Binding IsAiShown}">
           <TextBlock Classes="sectionTitle" Text="{Binding SelectedSection.Name}" />
 
-          <!-- Servers found on this computer; the section searches by itself the first time it opens. -->
+          <!-- What the AI does, and the one choice that shapes the rest of the section: built in or a server. -->
           <Border Classes="card">
+            <StackPanel Spacing="12">
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <Border Classes="badge">
+                  <ic:SymbolIcon Symbol="Sparkle" FontSize="18" Foreground="{StaticResource GoblinGreenBrush}" />
+                </Border>
+                <TextBlock Classes="section" Text="{x:Static res:SettingsStrings.Ai}" />
+              </StackPanel>
+              <TextBlock Classes="muted" Text="{x:Static res:SettingsStrings.AiIntro}" />
+              <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                <RadioButton Classes="choice" GroupName="AiChoice" IsChecked="{Binding UseBuiltInAi}"
+                             AutomationProperties.Name="{x:Static res:SettingsStrings.AiChoiceBuiltIn}">
+                  <StackPanel Spacing="3">
+                    <StackPanel Classes="iconText">
+                      <ic:SymbolIcon Symbol="DeveloperBoard" />
+                      <TextBlock Text="{x:Static res:SettingsStrings.AiChoiceBuiltIn}" FontWeight="SemiBold" />
+                    </StackPanel>
+                    <TextBlock Classes="muted" Text="{x:Static res:SettingsStrings.AiChoiceBuiltInHint}" FontSize="{StaticResource CaptionFontSize}" />
+                  </StackPanel>
+                </RadioButton>
+                <RadioButton Grid.Column="1" Classes="choice" GroupName="AiChoice" IsChecked="{Binding UseOwnServer}"
+                             AutomationProperties.Name="{x:Static res:SettingsStrings.AiChoiceServer}">
+                  <StackPanel Spacing="3">
+                    <StackPanel Classes="iconText">
+                      <ic:SymbolIcon Symbol="Server" />
+                      <TextBlock Text="{x:Static res:SettingsStrings.AiChoiceServer}" FontWeight="SemiBold" />
+                    </StackPanel>
+                    <TextBlock Classes="muted" Text="{x:Static res:SettingsStrings.AiChoiceServerHint}" FontSize="{StaticResource CaptionFontSize}" />
+                  </StackPanel>
+                </RadioButton>
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <!-- Built in: the graphics card it would run on, then download, progress, ready or the problem. -->
+          <Border Classes="card" IsVisible="{Binding UseBuiltInAi}">
+            <StackPanel Spacing="10" DataContext="{Binding BuiltInAi}" x:DataType="vm:BuiltInAiViewModel">
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <Border Classes="badge">
+                  <ic:SymbolIcon Symbol="DeveloperBoard" FontSize="18" Foreground="{StaticResource GoblinGreenBrush}" />
+                </Border>
+                <TextBlock Classes="section" Text="{Binding CardText}" />
+              </StackPanel>
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8"
+                    IsVisible="{Binding CardWarning, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <ic:SymbolIcon Symbol="Warning" FontSize="16" Foreground="{StaticResource TagGoldBrush}" VerticalAlignment="Top" Margin="0,2,0,0" />
+                <TextBlock Grid.Column="1" Text="{Binding CardWarning}" Foreground="{StaticResource TagGoldBrush}" TextWrapping="Wrap" />
+              </Grid>
+              <TextBlock Classes="muted" Text="{Binding SizeText}" IsVisible="{Binding !IsInstalled}" />
+
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding Problem, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <ic:SymbolIcon Symbol="ErrorCircle" FontSize="16" Foreground="{StaticResource DangerBrush}" VerticalAlignment="Top" Margin="0,2,0,0" />
+                <TextBlock Grid.Column="1" Text="{Binding Problem}" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap" />
+              </Grid>
+
+              <Button Classes="accent" Command="{Binding DownloadCommand}" IsVisible="{Binding CanDownload}" HorizontalAlignment="Left"
+                      Padding="16,7" AutomationProperties.Name="{x:Static res:SettingsStrings.BuiltInDownload}">
+                <StackPanel Classes="iconText">
+                  <ic:SymbolIcon Symbol="ArrowDownload" />
+                  <TextBlock Text="{x:Static res:SettingsStrings.BuiltInDownload}" FontWeight="SemiBold" />
+                </StackPanel>
+              </Button>
+
+              <!-- Downloading: a bar, how far, and a way to stop; it goes on when the page closes. -->
+              <StackPanel Spacing="6" IsVisible="{Binding IsInstalling}">
+                <ProgressBar Classes="download" Maximum="1" Value="{Binding Progress}" />
+                <DockPanel>
+                  <Button DockPanel.Dock="Right" Content="{x:Static res:SettingsStrings.BuiltInCancel}" Command="{Binding CancelCommand}"
+                          Margin="12,0,0,0" AutomationProperties.Name="{x:Static res:SettingsStrings.BuiltInCancel}" />
+                  <TextBlock Classes="muted" Text="{Binding ProgressText}" VerticalAlignment="Center" FontSize="{StaticResource CaptionFontSize}" />
+                </DockPanel>
+              </StackPanel>
+
+              <!-- Installed: ready, and the way to take it away again (after asking). -->
+              <DockPanel IsVisible="{Binding IsInstalled}">
+                <Button DockPanel.Dock="Right" Classes="danger" Command="{Binding RemoveCommand}" VerticalAlignment="Center" Margin="12,0,0,0"
+                        AutomationProperties.Name="{x:Static res:SettingsStrings.BuiltInRemove}">
+                  <StackPanel Classes="iconText">
+                    <ic:SymbolIcon Symbol="Delete" />
+                    <TextBlock Text="{x:Static res:SettingsStrings.BuiltInRemove}" />
+                  </StackPanel>
+                </Button>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" VerticalAlignment="Center">
+                  <ic:SymbolIcon Symbol="CheckmarkCircle" FontSize="16" Foreground="{StaticResource GoblinGreenBrush}" VerticalAlignment="Top" Margin="0,2,0,0" />
+                  <TextBlock Grid.Column="1" Text="{x:Static res:SettingsStrings.BuiltInReady}" TextWrapping="Wrap" />
+                </Grid>
+              </DockPanel>
+
+              <TextBlock Classes="muted" Text="{Binding LicenseText}" FontSize="{StaticResource CaptionFontSize}" IsVisible="{Binding IsAvailable}" />
+            </StackPanel>
+          </Border>
+
+          <!-- Servers found on this computer; the section searches by itself the first time it opens. -->
+          <Border Classes="card" IsVisible="{Binding UseOwnServer}">
             <StackPanel Spacing="10">
               <DockPanel>
                 <Button DockPanel.Dock="Right" Classes="subtle" Command="{Binding FindServersCommand}" VerticalAlignment="Center"
@@ -330,13 +449,14 @@
             </StackPanel>
           </Border>
 
-          <Border Classes="card">
+          <!-- Own server: its address and model. -->
+          <Border Classes="card" IsVisible="{Binding UseOwnServer}">
             <StackPanel Spacing="10">
               <StackPanel Orientation="Horizontal" Spacing="12">
                 <Border Classes="badge">
-                  <ic:SymbolIcon Symbol="Sparkle" FontSize="18" Foreground="{StaticResource GoblinGreenBrush}" />
+                  <ic:SymbolIcon Symbol="Server" FontSize="18" Foreground="{StaticResource GoblinGreenBrush}" />
                 </Border>
-                <TextBlock Classes="section" Text="{x:Static res:SettingsStrings.Ai}" />
+                <TextBlock Classes="section" Text="{x:Static res:SettingsStrings.AiChoiceServer}" />
               </StackPanel>
               <TextBlock Classes="muted" Text="{x:Static res:SettingsStrings.AiNote}" />
               <!-- Address with its test, the answer below it; the model with the server's models as suggestions,
