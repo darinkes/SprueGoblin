@@ -29,5 +29,9 @@
               Content="{x:Static res:CommonStrings.ChooseLibraryFolder}"
               Command="{Binding ChooseLibraryFolderCommand}" />
     </StackPanel>
+
+    <Panel IsVisible="{Binding CurrentSettings, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <views:SettingsView DataContext="{Binding CurrentSettings}" />
+    </Panel>
   </Panel>
 </Window>

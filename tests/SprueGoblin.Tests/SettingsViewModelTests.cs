@@ -1,0 +1,99 @@
+using SprueGoblin.App.Services;
+using SprueGoblin.App.ViewModels;
+using SprueGoblin.Core;
+
+namespace SprueGoblin.Tests;
+
+public sealed class SettingsViewModelTests
+{
+    [Fact]
+    public async Task AddFolder_AddsThePickedFolderOnce()
+    {
+        var settings = new AppSettings { LibraryFolders = ["/models/cinder"] };
+        SettingsViewModel viewModel = Create(settings, new QueuedPicker("/models/devils", "/models/devils", null));
+
+        await viewModel.AddFolderCommand.ExecuteAsync(null);
+        await viewModel.AddFolderCommand.ExecuteAsync(null);
+        await viewModel.AddFolderCommand.ExecuteAsync(null);
+
+        Assert.Equal(["/models/cinder", "/models/devils"], viewModel.Folders);
+    }
+
+    [Fact]
+    public void RemoveFolder_TakesItOut()
+    {
+        SettingsViewModel viewModel = Create(new AppSettings { LibraryFolders = ["/models/cinder", "/models/devils"] });
+
+        viewModel.RemoveFolderCommand.Execute("/models/cinder");
+
+        Assert.Equal(["/models/devils"], viewModel.Folders);
+    }
+
+    [Fact]
+    public async Task Close_HandsOverTheNewSettings()
+    {
+        SettingsResult? result = null;
+        var settings = new AppSettings { LibraryFolders = ["/models/cinder"] };
+        var viewModel = new SettingsViewModel(settings, new QueuedPicker("/models/devils"), new QueuedFilePicker("/opt/orca/orca-slicer"), slicerFound: true, sessionFolder: null, closed => result = closed);
+        await viewModel.AddFolderCommand.ExecuteAsync(null);
+        await viewModel.ChooseSlicerCommand.ExecuteAsync(null);
+
+        viewModel.CloseCommand.Execute(null);
+
+        Assert.NotNull(result);
+        Assert.Equal(["/models/cinder", "/models/devils"], result.LibraryFolders);
+        Assert.Equal("/opt/orca/orca-slicer", result.SlicerPath);
+    }
+
+    [Fact]
+    public void UseDefaultSlicer_ForgetsTheChosenOne()
+    {
+        SettingsViewModel viewModel = Create(new AppSettings { SlicerPath = "/opt/orca/orca-slicer" });
+
+        viewModel.UseDefaultSlicerCommand.Execute(null);
+
+        Assert.Null(viewModel.SlicerPath);
+        Assert.Equal("Bambu Studio, found where it is usually installed", viewModel.SlicerText);
+    }
+
+    [Fact]
+    public void WithoutAnySlicer_SaysSo()
+    {
+        var viewModel = new SettingsViewModel(new AppSettings(), new QueuedPicker(), new QueuedFilePicker(), slicerFound: false, sessionFolder: null, _ => { });
+
+        Assert.StartsWith("No slicer found", viewModel.SlicerText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SessionFolder_IsMentioned()
+    {
+        var viewModel = new SettingsViewModel(new AppSettings(), new QueuedPicker(), new QueuedFilePicker(), slicerFound: true, "/tmp/test", _ => { });
+
+        Assert.Contains("/tmp/test", viewModel.SessionNote, StringComparison.Ordinal);
+    }
+
+    private static SettingsViewModel Create(AppSettings settings, QueuedPicker? picker = null)
+    {
+        return new SettingsViewModel(settings, picker ?? new QueuedPicker(), new QueuedFilePicker(), slicerFound: true, sessionFolder: null, _ => { });
+    }
+
+    private sealed class QueuedPicker(params string?[] folders) : IFolderPicker
+    {
+        private readonly Queue<string?> _folders = new(folders);
+
+        public Task<string?> PickFolderAsync(string title)
+        {
+            return Task.FromResult(_folders.Count > 0 ? _folders.Dequeue() : null);
+        }
+    }
+
+    private sealed class QueuedFilePicker(params string?[] files) : IFilePicker
+    {
+        private readonly Queue<string?> _files = new(files);
+
+        public Task<string?> PickFileAsync(string title)
+        {
+            return Task.FromResult(_files.Count > 0 ? _files.Dequeue() : null);
+        }
+    }
+}

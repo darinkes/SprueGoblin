@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="OpenSettings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="ModelFolders" xml:space="preserve">
+    <value>Model folders</value>
+  </data>
+  <data name="ModelFoldersNote" xml:space="preserve">
+    <value>SprueGoblin only reads these folders. Removing one takes its kits and your edits to them out of the catalog; the files stay as they are.</value>
+  </data>
+  <data name="AddFolder" xml:space="preserve">
+    <value>Add folder</value>
+  </data>
+  <data name="AddFolderTitle" xml:space="preserve">
+    <value>A folder with models</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Slicer" xml:space="preserve">
+    <value>Slicer</value>
+  </data>
+  <data name="ChooseSlicer" xml:space="preserve">
+    <value>Choose slicer</value>
+  </data>
+  <data name="ChooseSlicerTitle" xml:space="preserve">
+    <value>The slicer program</value>
+  </data>
+  <data name="UseDefaultSlicer" xml:space="preserve">
+    <value>Use Bambu Studio</value>
+  </data>
+  <data name="DefaultSlicerFound" xml:space="preserve">
+    <value>Bambu Studio, found where it is usually installed</value>
+  </data>
+  <data name="NoSlicerFound" xml:space="preserve">
+    <value>No slicer found. Install Bambu Studio, or choose your slicer.</value>
+  </data>
+  <data name="SessionNote" xml:space="preserve">
+    <value>This session uses {0}, given with --folder. Changes here take effect the next time SprueGoblin starts without it.</value>
+  </data>
+</root>

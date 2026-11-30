@@ -11,23 +11,62 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly Func<IReadOnlyList<string>, LibraryViewModel>? _createLibrary;
     private readonly IFolderPicker? _folderPicker;
     private readonly Action<IReadOnlyList<string>>? _saveFolders;
+    private readonly Func<Action<SettingsResult>, SettingsViewModel>? _createSettings;
+    private readonly Func<SettingsResult, IReadOnlyList<string>>? _applySettings;
 
     /// <param name="createLibrary">Makes the library for the given model folders.</param>
     /// <param name="saveFolders">Stores newly chosen model folders in the settings.</param>
+    /// <param name="createSettings">Makes the settings page; the action it gets closes it with the result.</param>
+    /// <param name="applySettings">Saves what the settings page returned; gives the model folders now in effect.</param>
     public MainWindowViewModel(
         IReadOnlyList<string> libraryFolders,
         Func<IReadOnlyList<string>, LibraryViewModel>? createLibrary = null,
         IFolderPicker? folderPicker = null,
-        Action<IReadOnlyList<string>>? saveFolders = null)
+        Action<IReadOnlyList<string>>? saveFolders = null,
+        Func<Action<SettingsResult>, SettingsViewModel>? createSettings = null,
+        Func<SettingsResult, IReadOnlyList<string>>? applySettings = null)
     {
         LibraryFolders = libraryFolders;
         _createLibrary = createLibrary;
         _folderPicker = folderPicker;
         _saveFolders = saveFolders;
+        _createSettings = createSettings;
+        _applySettings = applySettings;
         if (libraryFolders.Count > 0)
         {
             Library = createLibrary?.Invoke(libraryFolders);
         }
+    }
+
+    /// <summary>The settings page shown over the window; null while it is closed.</summary>
+    [ObservableProperty]
+    public partial SettingsViewModel? CurrentSettings { get; set; }
+
+    [RelayCommand]
+    private void OpenSettings()
+    {
+        CurrentSettings = _createSettings?.Invoke(CloseSettings);
+    }
+
+    /// <summary>Saves the settings; when the model folders changed, the library starts over with the new ones.</summary>
+    private void CloseSettings(SettingsResult result)
+    {
+        CurrentSettings = null;
+        if (_applySettings is null)
+        {
+            return;
+        }
+
+        IReadOnlyList<string> folders = _applySettings(result);
+        if (folders.SequenceEqual(LibraryFolders))
+        {
+            return;
+        }
+
+        Library?.RefreshCancelCommand.Execute(null);
+        LibraryFolders = folders;
+        Library = folders.Count > 0 ? _createLibrary?.Invoke(folders) : null;
+        Library?.RefreshCommand.Execute(null);
     }
 
     [ObservableProperty]

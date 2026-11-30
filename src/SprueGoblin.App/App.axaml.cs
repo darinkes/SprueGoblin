@@ -5,6 +5,7 @@ using SprueGoblin.App.Services;
 using SprueGoblin.App.ViewModels;
 using SprueGoblin.App.Views;
 using SprueGoblin.Core;
+using SprueGoblin.Core.Platform;
 using SprueGoblin.Meshes;
 
 namespace SprueGoblin.App;
@@ -47,7 +48,15 @@ public partial class App : Application
                 services.SaveSettings();
             }
 
-            var viewModel = new MainWindowViewModel(services.EffectiveLibraryFolders, CreateLibrary, new FolderPicker(() => window), SaveFolders);
+            var folderPicker = new FolderPicker(() => window);
+            SettingsViewModel CreateSettings(Action<SettingsResult> close)
+            {
+                bool slicerFound = SlicerCommands.Open(new SystemEnvironment(), slicerPath: null, []) is not null;
+                return new SettingsViewModel(services.Settings, folderPicker, new FilePicker(() => window), slicerFound, services.SessionLibraryFolder, close);
+            }
+
+            var viewModel = new MainWindowViewModel(
+                services.EffectiveLibraryFolders, CreateLibrary, folderPicker, SaveFolders, CreateSettings, services.ApplySettings);
             window.DataContext = viewModel;
 
             // Scanning starts once the window shows, so the kits the catalog already knows appear at once.

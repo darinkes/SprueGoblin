@@ -67,6 +67,11 @@
   <Panel>
     <DockPanel IsVisible="{Binding CurrentKit, Converter={x:Static ObjectConverters.IsNull}}">
       <DockPanel DockPanel.Dock="Top" Margin="26,20,26,8">
+        <Button DockPanel.Dock="Right" Classes="subtle" Content="⚙" FontSize="{StaticResource TitleFontSize}"
+                Padding="10,0" Margin="8,0,0,0" VerticalAlignment="Center"
+                ToolTip.Tip="{x:Static res:SettingsStrings.OpenSettings}"
+                AutomationProperties.Name="{x:Static res:SettingsStrings.OpenSettings}"
+                Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).OpenSettingsCommand}" />
         <TextBox DockPanel.Dock="Right" Width="320" VerticalAlignment="Center"
                  Text="{Binding SearchText}"
                  PlaceholderText="{x:Static res:LibraryStrings.SearchPlaceholder}"
