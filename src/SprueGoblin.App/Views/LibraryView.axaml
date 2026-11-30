@@ -6,6 +6,12 @@
              xmlns:views="using:SprueGoblin.App.Views"
              x:Class="SprueGoblin.App.Views.LibraryView"
              x:DataType="vm:LibraryViewModel">
+  <UserControl.Resources>
+    <!-- Height of a card's cover until the code-behind fits the cards to the window; then it keeps
+         the covers square. -->
+    <x:Double x:Key="KitCoverHeight">220</x:Double>
+  </UserControl.Resources>
+
   <UserControl.Styles>
     <!-- Kit cards: no default list highlight, a card colour that lightens under the mouse. Selectors name
          their control types: generic ones make Avalonia watch every element of every card. -->
@@ -118,7 +124,7 @@
 
       <Panel>
         <ListBox x:Name="KitList" ItemsSource="{Binding Kits}" Background="Transparent" Padding="19,4,12,20"
-                 DoubleTapped="OnKitDoubleTapped" KeyDown="OnKitKeyDown">
+                 DoubleTapped="OnKitDoubleTapped" KeyDown="OnKitKeyDown" SizeChanged="OnKitListSizeChanged">
           <ListBox.ItemsPanel>
             <ItemsPanelTemplate>
               <WrapPanel HorizontalAlignment="Left" />
@@ -126,9 +132,9 @@
           </ListBox.ItemsPanel>
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="vm:KitCardViewModel">
-              <StackPanel Width="220">
+              <StackPanel>
                 <!-- Rounded top corners follow the card; a plain clip would leave square corners poking out. -->
-                <Border Height="220" CornerRadius="10,10,0,0" ClipToBounds="True"
+                <Border Height="{DynamicResource KitCoverHeight}" CornerRadius="10,10,0,0" ClipToBounds="True"
                         Background="{StaticResource PanelBrush}">
                   <Panel>
                     <TextBlock Classes="muted" Text="{x:Static res:LibraryStrings.NoPreviewYet}"
