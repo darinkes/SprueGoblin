@@ -1,0 +1,121 @@
+using System.Diagnostics;
+using System.Xml;
+using SprueGoblin.Core.Catalog;
+
+namespace SprueGoblin.Meshes;
+
+/// <param name="Done">Meshes handled so far in this run, rendered or failed.</param>
+/// <param name="Total">Meshes this run has to handle.</param>
+public sealed record PreviewProgress(int Done, int Total);
+
+/// <param name="Rendered">Meshes measured, with pictures unless they had no triangles.</param>
+/// <param name="Failed">Meshes that could not be read; they are recorded and not tried again.</param>
+public sealed record PreviewRunReport(int Rendered, int Failed, long Triangles, TimeSpan Elapsed);
+
+/// <summary>
+/// Renders the previews the catalog's meshes are missing, a few at a time. Each finished mesh is saved at once,
+/// so a cancelled run resumes where it stopped. A mesh that can't be read gets its error recorded and is not
+/// tried again until the renderer changes.
+/// </summary>
+public sealed class PreviewWorker(
+    CatalogDatabase catalog,
+    PreviewStore store,
+    int mainSize = 512,
+    int sheetCellSize = 384,
+    int? parallelism = null)
+{
+    private const int ProgressInterval = 10;
+
+    // Rendering is mostly reading and arithmetic; past a few at once the disk is the limit, and each render
+    // holds about 50 MB of buffers.
+    private readonly int _parallelism = parallelism ?? Math.Clamp(Environment.ProcessorCount / 2, 1, 4);
+
+    public async Task<PreviewRunReport> RunAsync(IProgress<PreviewProgress>? progress, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var stopwatch = Stopwatch.StartNew();
+        PreviewCandidate[] pending = [.. catalog.GetPreviewCandidates().Where(NeedsRendering)];
+        int done = 0;
+        int rendered = 0;
+        int failed = 0;
+        long triangles = 0;
+
+        var options = new ParallelOptions { MaxDegreeOfParallelism = _parallelism, CancellationToken = cancellationToken };
+        await Parallel.ForEachAsync(pending, options, (candidate, token) =>
+        {
+            if (TryRender(candidate, token) is { } facts)
+            {
+                Interlocked.Increment(ref rendered);
+                Interlocked.Add(ref triangles, facts.TriangleCount);
+            }
+            else
+            {
+                Interlocked.Increment(ref failed);
+            }
+
+            int finished = Interlocked.Increment(ref done);
+            if (finished % ProgressInterval == 0 || finished == pending.Length)
+            {
+                progress?.Report(new PreviewProgress(finished, pending.Length));
+            }
+
+            return ValueTask.CompletedTask;
+        });
+
+        return new PreviewRunReport(rendered, failed, triangles, stopwatch.Elapsed);
+    }
+
+    /// <summary>
+    /// Not yet tried with this renderer, or rendered but its pictures are gone (the thumbnail folder was cleared).
+    /// A mesh without triangles has facts but no pictures.
+    /// </summary>
+    private bool NeedsRendering(PreviewCandidate candidate)
+    {
+        if (candidate.RendererVersion != PreviewStore.RendererVersion)
+        {
+            return true;
+        }
+
+        if (candidate.HasFailed)
+        {
+            return false;
+        }
+
+        bool isEmpty = catalog.GetMeshFacts(candidate.Fingerprint)?.TriangleCount == 0;
+        return !isEmpty && !store.Has(candidate.Fingerprint);
+    }
+
+    /// <summary>Renders and saves one mesh; returns null after recording why it could not be read.</summary>
+    private MeshFacts? TryRender(PreviewCandidate candidate, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        try
+        {
+            Preview preview = PreviewRenderer.Render(MeshFile.Open(candidate.Path, candidate.Kind), mainSize, sheetCellSize);
+            if (preview.Main is { } main && preview.Sheet is { } sheet)
+            {
+                store.Save(candidate.Fingerprint, ImageCodec.EncodeWebP(main), ImageCodec.EncodeWebP(sheet));
+            }
+
+            catalog.SaveMeshFacts(candidate.Fingerprint, preview.Facts, PreviewStore.RendererVersion);
+            return preview.Facts;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or XmlException)
+        {
+            // A locked or vanished file is not the mesh's fault: leave it for the next run.
+            if (e is not (FileNotFoundException or DirectoryNotFoundException or UnauthorizedAccessException) && !IsLocked(e))
+            {
+                catalog.SavePreviewError(candidate.Fingerprint, e.Message, PreviewStore.RendererVersion);
+            }
+
+            return null;
+        }
+    }
+
+    private static bool IsLocked(Exception exception)
+    {
+        // Windows reports a sharing violation as an IOException with this HResult.
+        const int SharingViolation = unchecked((int)0x80070020);
+        return exception is IOException && exception.HResult == SharingViolation;
+    }
+}

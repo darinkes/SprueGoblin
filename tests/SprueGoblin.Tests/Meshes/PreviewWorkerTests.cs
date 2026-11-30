@@ -1,0 +1,157 @@
+using SprueGoblin.Core.Catalog;
+using SprueGoblin.Core.Scanning;
+using SprueGoblin.Meshes;
+using SprueGoblin.Tests.Scanning;
+
+namespace SprueGoblin.Tests.Meshes;
+
+public sealed class PreviewWorkerTests : IDisposable
+{
+    private readonly TemporaryFolder _data = new();
+    private readonly TestLibrary _library = new();
+    private readonly CatalogDatabase _catalog;
+    private readonly PreviewStore _store;
+    private readonly PreviewWorker _worker;
+
+    public PreviewWorkerTests()
+    {
+        _catalog = new CatalogDatabase(_data.Combine("catalog.db"));
+        _store = new PreviewStore(_data.Combine("thumbnails"));
+        _worker = new PreviewWorker(_catalog, _store, mainSize: 64, sheetCellSize: 48);
+    }
+
+    public void Dispose()
+    {
+        _catalog.Dispose();
+        _library.Dispose();
+        _data.Dispose();
+    }
+
+    [Fact]
+    public async Task Run_RendersEachMeshOnce()
+    {
+        // Two identical files share a fingerprint and so a preview.
+        byte[] cube = MeshFiles.BinaryStl([.. Shapes.Cube(10).Triangles()]);
+        _library.Add("cinder/Kit A/cube.stl", cube).Add("cinder/Kit B/cube copy.stl", cube).Add("cinder/Kit B/pyramid.stl", MeshFiles.BinaryStl([.. Shapes.Pyramid(10).Triangles()]));
+        await Scan();
+
+        PreviewRunReport report = await _worker.RunAsync(progress: null, CancellationToken.None);
+
+        Assert.Equal(2, report.Rendered);
+        Assert.Equal(0, report.Failed);
+        string fingerprint = FingerprintOf("cinder/Kit A/cube.stl");
+        Assert.True(File.Exists(_store.MainPath(fingerprint)));
+        Assert.True(File.Exists(_store.SheetPath(fingerprint)));
+        MeshFacts facts = _catalog.GetMeshFacts(fingerprint)!;
+        Assert.Equal(12, facts.TriangleCount);
+        Assert.Equal(1000, facts.Volume, precision: 3);
+    }
+
+    [Fact]
+    public async Task SecondRun_RendersNothing()
+    {
+        _library.Add("cinder/Kit/cube.stl", MeshFiles.BinaryStl([.. Shapes.Cube(10).Triangles()]));
+        await Scan();
+        await _worker.RunAsync(progress: null, CancellationToken.None);
+
+        PreviewRunReport report = await _worker.RunAsync(progress: null, CancellationToken.None);
+
+        Assert.Equal(0, report.Rendered);
+    }
+
+    [Fact]
+    public async Task DeletedPreview_IsRenderedAgain()
+    {
+        _library.Add("cinder/Kit/cube.stl", MeshFiles.BinaryStl([.. Shapes.Cube(10).Triangles()]));
+        await Scan();
+        await _worker.RunAsync(progress: null, CancellationToken.None);
+
+        File.Delete(_store.MainPath(FingerprintOf("cinder/Kit/cube.stl")));
+        PreviewRunReport report = await _worker.RunAsync(progress: null, CancellationToken.None);
+
+        Assert.Equal(1, report.Rendered);
+    }
+
+    [Fact]
+    public async Task BrokenMesh_IsRecordedAndNotTriedAgain()
+    {
+        byte[] brokenModel = MeshFiles.Zip(("3D/3dmodel.model", "<model><resources><object id=\"1\"><mesh><vertices><vertex x=\"0\""));
+        _library.Add("cinder/Kit/broken.3mf", brokenModel).Add("cinder/Kit/cube.stl", MeshFiles.BinaryStl([.. Shapes.Cube(10).Triangles()]));
+        await Scan();
+
+        PreviewRunReport first = await _worker.RunAsync(progress: null, CancellationToken.None);
+        PreviewRunReport second = await _worker.RunAsync(progress: null, CancellationToken.None);
+
+        Assert.Equal((1, 1), (first.Rendered, first.Failed));
+        Assert.Equal((0, 0), (second.Rendered, second.Failed));
+        Assert.Null(_catalog.GetMeshFacts(FingerprintOf("cinder/Kit/broken.3mf")));
+    }
+
+    [Fact]
+    public async Task EmptyMesh_GetsFactsButNoPictures()
+    {
+        _library.Add("cinder/Kit/empty.stl", MeshFiles.BinaryStl());
+        await Scan();
+
+        PreviewRunReport report = await _worker.RunAsync(progress: null, CancellationToken.None);
+
+        string fingerprint = FingerprintOf("cinder/Kit/empty.stl");
+        Assert.Equal(1, report.Rendered);
+        Assert.Equal(0, _catalog.GetMeshFacts(fingerprint)!.TriangleCount);
+        Assert.False(File.Exists(_store.MainPath(fingerprint)));
+    }
+
+    [Fact]
+    public async Task CancelledRun_StopsAndCanBeResumed()
+    {
+        _library.Add("cinder/Kit/cube.stl", MeshFiles.BinaryStl([.. Shapes.Cube(10).Triangles()]));
+        await Scan();
+        using var cancellation = new CancellationTokenSource();
+        await cancellation.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => _worker.RunAsync(progress: null, cancellation.Token));
+        PreviewRunReport resumed = await _worker.RunAsync(progress: null, CancellationToken.None);
+
+        Assert.Equal(1, resumed.Rendered);
+    }
+
+    [Fact]
+    public async Task Run_ReportsProgress()
+    {
+        _library.Add("cinder/Kit/cube.stl", MeshFiles.BinaryStl([.. Shapes.Cube(10).Triangles()]))
+            .Add("cinder/Kit/pyramid.stl", MeshFiles.BinaryStl([.. Shapes.Pyramid(10).Triangles()]));
+        await Scan();
+        List<PreviewProgress> reports = [];
+
+        await _worker.RunAsync(new SynchronousProgress<PreviewProgress>(reports.Add), CancellationToken.None);
+
+        Assert.Equal(new PreviewProgress(2, 2), reports.MaxBy(report => report.Done));
+    }
+
+    [Fact]
+    public void Store_SavesAtomically()
+    {
+        _store.Save("abc123", ImageCodec.EncodeWebP(new RgbaImage(4, 4)), ImageCodec.EncodeWebP(new RgbaImage(8, 8)));
+
+        Assert.True(_store.Has("abc123"));
+        Assert.Empty(Directory.EnumerateFiles(_data.Combine("thumbnails"), "*.tmp", SearchOption.AllDirectories));
+    }
+
+    private async Task Scan()
+    {
+        await new LibraryScanner(_catalog).ScanAsync(_library.Root, progress: null, CancellationToken.None);
+    }
+
+    private string FingerprintOf(string relativePath)
+    {
+        return _catalog.GetKnownFiles(_library.Root)[relativePath].Fingerprint;
+    }
+
+    private sealed class SynchronousProgress<T>(Action<T> report) : IProgress<T>
+    {
+        public void Report(T value)
+        {
+            report(value);
+        }
+    }
+}

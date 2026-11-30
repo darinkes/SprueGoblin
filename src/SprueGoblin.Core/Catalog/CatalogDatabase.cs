@@ -13,7 +13,7 @@ namespace SprueGoblin.Core.Catalog;
 /// </summary>
 public sealed partial class CatalogDatabase : IDisposable
 {
-    private const int SchemaVersion = 1;
+    private const int SchemaVersion = 2;
     private const string DateFormat = "yyyy-MM-dd";
     private const string MeshKinds = "('BinaryStl', 'AsciiStl', 'Obj', 'ThreeMf')";
 
@@ -302,6 +302,109 @@ public sealed partial class CatalogDatabase : IDisposable
             }
 
             return groups;
+        }
+    }
+
+    /// <summary>
+    /// Every distinct mesh content in the catalog, with one file that has it and the state of its preview,
+    /// ordered by kit so that whole kits get their previews one after the other.
+    /// </summary>
+    public IReadOnlyList<PreviewCandidate> GetPreviewCandidates()
+    {
+        lock (_lock)
+        {
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = $"""
+                SELECT f.fingerprint, r.path, f.path, f.kind, p.renderer_version, p.error IS NOT NULL
+                FROM files f
+                JOIN roots r ON r.id = f.root_id
+                LEFT JOIN mesh_previews p ON p.fingerprint = f.fingerprint
+                WHERE f.kind IN {MeshKinds}
+                  AND f.id = (SELECT min(other.id) FROM files other WHERE other.fingerprint = f.fingerprint AND other.kind IN {MeshKinds})
+                ORDER BY f.kit_id, f.path
+                """;
+
+            List<PreviewCandidate> candidates = [];
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                candidates.Add(new PreviewCandidate(
+                    Fingerprint: reader.GetString(0),
+                    Path: Path.Combine(reader.GetString(1), reader.GetString(2)),
+                    Kind: Enum.Parse<FileKind>(reader.GetString(3)),
+                    RendererVersion: reader.IsDBNull(4) ? null : reader.GetInt32(4),
+                    HasFailed: reader.GetInt64(5) != 0));
+            }
+
+            return candidates;
+        }
+    }
+
+    public void SaveMeshFacts(string fingerprint, MeshFacts facts, int rendererVersion)
+    {
+        lock (_lock)
+        {
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = """
+                INSERT OR REPLACE INTO mesh_previews
+                    (fingerprint, renderer_version, triangles, min_x, min_y, min_z, max_x, max_y, max_z, volume, error)
+                VALUES ($fingerprint, $version, $triangles, $minX, $minY, $minZ, $maxX, $maxY, $maxZ, $volume, NULL)
+                """;
+            command.Parameters.AddWithValue("$fingerprint", fingerprint);
+            command.Parameters.AddWithValue("$version", rendererVersion);
+            command.Parameters.AddWithValue("$triangles", facts.TriangleCount);
+            command.Parameters.AddWithValue("$minX", facts.Minimum.X);
+            command.Parameters.AddWithValue("$minY", facts.Minimum.Y);
+            command.Parameters.AddWithValue("$minZ", facts.Minimum.Z);
+            command.Parameters.AddWithValue("$maxX", facts.Maximum.X);
+            command.Parameters.AddWithValue("$maxY", facts.Maximum.Y);
+            command.Parameters.AddWithValue("$maxZ", facts.Maximum.Z);
+            command.Parameters.AddWithValue("$volume", facts.Volume);
+            command.ExecuteNonQuery();
+        }
+    }
+
+    /// <summary>Notes that this renderer version could not read the mesh, so it is not tried again.</summary>
+    public void SavePreviewError(string fingerprint, string error, int rendererVersion)
+    {
+        lock (_lock)
+        {
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = """
+                INSERT OR REPLACE INTO mesh_previews (fingerprint, renderer_version, error)
+                VALUES ($fingerprint, $version, $error)
+                """;
+            command.Parameters.AddWithValue("$fingerprint", fingerprint);
+            command.Parameters.AddWithValue("$version", rendererVersion);
+            command.Parameters.AddWithValue("$error", error);
+            command.ExecuteNonQuery();
+        }
+    }
+
+    /// <summary>The facts of a mesh content; null when it has not been measured or could not be read.</summary>
+    public MeshFacts? GetMeshFacts(string fingerprint)
+    {
+        lock (_lock)
+        {
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = """
+                SELECT triangles, min_x, min_y, min_z, max_x, max_y, max_z, volume
+                FROM mesh_previews
+                WHERE fingerprint = $fingerprint AND error IS NULL
+                """;
+            command.Parameters.AddWithValue("$fingerprint", fingerprint);
+
+            using SqliteDataReader reader = command.ExecuteReader();
+            if (!reader.Read())
+            {
+                return null;
+            }
+
+            return new MeshFacts(
+                TriangleCount: reader.GetInt64(0),
+                Minimum: new System.Numerics.Vector3(reader.GetFloat(1), reader.GetFloat(2), reader.GetFloat(3)),
+                Maximum: new System.Numerics.Vector3(reader.GetFloat(4), reader.GetFloat(5), reader.GetFloat(6)),
+                Volume: reader.GetDouble(7));
         }
     }
 
@@ -642,6 +745,23 @@ public sealed partial class CatalogDatabase : IDisposable
                 CREATE VIRTUAL TABLE kit_search USING fts5 (
                     title, collection, creator, tags, description, parts,
                     tokenize = 'unicode61 remove_diacritics 2'
+                );
+                """);
+        }
+
+        if (version < 2)
+        {
+            // Previews and the facts measured while rendering them, by content: copies and moved files share
+            // one. "error" is set instead of the facts when the mesh could not be read.
+            MigrateTo(2, """
+                CREATE TABLE mesh_previews (
+                    fingerprint      TEXT    PRIMARY KEY,
+                    renderer_version INTEGER NOT NULL,
+                    triangles        INTEGER,
+                    min_x REAL, min_y REAL, min_z REAL,
+                    max_x REAL, max_y REAL, max_z REAL,
+                    volume           REAL,
+                    error            TEXT
                 );
                 """);
         }

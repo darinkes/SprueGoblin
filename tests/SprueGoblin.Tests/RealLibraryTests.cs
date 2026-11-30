@@ -69,6 +69,32 @@ public sealed class RealLibraryTests(ITestOutputHelper output)
         output.WriteLine($"written to {outputFolder}");
     }
 
+    /// <summary>
+    /// Scans the library into a temporary catalog and renders every part's preview into SPRUEGOBLIN_RENDER_OUTPUT,
+    /// as the app will; prints the totals, the failures and the size of the pictures.
+    /// </summary>
+    [Fact(Explicit = true)]
+    public async Task RenderPreviews_EveryPart()
+    {
+        Assert.NotNull(LibraryFolder);
+        string outputFolder = Environment.GetEnvironmentVariable("SPRUEGOBLIN_RENDER_OUTPUT") ?? Path.Combine(Path.GetTempPath(), "SprueGoblin.Renders");
+        using var data = new TemporaryFolder();
+        using var catalog = new CatalogDatabase(data.Combine("catalog.db"));
+        await new LibraryScanner(catalog).ScanAsync(LibraryFolder, progress: null, CancellationToken.None);
+        var store = new PreviewStore(Path.Combine(outputFolder, "thumbnails"));
+
+        PreviewRunReport report = await new PreviewWorker(catalog, store).RunAsync(progress: null, CancellationToken.None);
+
+        output.WriteLine($"{report}");
+        output.WriteLine($"{report.Triangles / Math.Max(report.Elapsed.TotalSeconds, 1):N0} triangles per second");
+        long bytes = Directory.EnumerateFiles(Path.Combine(outputFolder, "thumbnails"), "*.webp", SearchOption.AllDirectories).Sum(path => new FileInfo(path).Length);
+        output.WriteLine($"pictures: {bytes / 1024 / 1024} MB");
+        foreach (PreviewCandidate candidate in catalog.GetPreviewCandidates().Where(candidate => candidate.HasFailed))
+        {
+            output.WriteLine($"failed: {candidate.Path}");
+        }
+    }
+
     private static void Paste(RgbaImage target, RgbaImage source, int left, int top)
     {
         for (int y = 0; y < source.Height; y++)

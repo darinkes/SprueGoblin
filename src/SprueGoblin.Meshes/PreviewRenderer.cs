@@ -1,13 +1,7 @@
 using System.Numerics;
+using SprueGoblin.Core.Catalog;
 
 namespace SprueGoblin.Meshes;
-
-/// <summary>What a mesh is like, in millimetres.</summary>
-/// <param name="Volume">In cubic millimetres; only meaningful for a closed mesh.</param>
-public sealed record MeshFacts(long TriangleCount, Vector3 Minimum, Vector3 Maximum, double Volume)
-{
-    public Vector3 Size => Maximum - Minimum;
-}
 
 /// <summary>The renders of one mesh: a main view and a 2×2 sheet; null for a mesh without triangles.</summary>
 public sealed record Preview(MeshFacts Facts, RgbaImage? Main, RgbaImage? Sheet);
