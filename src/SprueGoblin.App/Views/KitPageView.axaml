@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SprueGoblin.App.ViewModels"
              xmlns:res="using:SprueGoblin.App.Resources"
+             xmlns:ic="using:FluentIcons.Avalonia"
              x:Class="SprueGoblin.App.Views.KitPageView"
              x:DataType="vm:KitPageViewModel"
              Background="{StaticResource WindowBackgroundBrush}">
@@ -67,10 +68,12 @@
   <DockPanel>
     <!-- Header: back, title, what is known, and the ways out to the folder and the source page. -->
     <DockPanel DockPanel.Dock="Top" Margin="18,16,26,8">
-      <Button DockPanel.Dock="Left" Classes="subtle" Content="←" FontSize="{StaticResource TitleFontSize}"
-              Padding="10,2" Margin="0,0,10,0" VerticalAlignment="Top"
+      <Button DockPanel.Dock="Left" Classes="subtle"
+              Padding="8" Margin="0,2,10,0" VerticalAlignment="Top"
               Command="{Binding CloseCommand}" HotKey="Escape"
-              ToolTip.Tip="{x:Static res:KitStrings.Back}" AutomationProperties.Name="{x:Static res:KitStrings.Back}" />
+              ToolTip.Tip="{x:Static res:KitStrings.Back}" AutomationProperties.Name="{x:Static res:KitStrings.Back}">
+        <ic:SymbolIcon Symbol="ArrowLeft" FontSize="22" />
+      </Button>
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
         <Button Content="{Binding SourceText}" Command="{Binding OpenSourceCommand}" IsVisible="{Binding HasSource}" />
         <Button Content="{x:Static res:KitStrings.ShowInFolder}" Command="{Binding ShowInFolderCommand}" />
@@ -80,10 +83,12 @@
         <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding !IsEditingTitle}">
           <TextBlock Text="{Binding Title}" FontSize="{StaticResource HeroFontSize}" FontWeight="SemiBold"
                      TextWrapping="Wrap" VerticalAlignment="Center" />
-          <Button Classes="subtle" Content="✎" Padding="8,2" VerticalAlignment="Center" Command="{Binding EditTitleCommand}"
-                  ToolTip.Tip="{x:Static res:KitStrings.Rename}" AutomationProperties.Name="{x:Static res:KitStrings.Rename}" />
+          <Button Classes="subtle" Padding="8" VerticalAlignment="Center" Command="{Binding EditTitleCommand}"
+                  ToolTip.Tip="{x:Static res:KitStrings.Rename}" AutomationProperties.Name="{x:Static res:KitStrings.Rename}">
+            <ic:SymbolIcon Symbol="Edit" FontSize="18" Foreground="{StaticResource MutedTextBrush}" />
+          </Button>
         </StackPanel>
-        <TextBox Text="{Binding TitleDraft}" IsVisible="{Binding IsEditingTitle}" MaxWidth="700" HorizontalAlignment="Left"
+        <TextBox x:Name="TitleBox" Text="{Binding TitleDraft}" IsVisible="{Binding IsEditingTitle}" MaxWidth="700" HorizontalAlignment="Left"
                  MinWidth="360" FontSize="{StaticResource TitleFontSize}">
           <TextBox.KeyBindings>
             <KeyBinding Gesture="Enter" Command="{Binding SaveTitleCommand}" />
@@ -94,7 +99,7 @@
 
         <!-- Tags: chips with a remove button, and a box to add one with Enter. -->
         <WrapPanel ItemSpacing="6" LineSpacing="6" Margin="0,4,0,0">
-          <ItemsControl ItemsSource="{Binding Tags}">
+          <ItemsControl ItemsSource="{Binding Tags}" IsVisible="{Binding HasTags}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
                 <WrapPanel ItemSpacing="6" LineSpacing="6" />
@@ -105,10 +110,12 @@
                 <Border Background="{StaticResource RaisedBrush}" CornerRadius="{StaticResource SmallCornerRadius}" Padding="10,2,2,2">
                   <StackPanel Orientation="Horizontal" Spacing="2">
                     <TextBlock Text="{Binding}" VerticalAlignment="Center" />
-                    <Button Classes="subtle" Content="×" Padding="6,0" VerticalAlignment="Center"
+                    <Button Classes="subtle" Padding="6" VerticalAlignment="Center"
                             ToolTip.Tip="{x:Static res:KitStrings.RemoveTag}" AutomationProperties.Name="{x:Static res:KitStrings.RemoveTag}"
                             Command="{Binding $parent[ItemsControl].((vm:KitPageViewModel)DataContext).RemoveTagCommand}"
-                            CommandParameter="{Binding}" />
+                            CommandParameter="{Binding}">
+                      <ic:SymbolIcon Symbol="Dismiss" FontSize="12" />
+                    </Button>
                   </StackPanel>
                 </Border>
               </DataTemplate>
@@ -187,7 +194,8 @@
                   <StackPanel Margin="10,8,10,10" Spacing="2">
                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                     <TextBlock Classes="muted" Text="{Binding Labels}" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Classes="muted" Text="{Binding FactsText}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Classes="muted" Text="{Binding SizeText}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Classes="muted" Text="{Binding TrianglesText}" TextTrimming="CharacterEllipsis" />
                   </StackPanel>
                 </StackPanel>
               </ToggleButton>

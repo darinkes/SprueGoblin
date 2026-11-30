@@ -31,10 +31,15 @@ public sealed partial class PartViewModel(CatalogFile file, string fullPath, str
         }
     }
 
-    /// <summary>"32 × 28 × 49 mm · 931,574 triangles", once the part has been measured.</summary>
-    public string? FactsText => facts is null
+    /// <summary>"32 × 28 × 49 mm", once the part has been measured.</summary>
+    public string? SizeText => facts is null
         ? null
-        : Texts.Format(KitStrings.PartFacts, facts.Size.X, facts.Size.Y, facts.Size.Z, facts.TriangleCount);
+        : Texts.Format(KitStrings.PartSize, facts.Size.X, facts.Size.Y, facts.Size.Z);
+
+    /// <summary>"931,574 triangles", once the part has been measured.</summary>
+    public string? TrianglesText => facts is null
+        ? null
+        : Texts.Format(KitStrings.PartTriangles, facts.TriangleCount);
 
     [ObservableProperty]
     public partial bool IsSelected { get; set; }

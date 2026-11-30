@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using SprueGoblin.App.Services;
@@ -15,6 +16,9 @@ public partial class App : Application
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
+
+        // The native title bar would take the Windows accent colour; every window gets the app's instead.
+        Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) => WindowCaption.ApplyBrandColors(window));
     }
 
     /// <summary>Composition root: creates the services and view models and wires them together.</summary>

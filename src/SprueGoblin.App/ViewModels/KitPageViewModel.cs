@@ -77,6 +77,8 @@ public sealed partial class KitPageViewModel : ObservableObject
     /// <summary>The kit's tags, each saved as soon as it is added or removed.</summary>
     public ObservableCollection<string> Tags { get; }
 
+    public bool HasTags => Tags.Count > 0;
+
     [ObservableProperty]
     public partial string NewTag { get; set; } = "";
 
@@ -296,6 +298,7 @@ public sealed partial class KitPageViewModel : ObservableObject
     /// <summary>All tags are the user's for now; once Claude adds some, removing one of those needs its own call.</summary>
     private void SaveTags()
     {
+        OnPropertyChanged(nameof(HasTags));
         _catalog.SetUserTags(Kit.Id, [.. Tags]);
     }
 

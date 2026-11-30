@@ -47,7 +47,8 @@ public sealed class KitPageViewModelTests : IDisposable
         PartViewModel part = Assert.Single(page.Parts);
         Assert.Equal("Body 1", part.Name);
         Assert.Equal("Torso", part.Labels);
-        Assert.Equal("10 × 10 × 10 mm · 12 triangles", part.FactsText);
+        Assert.Equal("10 × 10 × 10 mm", part.SizeText);
+        Assert.Equal("12 triangles", part.TrianglesText);
         Assert.Single(page.Pictures);
     }
 

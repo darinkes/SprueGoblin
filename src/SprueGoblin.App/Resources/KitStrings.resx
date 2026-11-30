@@ -63,8 +63,11 @@
   <data name="OpenedOneType" xml:space="preserve">
     <value>The slicer takes one file type at a time: sent {0} {1} files. Open the other {2} separately.</value>
   </data>
-  <data name="PartFacts" xml:space="preserve">
-    <value>{0:0} × {1:0} × {2:0} mm · {3:N0} triangles</value>
+  <data name="PartSize" xml:space="preserve">
+    <value>{0:0} × {1:0} × {2:0} mm</value>
+  </data>
+  <data name="PartTriangles" xml:space="preserve">
+    <value>{0:N0} triangles</value>
   </data>
   <data name="ByCreator" xml:space="preserve">
     <value>by {0}</value>
