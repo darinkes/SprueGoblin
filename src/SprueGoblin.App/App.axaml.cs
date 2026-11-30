@@ -90,7 +90,8 @@ public partial class App : Application
                     UiLanguage.Current,
                     Restart,
                     services.Catalog,
-                    new ConfirmDialog(() => window));
+                    new ConfirmDialog(() => window),
+                    services.AiProbe);
             }
 
             var viewModel = new MainWindowViewModel(services.EffectiveSources, CreateLibrary, CreateSettings, services.ApplySettings);

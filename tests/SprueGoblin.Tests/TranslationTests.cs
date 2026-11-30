@@ -20,6 +20,7 @@ public sealed partial class TranslationTests
         "Creator",
         "Monster",
         "Name",
+        "Ollama {0}",
         "Slicer",
         "Status",
         "Supports",
@@ -28,7 +29,7 @@ public sealed partial class TranslationTests
         "Tags",
         "Torso",
         "http://localhost:11434/v1",
-        "gemma4:31b-it-q8_0",
+        "gemma4:12b",
         "{0:0} × {1:0} × {2:0} mm",
     ];
 

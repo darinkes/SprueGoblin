@@ -38,6 +38,9 @@ public sealed class AppServices : IDisposable
 
     public PreviewStore Previews { get; }
 
+    /// <summary>Finds AI servers for the settings, over the same client as the requests.</summary>
+    public IAiServerProbe AiProbe => new AiServerProbe(_http.Value);
+
     /// <summary>The kits waiting for the AI; it outlives the library, which is made anew when the folders change.</summary>
     public EnrichmentQueue Queue { get; }
 

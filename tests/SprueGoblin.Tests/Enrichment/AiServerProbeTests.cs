@@ -1,0 +1,101 @@
+using System.Net;
+using System.Text;
+using SprueGoblin.Core.Enrichment;
+using SprueGoblin.Enrichment;
+
+namespace SprueGoblin.Tests.Enrichment;
+
+public sealed class AiServerProbeTests
+{
+    private const string OllamaTags = """
+        {"models":[{"name":"gemma4:12b","details":{"family":"gemma4"}},{"name":"qwen3:8b","details":{"family":"qwen3"}}]}
+        """;
+
+    [Fact]
+    public async Task Ollama_NamesItsVersion_AndWhichModelsSeePictures()
+    {
+        var handler = new RoutingHandler
+        {
+            ["http://localhost:11434/api/version"] = """{"version":"0.12.3"}""",
+            ["http://localhost:11434/api/tags"] = OllamaTags,
+            ["http://localhost:11434/api/show gemma4:12b"] = """{"capabilities":["completion","vision"]}""",
+            ["http://localhost:11434/api/show qwen3:8b"] = """{"capabilities":["completion","tools","thinking"]}""",
+        };
+
+        AiServerInfo server = await Probe(handler).ProbeAsync(new Uri("http://localhost:11434/v1/"), CancellationToken.None);
+
+        Assert.Equal((AiServerKind.Ollama, "0.12.3"), (server.Kind, server.Version));
+        Assert.Equal([new AiModelInfo("gemma4:12b", CanSeePictures: true), new AiModelInfo("qwen3:8b", CanSeePictures: false)], server.Models);
+    }
+
+    [Fact]
+    public async Task AnotherServer_ListsItsModels_WithoutKnowingWhatTheySee()
+    {
+        var handler = new RoutingHandler
+        {
+            ["http://localhost:1234/v1/models"] = """{"object":"list","data":[{"id":"google/gemma-3-12b"},{"id":"text-embedding-nomic"}]}""",
+        };
+
+        AiServerInfo server = await Probe(handler).ProbeAsync(new Uri("http://localhost:1234/v1/"), CancellationToken.None);
+
+        Assert.Equal(AiServerKind.OpenAiCompatible, server.Kind);
+        Assert.Equal(["google/gemma-3-12b", "text-embedding-nomic"], server.Models.Select(model => model.Name));
+        Assert.All(server.Models, model => Assert.Null(model.CanSeePictures));
+    }
+
+    [Fact]
+    public async Task NoServer_IsAnError_SayingWhy()
+    {
+        EnrichmentException error = await Assert.ThrowsAsync<EnrichmentException>(
+            () => Probe(new RoutingHandler()).ProbeAsync(new Uri("http://localhost:1234/v1/"), CancellationToken.None));
+
+        Assert.Contains("refused", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task FindLocal_ReturnsTheServersThatAnswer()
+    {
+        var handler = new RoutingHandler
+        {
+            ["http://localhost:11434/api/version"] = """{"version":"0.12.3"}""",
+            ["http://localhost:11434/api/tags"] = """{"models":[]}""",
+        };
+
+        IReadOnlyList<AiServerInfo> found = await Probe(handler).FindLocalAsync(CancellationToken.None);
+
+        AiServerInfo server = Assert.Single(found);
+        Assert.Equal(new Uri("http://localhost:11434/v1/"), server.Endpoint);
+        Assert.Empty(server.Models);
+    }
+
+    private static AiServerProbe Probe(RoutingHandler handler)
+    {
+        return new AiServerProbe(new HttpClient(handler));
+    }
+
+    /// <summary>Answers the addresses it knows; "/api/show" by the model asked about. Everything else is refused.</summary>
+    private sealed class RoutingHandler : HttpMessageHandler
+    {
+        private readonly Dictionary<string, string> _answers = [];
+
+        public string this[string address]
+        {
+            set => _answers[address] = value;
+        }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            string address = request.RequestUri!.GetLeftPart(UriPartial.Path);
+            if (request.RequestUri.AbsolutePath == "/api/show")
+            {
+                string body = await request.Content!.ReadAsStringAsync(cancellationToken);
+                using var json = System.Text.Json.JsonDocument.Parse(body);
+                address += " " + json.RootElement.GetProperty("model").GetString();
+            }
+
+            return _answers.TryGetValue(address, out string? answer)
+                ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(answer, Encoding.UTF8, "application/json") }
+                : throw new HttpRequestException("Connection refused (localhost:1234)");
+        }
+    }
+}

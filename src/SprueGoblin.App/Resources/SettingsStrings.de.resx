@@ -58,7 +58,7 @@
     <value>Modell</value>
   </data>
   <data name="AiModelHint" xml:space="preserve">
-    <value>gemma4:31b-it-q8_0</value>
+    <value>gemma4:12b</value>
   </data>
   <data name="AiEndpointInvalid" xml:space="preserve">
     <value>Die Serveradresse muss mit http:// oder https:// anfangen, z. B. http://localhost:11434/v1 für Ollama.</value>
@@ -101,5 +101,53 @@
   </data>
   <data name="DeleteTagConfirm" xml:space="preserve">
     <value>Löschen</value>
+  </data>
+  <data name="AiFoundServers" xml:space="preserve">
+    <value>Auf diesem Rechner gefunden</value>
+  </data>
+  <data name="AiSearching" xml:space="preserve">
+    <value>Suche KI-Server auf diesem Rechner…</value>
+  </data>
+  <data name="AiNoServerFound" xml:space="preserve">
+    <value>Kein KI-Server auf diesem Rechner gefunden. Starte Ollama oder LM Studio oder gib die Adresse eines Servers ein.</value>
+  </data>
+  <data name="AiFindServers" xml:space="preserve">
+    <value>Erneut suchen</value>
+  </data>
+  <data name="AiUseServer" xml:space="preserve">
+    <value>Verwenden</value>
+  </data>
+  <data name="AiTestConnection" xml:space="preserve">
+    <value>Verbindung testen</value>
+  </data>
+  <data name="AiTesting" xml:space="preserve">
+    <value>Frage {0}…</value>
+  </data>
+  <data name="AiConnected" xml:space="preserve">
+    <value>{0} antwortet · {1}</value>
+  </data>
+  <data name="AiNoAnswer" xml:space="preserve">
+    <value>Keine Antwort: {0}</value>
+  </data>
+  <data name="AiOllamaName" xml:space="preserve">
+    <value>Ollama {0}</value>
+  </data>
+  <data name="AiOtherServerName" xml:space="preserve">
+    <value>KI-Server</value>
+  </data>
+  <data name="AiModelsOne" xml:space="preserve">
+    <value>{0} Modell</value>
+  </data>
+  <data name="AiModels" xml:space="preserve">
+    <value>{0} Modelle</value>
+  </data>
+  <data name="AiModelSees" xml:space="preserve">
+    <value>{0} kann Bilder sehen.</value>
+  </data>
+  <data name="AiModelBlind" xml:space="preserve">
+    <value>{0} kann keine Bilder sehen. SprueGoblin zeigt der KI Bilder von jedem Kit, nimm also ein Modell, das Bilder versteht, etwa gemma4.</value>
+  </data>
+  <data name="AiModelNotOnServer" xml:space="preserve">
+    <value>{0} gibt es auf diesem Server nicht.</value>
   </data>
 </root>

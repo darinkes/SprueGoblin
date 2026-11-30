@@ -58,7 +58,7 @@
     <value>Model</value>
   </data>
   <data name="AiModelHint" xml:space="preserve">
-    <value>gemma4:31b-it-q8_0</value>
+    <value>gemma4:12b</value>
   </data>
   <data name="AiEndpointInvalid" xml:space="preserve">
     <value>The server address must start with http:// or https://, e.g. http://localhost:11434/v1 for Ollama.</value>
@@ -102,5 +102,53 @@
   </data>
   <data name="DeleteTagConfirm" xml:space="preserve">
     <value>Delete</value>
+  </data>
+  <data name="AiFoundServers" xml:space="preserve">
+    <value>Found on this computer</value>
+  </data>
+  <data name="AiSearching" xml:space="preserve">
+    <value>Looking for AI servers on this computer…</value>
+  </data>
+  <data name="AiNoServerFound" xml:space="preserve">
+    <value>No AI server found on this computer. Start Ollama or LM Studio, or enter the address of a server.</value>
+  </data>
+  <data name="AiFindServers" xml:space="preserve">
+    <value>Search again</value>
+  </data>
+  <data name="AiUseServer" xml:space="preserve">
+    <value>Use</value>
+  </data>
+  <data name="AiTestConnection" xml:space="preserve">
+    <value>Test connection</value>
+  </data>
+  <data name="AiTesting" xml:space="preserve">
+    <value>Asking {0}…</value>
+  </data>
+  <data name="AiConnected" xml:space="preserve">
+    <value>{0} answers · {1}</value>
+  </data>
+  <data name="AiNoAnswer" xml:space="preserve">
+    <value>No answer: {0}</value>
+  </data>
+  <data name="AiOllamaName" xml:space="preserve">
+    <value>Ollama {0}</value>
+  </data>
+  <data name="AiOtherServerName" xml:space="preserve">
+    <value>AI server</value>
+  </data>
+  <data name="AiModelsOne" xml:space="preserve">
+    <value>{0} model</value>
+  </data>
+  <data name="AiModels" xml:space="preserve">
+    <value>{0} models</value>
+  </data>
+  <data name="AiModelSees" xml:space="preserve">
+    <value>{0} can see pictures.</value>
+  </data>
+  <data name="AiModelBlind" xml:space="preserve">
+    <value>{0} can't see pictures. SprueGoblin shows the AI pictures of every kit, so choose a model that can, such as gemma4.</value>
+  </data>
+  <data name="AiModelNotOnServer" xml:space="preserve">
+    <value>{0} is not on this server.</value>
   </data>
 </root>

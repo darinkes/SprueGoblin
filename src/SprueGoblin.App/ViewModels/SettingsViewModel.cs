@@ -68,10 +68,12 @@ public sealed partial class SettingsViewModel : ObservableObject
         CultureInfo? currentLanguage = null,
         Action? restart = null,
         CatalogDatabase? catalog = null,
-        IConfirmDialog? confirm = null)
+        IConfirmDialog? confirm = null,
+        IAiServerProbe? aiProbe = null)
     {
         _catalog = catalog;
         _confirm = confirm;
+        _aiProbe = aiProbe;
         Sections =
         [
             new SettingsSectionViewModel(SettingsSection.General, SettingsStrings.SectionGeneral),
