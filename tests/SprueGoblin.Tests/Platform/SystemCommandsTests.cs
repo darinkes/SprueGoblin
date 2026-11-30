@@ -112,9 +112,19 @@ public sealed class SystemCommandsTests
     {
         var environment = new FakeEnvironment(HostSystem.Windows);
 
-        SystemCommand command = RevealCommands.Reveal(environment, @"C:\Minis\Kit\body.stl");
+        SystemCommand command = RevealCommands.Reveal(environment, @"C:\My Minis\Kit\body.stl");
 
-        Assert.Equal(new SystemCommand("explorer.exe", [@"/select,C:\Minis\Kit\body.stl"]), command);
+        // Explorer reads its own command line: quoted as a whole, "/select,…" opened the Documents folder instead.
+        Assert.Equal("explorer.exe", command.FileName);
+        Assert.Equal(@"/select,""C:\My Minis\Kit\body.stl""", command.StartInfo().Arguments);
+    }
+
+    [Fact]
+    public void Arguments_ArePassedOneByOne()
+    {
+        var command = new SystemCommand("bambu-studio", [@"C:\My Minis\a.stl", "b.stl"]);
+
+        Assert.Equal([@"C:\My Minis\a.stl", "b.stl"], command.StartInfo().ArgumentList);
     }
 
     [Fact]

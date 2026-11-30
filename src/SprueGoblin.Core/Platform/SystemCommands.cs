@@ -28,9 +28,15 @@ public interface ISystemEnvironment
 /// <summary>A program to start with its arguments, each passed as it is, without a shell in between.</summary>
 public sealed record SystemCommand(string FileName, IReadOnlyList<string> Arguments)
 {
+    /// <summary>
+    /// Passed as the whole command line instead of <see cref="Arguments"/>, for a program that parses its own:
+    /// explorer.exe wants /select,"path", which no quoting of single arguments produces.
+    /// </summary>
+    public string? CommandLine { get; init; }
+
     public bool Equals(SystemCommand? other)
     {
-        return other is not null && FileName == other.FileName && Arguments.SequenceEqual(other.Arguments);
+        return other is not null && FileName == other.FileName && Arguments.SequenceEqual(other.Arguments) && CommandLine == other.CommandLine;
     }
 
     public override int GetHashCode()
@@ -40,21 +46,33 @@ public sealed record SystemCommand(string FileName, IReadOnlyList<string> Argume
 
     public override string ToString()
     {
-        return $"{FileName} {string.Join(' ', Arguments)}";
+        return $"{FileName} {CommandLine ?? string.Join(' ', Arguments)}";
     }
 
-    /// <summary>Starts the program; false when it could not be started (not found, no permission).</summary>
-    public bool TryStart()
+    /// <summary>How the program is started: no shell, the arguments one by one or the command line as it is.</summary>
+    public ProcessStartInfo StartInfo()
     {
         var startInfo = new ProcessStartInfo(FileName) { UseShellExecute = false };
+        if (CommandLine is not null)
+        {
+            startInfo.Arguments = CommandLine;
+            return startInfo;
+        }
+
         foreach (string argument in Arguments)
         {
             startInfo.ArgumentList.Add(argument);
         }
 
+        return startInfo;
+    }
+
+    /// <summary>Starts the program; false when it could not be started (not found, no permission).</summary>
+    public bool TryStart()
+    {
         try
         {
-            using var process = Process.Start(startInfo);
+            using var process = Process.Start(StartInfo());
             return process is not null;
         }
         catch (Exception e) when (e is Win32Exception or InvalidOperationException)
@@ -149,7 +167,8 @@ public static class RevealCommands
     {
         return environment.System switch
         {
-            HostSystem.Windows => new SystemCommand("explorer.exe", [$"/select,{path}"]),
+            // Windows paths can't hold a quote, so quoting the path is all the escaping it needs.
+            HostSystem.Windows => new SystemCommand("explorer.exe", []) { CommandLine = $"/select,\"{path}\"" },
             HostSystem.MacOS => new SystemCommand("open", ["-R", path]),
             _ => RevealOnLinux(environment, path),
         };
