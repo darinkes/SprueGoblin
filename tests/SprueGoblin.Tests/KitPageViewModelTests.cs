@@ -110,7 +110,7 @@ public sealed class KitPageViewModelTests : IDisposable
         page.OpenInSlicerCommand.Execute(null);
 
         Assert.Equal([_library.FullPath("cinder/Kit/a.stl")], _system.OpenedInSlicer);
-        Assert.Equal("Sent 1 parts to the slicer.", page.Message);
+        Assert.Equal("Sent 1 part to the slicer.", page.Message);
     }
 
     [Fact]
@@ -124,7 +124,7 @@ public sealed class KitPageViewModelTests : IDisposable
         page.OpenInSlicerCommand.Execute(null);
 
         Assert.Equal([_library.FullPath("cinder/Kit/a.stl"), _library.FullPath("cinder/Kit/b.STL")], _system.OpenedInSlicer);
-        Assert.Equal("The slicer takes one file type at a time: sent 2 STL files. Open the other 1 separately.", page.Message);
+        Assert.Equal("The slicer takes one file type at a time: sent 2 STL files. Open the other 1 part separately.", page.Message);
     }
 
     [Fact]

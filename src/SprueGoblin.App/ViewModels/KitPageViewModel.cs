@@ -136,7 +136,7 @@ public sealed partial class KitPageViewModel : ObservableObject
 
     public bool HasPictures => Pictures.Count > 0;
 
-    public string SelectionText => Texts.Format(KitStrings.Selected, SelectedParts.Count, Parts.Count);
+    public string SelectionText => Texts.ForCountOf(Parts.Count, KitStrings.SelectedOfOne, KitStrings.Selected, SelectedParts.Count, Parts.Count);
 
     /// <summary>What the AI said about the kit; null until it has been described.</summary>
     [ObservableProperty]
@@ -264,8 +264,8 @@ public sealed partial class KitPageViewModel : ObservableObject
 
         int left = selected.Count - sent.Length;
         Message = left == 0
-            ? Texts.Format(KitStrings.OpenedInSlicer, sent.Length)
-            : Texts.Format(KitStrings.OpenedOneType, sent.Length, largestType.Key.TrimStart('.'), left);
+            ? Texts.ForCount(sent.Length, KitStrings.OpenedInSlicerOne, KitStrings.OpenedInSlicer)
+            : Texts.ForCount(sent.Length, KitStrings.OpenedOneTypeOne, KitStrings.OpenedOneType, largestType.Key.TrimStart('.')) + " " + Texts.ForCount(left, KitStrings.LeftOverOne, KitStrings.LeftOver);
     }
 
     private bool HasSelection()

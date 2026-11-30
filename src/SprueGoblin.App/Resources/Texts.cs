@@ -19,4 +19,13 @@ public static class Texts
     {
         return Format(count == 1 ? one : many, [count, .. moreValues]);
     }
+
+    /// <summary>
+    /// Picks the singular or plural text by <paramref name="count"/> and fills in <paramref name="values"/> as they
+    /// are, for texts whose noun follows another number than the first: "{0} of {1} part selected".
+    /// </summary>
+    public static string ForCountOf(long count, string one, string many, params object?[] values)
+    {
+        return Format(count == 1 ? one : many, values);
+    }
 }

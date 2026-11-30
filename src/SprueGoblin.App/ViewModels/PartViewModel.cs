@@ -52,7 +52,7 @@ public sealed partial class PartViewModel(CatalogFile file, string fullPath, str
     /// <summary>"931,574 triangles", once the part has been measured.</summary>
     public string? TrianglesText => facts is null
         ? null
-        : Texts.Format(KitStrings.PartTriangles, facts.TriangleCount);
+        : Texts.ForCountOf(facts.TriangleCount, KitStrings.PartTriangle, KitStrings.PartTriangles, facts.TriangleCount);
 
     [ObservableProperty]
     public partial bool IsSelected { get; set; }

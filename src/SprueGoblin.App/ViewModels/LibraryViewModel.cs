@@ -213,7 +213,7 @@ public sealed partial class LibraryViewModel : ObservableObject
             .ToLookup(card => card.Summary.CoverFingerprint!);
 
         var progress = new Progress<PreviewProgress>(preview =>
-            Status = Texts.Format(LibraryStrings.RenderingPreviews, preview.Done, preview.Total));
+            Status = Texts.ForCountOf(preview.Total, LibraryStrings.RenderingPreviewsOne, LibraryStrings.RenderingPreviews, preview.Done, preview.Total));
 
         // Created here on the UI thread, a Progress posts each report back to it: the open kit page may show
         // the new preview, which must happen there.
@@ -233,7 +233,7 @@ public sealed partial class LibraryViewModel : ObservableObject
     private async Task<string?> ScanAsync(ScanRoot root, CancellationToken cancellationToken)
     {
         var progress = new Progress<ScanProgress>(scan =>
-            Status = Texts.Format(LibraryStrings.Scanning, scan.FilesDone, scan.FilesTotal));
+            Status = Texts.ForCountOf(scan.FilesTotal, LibraryStrings.ScanningOne, LibraryStrings.Scanning, scan.FilesDone, scan.FilesTotal));
         try
         {
             ScanReport report = await _scanner.ScanAsync(root, progress, cancellationToken);

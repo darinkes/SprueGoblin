@@ -61,7 +61,7 @@
     <value>{0} Teile an den Slicer geschickt.</value>
   </data>
   <data name="OpenedOneType" xml:space="preserve">
-    <value>Der Slicer nimmt nur einen Dateityp auf einmal: {0} {1}-Dateien geschickt. Öffne die übrigen {2} einzeln.</value>
+    <value>Der Slicer nimmt nur einen Dateityp auf einmal: {0} {1}-Dateien geschickt.</value>
   </data>
   <data name="PartSize" xml:space="preserve">
     <value>{0:0} × {1:0} × {2:0} mm</value>
@@ -152,5 +152,23 @@
   </data>
   <data name="RemoveFromQueue" xml:space="preserve">
     <value>Aus der Warteschlange nehmen</value>
+  </data>
+  <data name="SelectedOfOne" xml:space="preserve">
+    <value>{0} von {1} Teil ausgewählt</value>
+  </data>
+  <data name="OpenedInSlicerOne" xml:space="preserve">
+    <value>{0} Teil an den Slicer geschickt.</value>
+  </data>
+  <data name="OpenedOneTypeOne" xml:space="preserve">
+    <value>Der Slicer nimmt nur einen Dateityp auf einmal: {0} {1}-Datei geschickt.</value>
+  </data>
+  <data name="LeftOverOne" xml:space="preserve">
+    <value>Öffne das {0} übrige Teil einzeln.</value>
+  </data>
+  <data name="LeftOver" xml:space="preserve">
+    <value>Öffne die {0} übrigen Teile einzeln.</value>
+  </data>
+  <data name="PartTriangle" xml:space="preserve">
+    <value>{0:N0} Dreieck</value>
   </data>
 </root>

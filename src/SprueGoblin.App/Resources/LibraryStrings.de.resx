@@ -213,4 +213,10 @@
   <data name="AlreadyInLibrary" xml:space="preserve">
     <value>Schon in der Bibliothek.</value>
   </data>
+  <data name="ScanningOne" xml:space="preserve">
+    <value>Durchsuche den Modellordner: {0} von {1} Datei</value>
+  </data>
+  <data name="RenderingPreviewsOne" xml:space="preserve">
+    <value>Rendere Vorschauen: {0} von {1} Teil</value>
+  </data>
 </root>

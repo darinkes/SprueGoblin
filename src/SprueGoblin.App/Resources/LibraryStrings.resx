@@ -213,4 +213,10 @@
   <data name="AlreadyInLibrary" xml:space="preserve">
     <value>Already in the library.</value>
   </data>
+  <data name="ScanningOne" xml:space="preserve">
+    <value>Scanning the model folder: {0} of {1} file</value>
+  </data>
+  <data name="RenderingPreviewsOne" xml:space="preserve">
+    <value>Rendering previews: {0} of {1} part</value>
+  </data>
 </root>
