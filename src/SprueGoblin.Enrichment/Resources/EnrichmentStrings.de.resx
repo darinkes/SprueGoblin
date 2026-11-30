@@ -42,4 +42,13 @@
   <data name="DownloadDamaged" xml:space="preserve">
     <value>{0} kam beschädigt an und wurde gelöscht. Versuch es noch mal, dann wird die Datei neu geladen.</value>
   </data>
+  <data name="ServerNotStarted" xml:space="preserve">
+    <value>Die eingebaute KI ließ sich nicht starten.</value>
+  </data>
+  <data name="ServerEnded" xml:space="preserve">
+    <value>Die eingebaute KI hat sich beim Laden des Modells beendet. Zuletzt schrieb sie: {0}</value>
+  </data>
+  <data name="ServerNotReady" xml:space="preserve">
+    <value>Die eingebaute KI war nach {0} Minuten noch nicht bereit.</value>
+  </data>
 </root>

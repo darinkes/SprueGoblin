@@ -45,4 +45,13 @@
   <data name="DownloadDamaged" xml:space="preserve">
     <value>{0} arrived damaged and was thrown away. Try again to download it anew.</value>
   </data>
+  <data name="ServerNotStarted" xml:space="preserve">
+    <value>The built-in AI could not be started.</value>
+  </data>
+  <data name="ServerEnded" xml:space="preserve">
+    <value>The built-in AI ended while loading the model. Its last words: {0}</value>
+  </data>
+  <data name="ServerNotReady" xml:space="preserve">
+    <value>The built-in AI did not get ready within {0} minutes.</value>
+  </data>
 </root>

@@ -1,0 +1,308 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using SprueGoblin.Core.Enrichment;
+using SprueGoblin.Enrichment.Resources;
+
+namespace SprueGoblin.Enrichment.BuiltIn;
+
+/// <summary>The files llama.cpp's server needs: the program, the model and the model's eyes.</summary>
+/// <param name="Projector">The vision part ("mmproj"); without it the model can't see the pictures.</param>
+public sealed record LlamaServerFiles(string Server, string Model, string Projector);
+
+/// <summary>A started server program, behind an interface so tests need no real one.</summary>
+public interface IServerProcess : IDisposable
+{
+    bool HasExited { get; }
+
+    /// <summary>The last lines the server wrote, to tell the user why it ended.</summary>
+    string RecentOutput { get; }
+
+    void Kill();
+}
+
+/// <summary>
+/// Runs llama.cpp's server for the built-in AI: started when the first kit is described, reachable only from this
+/// computer, and stopped again after a while without work, so the graphics card is free for games.
+/// </summary>
+public sealed class LlamaServerHost : IAsyncDisposable
+{
+    /// <summary>Tokens of prompt and answer together, as for Ollama; see OpenAiCompatibleOptions.</summary>
+    public const int ContextLength = OpenAiCompatibleOptions.DefaultContextLength;
+
+    // Loading 7 GB from a hard disk into the graphics card can take a minute or two.
+    private static readonly TimeSpan s_startTimeout = TimeSpan.FromMinutes(3);
+
+    private readonly LlamaServerFiles _files;
+    private readonly HttpClient _http;
+    private readonly Func<ProcessStartInfo, IServerProcess> _start;
+    private readonly TimeSpan _pollInterval;
+    private readonly TimeSpan _idleTimeout;
+    private readonly SemaphoreSlim _gate = new(1, 1);
+    private IServerProcess? _process;
+    private Uri? _endpoint;
+    private ITimer? _idleTimer;
+
+    /// <param name="start">Starts the program; <see cref="StartProcess"/> outside of tests.</param>
+    /// <param name="idleTimeout">How long the server may sit without work before it is stopped; 5 minutes by default.</param>
+    public LlamaServerHost(
+        LlamaServerFiles files,
+        HttpClient http,
+        Func<ProcessStartInfo, IServerProcess>? start = null,
+        TimeSpan? pollInterval = null,
+        TimeSpan? idleTimeout = null)
+    {
+        _files = files;
+        _http = http;
+        _start = start ?? StartProcess;
+        _pollInterval = pollInterval ?? TimeSpan.FromMilliseconds(500);
+        _idleTimeout = idleTimeout ?? TimeSpan.FromMinutes(5);
+    }
+
+    public bool IsRunning => _process is { HasExited: false };
+
+    /// <summary>
+    /// The whole model on the graphics card, one request at a time with the full context, and no web page: the
+    /// server is SprueGoblin's own.
+    /// </summary>
+    public static ProcessStartInfo StartInfo(LlamaServerFiles files, int port)
+    {
+        var start = new ProcessStartInfo(files.Server)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            WorkingDirectory = Path.GetDirectoryName(files.Server) ?? "",
+        };
+        string[] arguments =
+        [
+            "-m", files.Model,
+            "--mmproj", files.Projector,
+            "--host", "127.0.0.1",
+            "--port", port.ToString(CultureInfo.InvariantCulture),
+            "-c", ContextLength.ToString(CultureInfo.InvariantCulture),
+            "-ngl", "99",
+            "-np", "1",
+            "--jinja",
+            "--no-webui",
+        ];
+        foreach (string argument in arguments)
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        return start;
+    }
+
+    /// <summary>Starts the server unless it runs, and waits until the model is loaded; gives its OpenAI address.</summary>
+    /// <exception cref="EnrichmentException">The server ended or did not get ready in time.</exception>
+    public async Task<Uri> EnsureStartedAsync(CancellationToken cancellationToken)
+    {
+        await _gate.WaitAsync(cancellationToken);
+        try
+        {
+            _idleTimer?.Dispose();
+            _idleTimer = null;
+            if (_process is { HasExited: false } && _endpoint is not null)
+            {
+                return _endpoint;
+            }
+
+            StopProcess();
+            int port = FreePort();
+            _process = _start(StartInfo(_files, port));
+            var root = new Uri($"http://127.0.0.1:{port}/");
+            await WaitUntilReadyAsync(_process, root, cancellationToken);
+            _endpoint = new Uri(root, "v1/");
+            return _endpoint;
+        }
+        catch (Exception e) when (e is not EnrichmentException and not OperationCanceledException)
+        {
+            StopProcess();
+            throw;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    /// <summary>A kit was described: the idle time starts again.</summary>
+    public void Used()
+    {
+        _idleTimer?.Dispose();
+        _idleTimer = TimeProvider.System.CreateTimer(_ => StopIfIdle(), null, _idleTimeout, Timeout.InfiniteTimeSpan);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            _idleTimer?.Dispose();
+            StopProcess();
+        }
+        finally
+        {
+            _gate.Release();
+            _gate.Dispose();
+        }
+    }
+
+    /// <summary>The real program, its output kept for when it ends early.</summary>
+    public static IServerProcess StartProcess(ProcessStartInfo start)
+    {
+        return new ServerProcess(Process.Start(start) ?? throw new EnrichmentException(EnrichmentStrings.ServerNotStarted));
+    }
+
+    private async Task WaitUntilReadyAsync(IServerProcess process, Uri root, CancellationToken cancellationToken)
+    {
+        // llama-server answers /health with 503 while it loads the model, and with 200 once it can answer.
+        var waited = Stopwatch.StartNew();
+        while (true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (process.HasExited)
+            {
+                string output = process.RecentOutput;
+                StopProcess();
+                throw new EnrichmentException(string.Format(CultureInfo.CurrentCulture, EnrichmentStrings.ServerEnded, output));
+            }
+
+            if (await IsHealthyAsync(root, cancellationToken))
+            {
+                return;
+            }
+
+            if (waited.Elapsed > s_startTimeout)
+            {
+                StopProcess();
+                throw new EnrichmentException(string.Format(CultureInfo.CurrentCulture, EnrichmentStrings.ServerNotReady, s_startTimeout.TotalMinutes));
+            }
+
+            await Task.Delay(_pollInterval, cancellationToken);
+        }
+    }
+
+    private async Task<bool> IsHealthyAsync(Uri root, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using HttpResponseMessage response = await _http.GetAsync(new Uri(root, "health"), cancellationToken);
+            return response.StatusCode == HttpStatusCode.OK;
+        }
+        catch (HttpRequestException)
+        {
+            // Not listening yet.
+            return false;
+        }
+    }
+
+    private void StopIfIdle()
+    {
+        if (_gate.Wait(0))
+        {
+            try
+            {
+                StopProcess();
+            }
+            finally
+            {
+                _gate.Release();
+            }
+        }
+    }
+
+    private void StopProcess()
+    {
+        if (_process is { } process)
+        {
+            if (!process.HasExited)
+            {
+                process.Kill();
+            }
+
+            process.Dispose();
+        }
+
+        _process = null;
+        _endpoint = null;
+    }
+
+    /// <summary>A port nothing listens on, from the system; the server takes it a moment later.</summary>
+    private static int FreePort()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        return ((IPEndPoint)listener.LocalEndpoint).Port;
+    }
+
+    /// <summary>A real process; the last lines it wrote are kept for an error message.</summary>
+    private sealed class ServerProcess : IServerProcess
+    {
+        private const int KeptLines = 20;
+
+        private readonly Process _process;
+        private readonly Queue<string> _lines = new();
+
+        public ServerProcess(Process process)
+        {
+            _process = process;
+            _process.OutputDataReceived += (_, e) => Keep(e.Data);
+            _process.ErrorDataReceived += (_, e) => Keep(e.Data);
+            _process.BeginOutputReadLine();
+            _process.BeginErrorReadLine();
+        }
+
+        public bool HasExited => _process.HasExited;
+
+        public string RecentOutput
+        {
+            get
+            {
+                lock (_lines)
+                {
+                    return string.Join('\n', _lines);
+                }
+            }
+        }
+
+        public void Kill()
+        {
+            try
+            {
+                _process.Kill(entireProcessTree: true);
+                _process.WaitForExit(5000);
+            }
+            catch (InvalidOperationException)
+            {
+                // It ended on its own meanwhile.
+            }
+        }
+
+        public void Dispose()
+        {
+            _process.Dispose();
+        }
+
+        private void Keep(string? line)
+        {
+            if (string.IsNullOrWhiteSpace(line))
+            {
+                return;
+            }
+
+            lock (_lines)
+            {
+                _lines.Enqueue(line);
+                while (_lines.Count > KeptLines)
+                {
+                    _lines.Dequeue();
+                }
+            }
+        }
+    }
+}
