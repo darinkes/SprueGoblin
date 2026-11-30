@@ -8,8 +8,10 @@ SprueGoblin is a desktop catalog for 3D-printable miniatures. It scans a
 folder full of downloaded model files (STL, OBJ, 3MF), groups them into
 kits, renders previews, makes everything searchable and opens the chosen
 parts in the slicer (Bambu Studio first). It is a .NET 10 Avalonia app
-using MVVM, published as a Native AOT single executable. It is the sibling
-of a sibling app and follows the same conventions.
+using MVVM, published as a self-contained single executable. It is the
+sibling app and follows its conventions, with one exception:
+**no Native AOT**, because the official Anthropic SDK does not work under
+it and the maintainer wants that SDK.
 
 - **Platforms:** developed on Windows; must also run on Linux and macOS.
   Nothing may be Windows-only without an `OperatingSystem` guard and an
@@ -22,14 +24,23 @@ of a sibling app and follows the same conventions.
 
 ### Roadmap
 
+The full plan, with what each step contains and when it is done, is in
+[design/plan.md](design/plan.md). Read it before starting a step, and
+update the status here and there when a step is finished.
+
 | Step | Content | Status |
 |------|---------|--------|
-| 0 | Skeleton, AOT build, check of the Anthropic SDK under AOT | done |
-| 1 | Scanner, kit grouping, SQLite catalog with full-text search, metadata from names and README files | next |
+| 0 | Skeleton, build, check of the Anthropic SDK | done |
+| 0b | Take Native AOT out of the build files | next |
+| 1 | Scanner, kit grouping, SQLite catalog with full-text search, metadata from names and README files | open |
 | 2 | Mesh readers (STL, OBJ, 3MF) and the thumbnail renderer | open |
 | 3 | UI: library grid, filters, kit page; open parts in the slicer | open |
-| 4 | Claude enrichment: dry-run cost estimate, sample, batch run | open |
+| 4 | Claude enrichment with the Anthropic SDK: dry-run cost estimate, sample, batch run | open |
 | 5 | Extras: turntable preview, ZIP browsing, duplicate report, favourites, print log | open |
+
+**Until step 0b is done, the build files contradict this guide:** the app
+project still sets `PublishAot`, `Directory.Build.targets` still sets
+`IsAotCompatible`, and `tools/publish.ps1` still makes a Native AOT build.
 
 What a real library looks like (measured on the maintainer's, 54 GB):
 
@@ -59,9 +70,11 @@ What a real library looks like (measured on the maintainer's, 54 GB):
 - **SkiaSharp** (already shipped with Avalonia) to encode thumbnails, from
   step 2; the renderer itself is a software rasterizer, so previews need no
   GPU and look the same on every system
+- **Anthropic** (the official NuGet package) for the Claude enrichment,
+  from step 4, in a project of its own
 - **xUnit v3** on the Microsoft Testing Platform (see `global.json`)
-- **Native AOT** publish; every shipped project is `IsAotCompatible` and
-  warnings fail the build
+- **Publish:** self-contained and single-file, not trimmed; warnings fail
+  the build
 
 ## Layout
 
@@ -77,12 +90,14 @@ src/
   SprueGoblin.Core/      No UI. App data paths and settings; from step 1 the
                          scanner, kit grouping, catalog and slicer launcher
 tests/SprueGoblin.Tests/ xUnit v3 tests for Core and the view models
-tools/                   publish.ps1 (AOT)
+tools/                   publish.ps1
+design/                  plan.md: the plan, step by step
 ```
 
-Planned with step 2: `src/SprueGoblin.Meshes/` (no UI) for the mesh readers
-and the renderer. Dependencies point inwards: App → Meshes → Core. Core and
-Meshes never reference Avalonia.
+Planned: `src/SprueGoblin.Meshes/` (step 2; mesh readers and renderer) and
+`src/SprueGoblin.Enrichment/` (step 4; the only project that references
+the Anthropic package). Neither has UI. App references everything, Meshes
+and Enrichment reference Core, and only App references Avalonia.
 
 ## Commands
 
@@ -91,7 +106,7 @@ dotnet build                               # must stay at 0 warnings (they are e
 dotnet test
 dotnet run --project src/SprueGoblin.App
 dotnet format --verify-no-changes
-./tools/publish.ps1                        # Native AOT build into publish/<rid>/
+./tools/publish.ps1                        # published app in publish/<rid>/
 ```
 
 Testing with a real library: `SprueGoblin --folder <path>` uses that model
@@ -134,16 +149,19 @@ turns violations into build errors. **Readable code beats clever code.**
 - `[ObservableProperty]` on partial properties; async commands return `Task`
 - Mutate bound collections on the UI thread only
 
-### Native AOT rules
+### Reflection, AOT and trimming
 
-- No reflection: `LibraryImport` for P/Invoke, source-generated JSON and regex,
-  compiled bindings only (no `{ReflectionBinding}`), `XmlReader` instead of
-  XML serializers
-- Before adding a NuGet package, publish with it and run the result: a
-  package that only declares `netstandard2.0` or `net8.0` says nothing
-  about AOT (see Gotchas)
-- After UI changes, smoke-test the AOT build (`./tools/publish.ps1`), not
-  just `dotnet run`
+- The app is not published with Native AOT and not trimmed. **Never add
+  `PublishAot` or `PublishTrimmed`:** either one breaks the Anthropic SDK
+  (see Gotchas), and `PublishAot` in the project file breaks it even in a
+  debug run.
+- Reflection in packages is therefore fine. In our own code the cheap
+  habits stay, because they are faster and catch mistakes at build time:
+  compiled bindings only (no `{ReflectionBinding}`), source-generated
+  JSON for our own types, `[GeneratedRegex]`, `LibraryImport` for P/Invoke.
+- After UI changes, smoke-test the published app (`./tools/publish.ps1`),
+  not just `dotnet run`: single-file apps differ in file paths and in how
+  native libraries are loaded.
 
 ### Cross-platform rules
 
@@ -169,17 +187,17 @@ Match the maintainer's style:
 
 ## Gotchas
 
-- **The official Anthropic SDK does not work under Native AOT.** Measured
-  with `Anthropic` 13.14.0 on .NET 10: publishing reports 3,657 trim and
+- **The Anthropic SDK and Native AOT don't mix.** Measured with
+  `Anthropic` 13.14.0 on .NET 10: an AOT publish reports 3,657 trim and
   AOT warnings (IL2026/IL3050), all from reflection-based
   `System.Text.Json`, and the app crashes on the first
-  `new MessageCreateParams { Model = ... }`, before any request is sent.
-  Turning reflection-based JSON back on only moves the crash into the
-  SDK's converters. So step 4 talks to the Messages and Batches endpoints
-  with `HttpClient` and source-generated JSON, the way a sibling app talks to
-  YouTube. Check again when the SDK declares `IsAotCompatible`.
-- **AOT link fails with "vswhere.exe not found":** the ILCompiler needs
-  `vswhere` on PATH; `tools/publish.ps1` handles it.
+  `new MessageCreateParams { Model = ... }`. `PublishAot` in the project
+  file causes the same crash in `dotnet run`, because it switches
+  reflection-based JSON off. Without it, a request with an image and a
+  JSON schema reached the API (answered with 401 for a made-up key; no
+  request with a real key has been made yet). This is why the project
+  dropped AOT. Should the SDK ever declare `IsAotCompatible`, AOT can come
+  back: our own code stays free of reflection.
 - **Slow lists from styles** (learned in a sibling app): no `ContainerQuery`
   and no `:is(Control).x` selectors where they reach the cards of a grid.
   Avalonia then watches every element of every item. Name the control type
@@ -187,5 +205,4 @@ Match the maintainer's style:
   with a real one after list changes.
 - **CI is untested until the repository is on GitHub:** the workflow
   builds on Windows, Linux and macOS, but has never run. Expect to fix
-  small things on its first run (for example the native toolchain on the
-  Linux runner).
+  small things on its first run.

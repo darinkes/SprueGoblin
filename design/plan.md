@@ -1,0 +1,282 @@
+# SprueGoblin — Plan
+
+The plan for building SprueGoblin, step by step. It is written so that a
+new session can pick it up without the conversation it came from.
+[AGENTS.md](../AGENTS.md) has the conventions and the facts about real
+model libraries; this file has what to build and in which order.
+
+Status: step 0 is done. **Step 0b is next.**
+
+## Goal
+
+A desktop app that turns a folder full of downloaded miniature files into
+a searchable catalog with previews, and opens the chosen parts in the
+slicer (Bambu Studio first). The catalog can be rebuilt and updated at any
+time. The model folder is never changed.
+
+## Decisions
+
+| Topic | Decision | Why |
+|---|---|---|
+| UI | Avalonia 12, MVVM with CommunityToolkit.Mvvm, compiled bindings | The maintainer's choice; same as a sibling app |
+| Publish | Self-contained single-file executable, **not Native AOT** | See below |
+| Claude | The official `Anthropic` NuGet package | The maintainer's choice: a working, maintained SDK matters more than AOT |
+| Platforms | Windows first; Linux and macOS must work later | Nothing Windows-only without a guard |
+| Conventions | a sibling app's (see AGENTS.md) | Both apps are maintained the same way |
+| Wiring | By hand in `App.axaml.cs`, no DI container | Same as a sibling app; the app is small |
+| Tooling | dotnet-agent-kit skills, listed in CLAUDE.md | The maintainer's choice |
+| AI | Optional: the app is fully usable without an API key | Scanning and previews must not cost money |
+
+### Why not Native AOT
+
+Step 0 built the app with Native AOT, like a sibling app, and then tested the
+official Anthropic SDK (`Anthropic` 13.14.0) under it:
+
+- Publishing a test app gave 3,657 trim and AOT warnings (IL2026/IL3050),
+  all from reflection-based `System.Text.Json` inside the SDK.
+- The published app crashed while building its first request. Turning
+  reflection-based JSON back on moved the crash into the SDK's converters.
+- With `<PublishAot>true</PublishAot>` in the project file, the SDK fails
+  even in a plain `dotnet run`: that property switches reflection-based
+  JSON off for every build of the project.
+- With the property removed, the same request (an image, a text and a
+  JSON schema for the answer) reached the API and came back as a typed
+  `AnthropicUnauthorizedException`, as expected for a made-up key.
+
+The alternative was a hand-written API client. The maintainer chose the
+SDK. So AOT goes, and with it the rule that every package must be free of
+reflection. A request with a real key has not been made yet.
+
+What this costs: a larger download and a slower start than a sibling app
+(both unmeasured so far). What it gains besides the SDK: the app can be
+published for Linux and macOS from Windows, since only Native AOT needs
+the target system's toolchain.
+
+## Architecture
+
+```
+src/
+  SprueGoblin.App/         Avalonia UI: library grid, filters, kit page, settings
+  SprueGoblin.Core/        No UI. Scanner, kit grouping, catalog, settings,
+                           slicer launcher, the enrichment interface
+  SprueGoblin.Meshes/      No UI. STL/OBJ/3MF readers, software renderer,
+                           thumbnails (step 2)
+  SprueGoblin.Enrichment/  No UI. Claude enrichment with the Anthropic SDK (step 4)
+tests/SprueGoblin.Tests/
+```
+
+App references everything; Meshes and Enrichment reference Core; Core
+references nothing of ours. Only App references Avalonia, and only
+Enrichment references the Anthropic package, so that dependency stays in
+one place.
+
+### Catalog model
+
+- **Library root**: a folder the user picked.
+- **Collection**: a first-level folder below the root (the maintainer's
+  are `cinder_soldier_generic`, `devils_cults`, `dusk_guard`).
+- **Kit**: one download. A second-level folder, or a model file lying
+  loose in a collection. This is the unit the user searches for.
+- **Part**: one model file inside a kit (STL, OBJ, 3MF).
+- **Image**: a picture that came with the kit, or a rendered preview.
+- **Attachment**: anything else worth listing (ZIP, Lychee `.lys`,
+  `.chitubox`, `.blend`, README).
+
+The two-level rule is a starting point that fits the maintainer's library.
+If a library is laid out differently, make the depth a setting rather than
+guessing harder.
+
+## Step 0 — Skeleton (done)
+
+Repository, build settings, Core with app data paths and settings, the
+Avalonia shell, the publish script, CI on three systems, the agent guide.
+
+## Step 0b — Take Native AOT out of the build (next)
+
+The plan changed after step 0, so the build files still carry AOT
+settings. Remove them before anything else, in one or two small commits:
+
+1. `src/SprueGoblin.App/SprueGoblin.App.csproj`: remove `PublishAot` and
+   `BuiltInComInteropSupport`.
+2. `Directory.Build.targets`: it only sets `IsAotCompatible`; delete it.
+3. `tools/publish.ps1`: publish self-contained and single-file
+   (`--self-contained`, `PublishSingleFile`,
+   `IncludeNativeLibrariesForSelfExtract`, `DebugType=none`). Drop the
+   `vswhere` block. Do **not** add `PublishTrimmed`: trimming removes what
+   the SDK's reflection-based JSON needs, the same failure as under AOT.
+4. `.github/workflows/ci.yml`: rename the publish step.
+5. `Directory.Build.props`: reword the comment on `TreatWarningsAsErrors`;
+   keep the setting.
+
+Done when: build has 0 warnings, tests pass, the published executable
+starts with `--folder <library> --data <temporary folder>`, shows the
+model folder and closes cleanly. Note the size of the output and the
+start-up time in AGENTS.md; if the start is slow, try
+`PublishReadyToRun` and measure again.
+
+## Step 1 — Scanner, kits and catalog
+
+Everything in Core, written test-first (`tdd` skill). Tests build small
+libraries in temporary folders; they never read the real one.
+
+**Classify files by header, not extension:**
+
+| Kind | How to tell |
+|---|---|
+| Binary STL | Length equals 84 + 50 × the triangle count at offset 80 |
+| ASCII STL | Starts with `solid` and is not a valid binary STL |
+| PNG / JPEG | Magic bytes; this also catches previews named `.stl` |
+| 3MF | ZIP that contains `3D/3dmodel.model` |
+| OBJ | `.obj` extension with `v` and `f` lines |
+| Junk | Anything in `__MACOSX`, any `._*` file (AppleDouble) |
+| Attachment | Everything else |
+
+**Group into kits** as described under "Catalog model". Clean the title:
+`+` and `_` become spaces, a Cults suffix like `20240227-59-fbyn1g` and a
+trailing `_stls` go away.
+
+**Metadata without AI:**
+
+- Thingiverse layout (`files\`, `images\`, `README.txt`, `LICENSE.txt`,
+  `attribution_card.html`): creator, source URL, license, publish date.
+- Cults layout (`<slug><date>-<n>-<hash>\<creator>\<slug>\`): creator,
+  download date.
+- Preview matching: `images\<size>_<kind>_<name>.<ext>` belongs to the
+  part `<name>`; sizes seen are `tiny`, `small`, `medium`, `large`,
+  `card`, `tinycard`, kinds `preview`, `thumb`, `display`. Prefer the
+  largest. A second naming, `<hash>_<kind>_<size>.jpg`, carries no part
+  name: those are pictures of the kit as a whole.
+- Support status from the path: "Supported", "Presupported", "Unsupported".
+- Part role from the file name: head, torso or body, arm, leg, backpack,
+  shoulder, weapon, wing, shield, base; otherwise unknown.
+- Triangle count of binary STLs, straight from the header.
+
+**Catalog:** SQLite through `Microsoft.Data.Sqlite` with plain SQL and a
+schema version, as in a sibling app's `LibraryDatabase`. Tables for roots,
+kits, parts, images, attachments and tags; an FTS5 index over kit title,
+creator, tags, description and part names. Paths are stored relative to
+the root, with `/`, case kept. What the user edits lives in its own
+columns or tables, so a rescan never overwrites it.
+
+**Incremental scan:** a file whose relative path, size and modified time
+are unchanged is skipped. A fingerprint (size plus a hash of the first and
+last 64 KB) recognises moved files and duplicate candidates without
+reading 54 GB; a full hash is only computed to confirm duplicates. The
+scan reports progress and can be cancelled.
+
+Done when: scanning the maintainer's library gives numbers close to the
+survey (about 142 kits; 1,628 STL meshes, 35 OBJ, 4 3MF; 528 mislabelled
+previews attached as images; 81 junk files ignored; about 52 duplicate
+pairs), a second scan finishes in seconds, and the full-text search finds
+kits by title, creator and part name.
+
+## Step 2 — Meshes and thumbnails
+
+New project `SprueGoblin.Meshes`.
+
+- **Readers** that stream triangles instead of loading files: binary STL,
+  ASCII STL, OBJ (vertices and faces, polygons as fans, materials
+  ignored), 3MF (`ZipArchive` and `XmlReader`; use an embedded thumbnail
+  such as `Metadata/thumbnail.png` or `Metadata/plate_1.png` when there
+  is one).
+- **Facts per part:** bounding box in mm, triangle count, volume (only
+  meaningful for closed meshes).
+- **Renderer:** a software rasterizer with a depth buffer and simple
+  lighting, orthographic, fitted to the bounding box. No GPU, so it runs
+  headless and looks the same on every system. Two passes per file
+  (bounds, then all views at once), so memory stays flat even for a
+  440 MB mesh. Assume Z is up; a per-kit "rotate" override can follow.
+- **Output per part:** one main view (three-quarter, about 512 px) and a
+  2×2 contact sheet (front, both three-quarter views, back) as WebP,
+  encoded with SkiaSharp. Avalonia 12.2.0 already ships SkiaSharp
+  3.119.4; reference the same version.
+- **Cache:** files in the thumbnail folder, named by fingerprint, rendered
+  in the background with bounded parallelism, resumable.
+
+Done when: every part of the maintainer's library has a preview, tests
+compare renders of generated shapes (cube, pyramid) against expected
+images with a tolerance, and about twenty real parts look right. Measure
+the full run (about one billion triangles); it is expected to be limited
+by disk speed.
+
+## Step 3 — UI and slicer
+
+- **First run:** pick the model folder (folder picker from
+  `TopLevel.StorageProvider`), scan with progress and cancel.
+- **Library:** a virtualized grid of kit cards (preview, title, part
+  count, badges), a search box, filters (collection, creator, source,
+  file type, supported or not, part role; faction, unit type and tags once
+  step 4 exists), sorting.
+- **Kit page:** gallery of pictures and renders, metadata, source link,
+  the parts with previews and check boxes, "Open in slicer", "Reveal in
+  file manager". Title and tags can be edited.
+- **Settings:** model folders, slicer path.
+- **Slicer launcher** (interface in Core, one implementation per system,
+  path can be overridden in the settings):
+  - Windows: `%ProgramFiles%\Bambu Studio\bambu-studio.exe`
+  - macOS: `/Applications/BambuStudio.app`, started with `open -a`
+  - Linux: `bambu-studio` on the PATH, or
+    `flatpak run com.bambulab.BambuStudio`
+
+  The selected files are passed as arguments. Default the selection to
+  unsupported files: the supported ones carry resin supports.
+- Copy from a sibling app when needed: `WindowPlacementKeeper`, the dialog
+  service, `IUiDispatcher`, the title bar colour (Windows only, behind a
+  guard), FluentIcons.
+
+Done when: every screen is checked in the published app with screenshots,
+the grid stays fluid with the whole library, and parts open in Bambu
+Studio.
+
+To find out: whether a second "Open in slicer" adds to the running Bambu
+Studio or starts another window, and whether dragging files from the app
+onto the slicer works on each system. The button is the path that must
+work everywhere; dragging is an extra.
+
+## Step 4 — Claude enrichment
+
+New project `SprueGoblin.Enrichment` with the `Anthropic` package behind
+an interface from Core. Load the `claude-api` skill first and follow its
+C# reference.
+
+- **One request per kit:** the title, the folder path, the file list with
+  the roles guessed in step 1, the README and license text, and pictures:
+  contact sheets of the main parts plus up to three pictures that came
+  with the kit. Only names and pictures are sent, never model files. Kits
+  with hundreds of parts are split into several requests that share the
+  kit's context.
+- **Answer as structured output** (`OutputConfig.Format` with a JSON
+  schema). For the kit: faction, unit type, which official unit it stands
+  in for, description, tags, a not-safe-for-work flag, confidence. For
+  each part: role and a short description.
+- **Model:** `claude-opus-5-5` by default, changeable in the settings.
+- **Batch API** for whole-library runs (half price, results later);
+  direct calls for "enrich this kit now".
+- **Money:** a dry run counts tokens and shows an estimate first, a
+  spending cap is a setting, and no run against a real library starts
+  without the maintainer's go-ahead. The current guess for the whole
+  library is 10 to 25 US dollars at full price with Opus 5.5 and about
+  half through the Batch API; it is a guess until the dry run exists.
+- **Refusals and errors** leave the kit as it was, marked for another try.
+  Follow the `claude-api` skill on refusal fallbacks and on which errors
+  to retry (`resilience` skill for the retries).
+- **API key:** `ANTHROPIC_API_KEY` first; otherwise entered in the
+  settings and kept by a per-system secret store behind an interface.
+- Results are stored by fingerprint, so moved files are not paid for
+  twice, and anything the user edited wins over the model's answer.
+
+Done when: a sample of ten kits has been enriched and the maintainer has
+looked at the results, before the whole library runs.
+
+## Step 5 — Extras, as wanted
+
+Turntable preview (8 to 16 pre-rendered angles to scrub through), browsing
+inside ZIPs, a duplicate report, favourites, a "printed" log, German
+texts, an installer with auto-update (Velopack, as in a sibling app).
+
+## Open questions for the maintainer
+
+- **Model and budget** for step 4: Opus 5.5 is the default above. Haiku
+  5.5 would cost well under a dollar but will know fewer obscure proxies.
+- **GitHub:** the CI workflow has never run. It needs the repository
+  pushed, which waits for the maintainer's go-ahead.
