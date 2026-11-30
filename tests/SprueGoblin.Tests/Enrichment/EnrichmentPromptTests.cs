@@ -172,6 +172,20 @@ public sealed class EnrichmentPromptTests
     }
 
     [Theory]
+    [InlineData("Pike Goblins", "Pike Goblins")]
+    [InlineData("Cinder Legion", "")]
+    [InlineData("cinder star knight", "")]
+    [InlineData("Grimy Remix Squad", "")]
+    [InlineData(" disgusting remix squad ", "")]
+    public void Answer_DropsAProxyThatIsAFactionOrTheTitle(string answered, string expected)
+    {
+        // Told not to in the prompt, gemma did it more often: naming the mistake primed it. A check can't prime.
+        string answer = $$"""{"faction":"","unit_type":"","proxy_for":"{{answered}}","description":"","tags":[],"nsfw":false,"confidence":0.5,"parts":[]}""";
+
+        Assert.Equal(expected, EnrichmentPrompt.ReadAnswer(answer, s_request).ProxyFor);
+    }
+
+    [Theory]
     [InlineData("Infantry", "Infantry")]
     [InlineData("monster", "Monster")]
     [InlineData("Troops", "")]

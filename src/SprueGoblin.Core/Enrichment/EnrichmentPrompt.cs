@@ -171,7 +171,7 @@ public static class EnrichmentPrompt
         return new KitEnrichment(
             Faction: AnswerLists.Faction(parsed.Faction),
             UnitType: AnswerLists.UnitType(parsed.UnitType),
-            ProxyFor: parsed.ProxyFor?.Trim() ?? "",
+            ProxyFor: Proxy(parsed.ProxyFor, request.Title),
             Description: parsed.Description?.Trim() ?? "",
             Tags: CleanTags(parsed.Tags),
             IsNsfw: parsed.Nsfw,
@@ -183,6 +183,18 @@ public static class EnrichmentPrompt
     private static string EnumValues(IEnumerable<string> names)
     {
         return string.Join(", ", names.Select(name => $"\"{name}\""));
+    }
+
+    /// <summary>
+    /// A proxy names an official unit. One that only repeats the kit's title or names a faction says nothing and
+    /// would show as a wrong answer, so it is dropped. Done here, not in the prompt: naming the mistake there made
+    /// gemma make it more often.
+    /// </summary>
+    private static string Proxy(string? answered, string title)
+    {
+        string proxy = answered?.Trim() ?? "";
+        bool isTitle = string.Equals(proxy, title.Trim(), StringComparison.OrdinalIgnoreCase);
+        return isTitle || AnswerLists.IsFaction(proxy) ? "" : proxy;
     }
 
     private static void AppendFact(StringBuilder prompt, string label, string? value)

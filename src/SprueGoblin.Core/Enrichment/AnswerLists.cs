@@ -98,6 +98,19 @@ public static class AnswerLists
         return FromList(UnitTypes, answer);
     }
 
+    /// <summary>Whether a text names one of the factions, also in the singular ("Cinder Legionnaire").</summary>
+    public static bool IsFaction(string text)
+    {
+        string name = Singular(text);
+        return name.Length > 0 && Factions.Any(faction => string.Equals(Singular(faction), name, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static string Singular(string text)
+    {
+        string trimmed = text.Trim();
+        return trimmed.EndsWith('s') ? trimmed[..^1] : trimmed;
+    }
+
     /// <summary>
     /// A server that ignores the schema may change the case or add spaces; anything else is no answer, because an
     /// odd name would only add a filter with one kit in it.
