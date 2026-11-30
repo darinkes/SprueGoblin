@@ -590,6 +590,16 @@
     <Style Selector="TextBlock.result.warning">
       <Setter Property="Foreground" Value="{StaticResource TagGoldBrush}" />
     </Style>
+    <!-- The queue's card: its buttons beside the model's name, and under it when the card is narrow. -->
+    <Style Selector="WrapPanel.queueButtons">
+      <Setter Property="DockPanel.Dock" Value="Right" />
+      <Setter Property="Margin" Value="16,0,0,0" />
+    </Style>
+    <Style Selector="Border.queueHeader.narrow WrapPanel.queueButtons">
+      <Setter Property="DockPanel.Dock" Value="Bottom" />
+      <Setter Property="Margin" Value="0,10,0,0" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
     <!-- A narrow card puts its buttons under the text instead of beside it. -->
     <Style Selector="StackPanel.activityButtons">
       <Setter Property="Grid.Column" Value="2" />
@@ -739,16 +749,19 @@
                    Maximum="{Binding Queue.Total}" Value="{Binding Queue.Done}"
                    IsIndeterminate="{Binding Queue.Done, Converter={x:Static views:NumberConverters.IsZero}}"
                    IsVisible="{Binding Queue.IsRunning}" />
-      <!-- The library's own status on the left; the queue's progress, or that it is paused, on the right. -->
+      <!-- The library's own status on the left; the queue's progress, or that it is paused, on the right. Both
+           shorten with an ellipsis in a narrow window: the status keeps up to 360 pixels, the queue the rest. -->
       <Border Background="{StaticResource PanelBrush}" Padding="28,6">
-        <DockPanel>
-          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" Margin="16,0,0,0"
-                      IsVisible="{Binding Queue.ProgressText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+          <Grid Grid.Column="1" ColumnDefinitions="Auto,*" ColumnSpacing="6" HorizontalAlignment="Right"
+                IsVisible="{Binding Queue.ProgressText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
             <ic:SymbolIcon Symbol="Sparkle" FontSize="14" Foreground="{StaticResource GoblinGreenBrush}" VerticalAlignment="Center" />
-            <TextBlock Classes="muted" Text="{Binding Queue.ProgressText}" VerticalAlignment="Center" />
-          </StackPanel>
+            <TextBlock Grid.Column="1" Classes="muted" Text="{Binding Queue.ProgressText}" VerticalAlignment="Center"
+                       TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Queue.ProgressText}" />
+          </Grid>
           <!-- While the activity card shows the work in progress, the line leaves it to the card; a kit page has no card. -->
-          <TextBlock Classes="muted" Text="{Binding Status}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
+          <TextBlock Classes="muted" Text="{Binding Status}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" MaxWidth="360"
+                     TextWrapping="NoWrap">
             <TextBlock.IsVisible>
               <MultiBinding Converter="{x:Static BoolConverters.Or}">
                 <Binding Path="!Activity.IsRunning" />
@@ -756,7 +769,7 @@
               </MultiBinding>
             </TextBlock.IsVisible>
           </TextBlock>
-        </DockPanel>
+        </Grid>
       </Border>
     </StackPanel>
 
@@ -1204,49 +1217,51 @@
           <Panel IsVisible="{Binding IsQueueShown}">
             <ScrollViewer DataContext="{Binding Queue}" x:DataType="vm:QueueViewModel" Padding="28,4,28,20">
               <StackPanel MaxWidth="900" HorizontalAlignment="Stretch" Spacing="12">
-                <Border Background="{StaticResource PanelBrush}" CornerRadius="{StaticResource CardCornerRadius}" Padding="20,16"
-                        IsVisible="{Binding HasItems}">
-                  <DockPanel>
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top" Margin="16,0,0,0">
-                      <Button Command="{Binding PauseCommand}" IsVisible="{Binding !IsPaused}"
-                              AutomationProperties.Name="{x:Static res:ExplorerStrings.Pause}">
-                        <StackPanel Classes="iconText">
-                          <ic:SymbolIcon Symbol="Pause" />
-                          <TextBlock Text="{x:Static res:ExplorerStrings.Pause}" />
-                        </StackPanel>
-                      </Button>
-                      <Button Classes="accent" Command="{Binding ResumeCommand}" IsVisible="{Binding IsPaused}"
-                              AutomationProperties.Name="{x:Static res:ExplorerStrings.Resume}">
-                        <StackPanel Classes="iconText">
-                          <ic:SymbolIcon Symbol="Play" IconVariant="Filled" />
-                          <TextBlock Text="{x:Static res:ExplorerStrings.Resume}" FontWeight="SemiBold" />
-                        </StackPanel>
-                      </Button>
-                      <Button Command="{Binding AddAllUndescribedCommand}" AutomationProperties.Name="{x:Static res:ExplorerStrings.AddAllUndescribed}">
-                        <StackPanel Classes="iconText">
-                          <ic:SymbolIcon Symbol="Add" />
-                          <TextBlock Text="{x:Static res:ExplorerStrings.AddAllUndescribed}" />
-                        </StackPanel>
-                      </Button>
-                      <Button Classes="subtle" Content="{x:Static res:ExplorerStrings.ClearFailed}" Command="{Binding ClearFailedCommand}" />
-                    </StackPanel>
-                    <StackPanel Spacing="8">
-                      <StackPanel Orientation="Horizontal" Spacing="8">
+                <!-- The model and the queue's buttons on top; what it does and the bar below, across the whole card, since
+                     the text can be long ("… is being started. The first start after the download …"). -->
+                <Border x:Name="QueueHeader" Classes="queueHeader" Background="{StaticResource PanelBrush}"
+                        CornerRadius="{StaticResource CardCornerRadius}" Padding="20,16" IsVisible="{Binding HasItems}">
+                  <StackPanel Spacing="8">
+                    <DockPanel>
+                      <WrapPanel Classes="queueButtons" ItemSpacing="8" LineSpacing="8" VerticalAlignment="Center">
+                        <Button Command="{Binding PauseCommand}" IsVisible="{Binding !IsPaused}"
+                                AutomationProperties.Name="{x:Static res:ExplorerStrings.Pause}">
+                          <StackPanel Classes="iconText">
+                            <ic:SymbolIcon Symbol="Pause" />
+                            <TextBlock Text="{x:Static res:ExplorerStrings.Pause}" />
+                          </StackPanel>
+                        </Button>
+                        <Button Classes="accent" Command="{Binding ResumeCommand}" IsVisible="{Binding IsPaused}"
+                                AutomationProperties.Name="{x:Static res:ExplorerStrings.Resume}">
+                          <StackPanel Classes="iconText">
+                            <ic:SymbolIcon Symbol="Play" IconVariant="Filled" />
+                            <TextBlock Text="{x:Static res:ExplorerStrings.Resume}" FontWeight="SemiBold" />
+                          </StackPanel>
+                        </Button>
+                        <Button Command="{Binding AddAllUndescribedCommand}" AutomationProperties.Name="{x:Static res:ExplorerStrings.AddAllUndescribed}">
+                          <StackPanel Classes="iconText">
+                            <ic:SymbolIcon Symbol="Add" />
+                            <TextBlock Text="{x:Static res:ExplorerStrings.AddAllUndescribed}" />
+                          </StackPanel>
+                        </Button>
+                        <Button Classes="subtle" Content="{x:Static res:ExplorerStrings.ClearFailed}" Command="{Binding ClearFailedCommand}" />
+                      </WrapPanel>
+                      <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
                         <Border Width="32" Height="32" CornerRadius="{StaticResource SmallCornerRadius}" Background="{StaticResource RaisedBrush}">
                           <ic:SymbolIcon Symbol="Sparkle" FontSize="18" Foreground="{StaticResource GoblinGreenBrush}" />
                         </Border>
                         <TextBlock Text="{Binding ModelName}" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" />
                       </StackPanel>
-                      <TextBlock Classes="muted" Text="{Binding ProgressText}" FontSize="{StaticResource BodyFontSize}" />
-                      <ProgressBar Height="6" MinHeight="6" Maximum="{Binding Total}" Value="{Binding Done}"
-                                   IsIndeterminate="{Binding Done, Converter={x:Static views:NumberConverters.IsZero}}"
-                                   IsVisible="{Binding IsRunning}" />
-                      <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding Problem, Converter={x:Static ObjectConverters.IsNotNull}}">
-                        <ic:SymbolIcon Symbol="ErrorCircle" FontSize="16" Foreground="{StaticResource DangerBrush}" VerticalAlignment="Top" />
-                        <TextBlock Text="{Binding Problem}" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap" />
-                      </StackPanel>
-                    </StackPanel>
-                  </DockPanel>
+                    </DockPanel>
+                    <TextBlock Classes="muted" Text="{Binding ProgressText}" FontSize="{StaticResource BodyFontSize}" TextWrapping="Wrap" />
+                    <ProgressBar Height="6" MinHeight="6" Maximum="{Binding Total}" Value="{Binding Done}"
+                                 IsIndeterminate="{Binding Done, Converter={x:Static views:NumberConverters.IsZero}}"
+                                 IsVisible="{Binding IsRunning}" />
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding Problem, Converter={x:Static ObjectConverters.IsNotNull}}">
+                      <ic:SymbolIcon Symbol="ErrorCircle" FontSize="16" Foreground="{StaticResource DangerBrush}" VerticalAlignment="Top" Margin="0,2,0,0" />
+                      <TextBlock Grid.Column="1" Text="{Binding Problem}" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap" />
+                    </Grid>
+                  </StackPanel>
                 </Border>
 
                 <!-- Without a server the queue still takes kits; it says why nothing runs. -->

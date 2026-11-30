@@ -25,6 +25,9 @@ public partial class LibraryView : UserControl
     // Below this width the activity card puts its buttons under its text.
     private const double NarrowActivityWidth = 640;
 
+    // Below this width the queue's card puts its buttons under the model's name.
+    private const double NarrowQueueHeaderWidth = 860;
+
     private LibraryViewModel? _viewModel;
 
     public LibraryView()
@@ -34,6 +37,7 @@ public partial class LibraryView : UserControl
         KitList.AddHandler(PointerWheelChangedEvent, OnKitListWheel, RoutingStrategies.Tunnel);
         Header.SizeChanged += (_, e) => Header.Classes.Set("narrow", e.NewSize.Width < NarrowHeaderWidth);
         ActivityTop.SizeChanged += (_, e) => ActivityTop.Classes.Set("narrow", e.NewSize.Width < NarrowActivityWidth);
+        QueueHeader.SizeChanged += (_, e) => QueueHeader.Classes.Set("narrow", e.NewSize.Width < NarrowQueueHeaderWidth);
         KitArea.SizeChanged += (_, e) => UpdateColumnClasses(e.NewSize.Width);
         AddHandler(DragDrop.DragEnterEvent, OnDragOver);
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
