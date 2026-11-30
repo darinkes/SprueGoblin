@@ -17,6 +17,14 @@ public static class TagBrushes
         ? Brushes.Transparent
         : Find(FillKey(tone)));
 
+    /// <summary>
+    /// The fill of a pill on a card's cover: an outlined tag gets a dark backdrop there, since its light text would
+    /// vanish on a bright picture.
+    /// </summary>
+    public static FuncValueConverter<TagTone, IBrush?> CoverFill { get; } = new(tone => tone == TagTone.Outline
+        ? Find("CoverPillBackdropBrush")
+        : Find(FillKey(tone)));
+
     public static FuncValueConverter<TagTone, IBrush?> Foreground { get; } = new(tone => tone == TagTone.Outline
         ? Find("TextBrush")
         : Find("WindowBackgroundBrush"));

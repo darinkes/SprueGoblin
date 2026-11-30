@@ -48,6 +48,8 @@
   <SolidColorBrush x:Key="TagPurpleBrush" Color="{StaticResource TagPurpleColor}" />
   <SolidColorBrush x:Key="TagLilacBrush" Color="{StaticResource TagLilacColor}" />
   <SolidColorBrush x:Key="TagGreyBrush" Color="{StaticResource TagGreyColor}" />
+  <!-- Behind light text on a picture: the window colour, mostly opaque. -->
+  <SolidColorBrush x:Key="CoverPillBackdropBrush" Color="#e6100c17" />
   <SolidColorBrush x:Key="TextBrush" Color="{StaticResource TextColor}" />
   <SolidColorBrush x:Key="MutedTextBrush" Color="{StaticResource MutedTextColor}" />
 

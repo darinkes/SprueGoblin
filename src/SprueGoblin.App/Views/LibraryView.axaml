@@ -179,6 +179,26 @@
       <Setter Property="Background" Value="{StaticResource DangerBrush}" />
     </Style>
 
+    <!-- The user's tags on a cover: small filled pills like the badges, readable on any picture. -->
+    <Style Selector="Border.coverPill">
+      <Setter Property="Padding" Value="7,1" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="{StaticResource PillCornerRadius}" />
+    </Style>
+    <Style Selector="Border.coverPill > TextBlock">
+      <Setter Property="FontSize" Value="{StaticResource LabelFontSize}" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="MaxWidth" Value="110" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="Border.coverPill.more">
+      <Setter Property="Background" Value="{StaticResource CoverPillBackdropBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource RaisedBrush}" />
+    </Style>
+    <Style Selector="Border.coverPill.more > TextBlock">
+      <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+    </Style>
+
     <!-- Header tools: centred, since Fluent's slider is taller than the search box. -->
     <Style Selector="TextBox.search">
       <Setter Property="Width" Value="260" />
@@ -777,6 +797,30 @@
                                 <TextBlock Text="{x:Static res:ExplorerStrings.BadgeFailed}" />
                               </StackPanel>
                             </Border>
+                            <!-- The user's own tags along the bottom: two at most, then "+N"; all of them in the
+                                 tooltip. The AI's tags stay off the cover. -->
+                            <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                                        Margin="8,0,8,10" IsVisible="{Binding HasCoverTags}" ToolTip.Tip="{Binding CoverTagsToolTip}"
+                                        Background="Transparent">
+                              <ItemsControl ItemsSource="{Binding CoverTags}">
+                                <ItemsControl.ItemsPanel>
+                                  <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" Spacing="4" />
+                                  </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                  <DataTemplate x:DataType="vm:TagViewModel">
+                                    <Border Classes="coverPill" Background="{Binding Tone, Converter={x:Static views:TagBrushes.CoverFill}}"
+                                            BorderBrush="{Binding Tone, Converter={x:Static views:TagBrushes.Outline}}">
+                                      <TextBlock Text="{Binding Name}" Foreground="{Binding Tone, Converter={x:Static views:TagBrushes.Foreground}}" />
+                                    </Border>
+                                  </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                              </ItemsControl>
+                              <Border Classes="coverPill more" IsVisible="{Binding MoreCoverTagsText, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                <TextBlock Text="{Binding MoreCoverTagsText}" />
+                              </Border>
+                            </StackPanel>
                             <ProgressBar IsIndeterminate="True" Height="3" MinHeight="3" CornerRadius="0" VerticalAlignment="Bottom"
                                          Background="Transparent" Foreground="{StaticResource TagGoldBrush}"
                                          IsVisible="{Binding IsDescribing}" />
