@@ -22,7 +22,7 @@ public sealed partial class LibraryViewModel : ObservableObject
     private readonly LibraryScanner _scanner;
     private readonly PreviewWorker _previewWorker;
     private readonly ICoverLoader _covers;
-    private readonly Func<long, Action, KitPageViewModel>? _openKit;
+    private readonly Func<long, Action, QueueViewModel, KitPageViewModel>? _openKit;
     private readonly Func<EnrichmentRunner?>? _createEnrichmentRunner;
     private readonly ISystemActions? _system;
     private readonly AppSettings? _settings;
@@ -30,7 +30,7 @@ public sealed partial class LibraryViewModel : ObservableObject
     // Cards are kept across searches, so a cover is decoded once and not again on every keystroke.
     private readonly Dictionary<long, KitCardViewModel> _cards = [];
 
-    /// <param name="openKit">Makes the page of a kit; the action it gets closes the page again.</param>
+    /// <param name="openKit">Makes the page of a kit; it gets an action that closes the page again, and the queue.</param>
     /// <param name="createEnrichmentRunner">Asks the AI server in the settings; gives null while none is set up.</param>
     /// <param name="queue">The app's AI queue; without one (tests) the library makes its own.</param>
     /// <param name="system">Shows a kit in the file manager.</param>
@@ -40,7 +40,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         IReadOnlyList<string> libraryFolders,
         PreviewWorker previewWorker,
         ICoverLoader covers,
-        Func<long, Action, KitPageViewModel>? openKit = null,
+        Func<long, Action, QueueViewModel, KitPageViewModel>? openKit = null,
         Func<EnrichmentRunner?>? createEnrichmentRunner = null,
         EnrichmentQueue? queue = null,
         ISystemActions? system = null,
@@ -93,7 +93,7 @@ public sealed partial class LibraryViewModel : ObservableObject
     {
         if (_openKit is not null)
         {
-            CurrentKit = _openKit(kitId, CloseKit);
+            CurrentKit = _openKit(kitId, CloseKit, Queue);
         }
     }
 

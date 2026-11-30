@@ -89,6 +89,12 @@ public sealed partial class QueueViewModel : ObservableObject
         _queue.Add(kitIds);
     }
 
+    /// <summary>Puts a kit first and resumes a paused queue: the user asked for this one now.</summary>
+    public void DescribeNow(long kitId)
+    {
+        _queue.Add([kitId], first: true);
+    }
+
     public void Remove(IReadOnlyList<long> kitIds)
     {
         _queue.Remove(kitIds);

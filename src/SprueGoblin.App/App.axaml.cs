@@ -49,7 +49,7 @@ public partial class App : Application
                     folders,
                     previewWorker,
                     covers,
-                    (kitId, close) => new KitPageViewModel(services.Catalog, kitId, services.Previews, images, system, close, services.CreateEnrichmentRunner()),
+                    (kitId, close, queue) => new KitPageViewModel(services.Catalog, kitId, services.Previews, images, system, close, queue),
                     services.CreateEnrichmentRunner,
                     services.Queue,
                     system,

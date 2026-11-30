@@ -28,9 +28,9 @@ public sealed partial class KitPageViewModel : ObservableObject
     private readonly Action _close;
     private readonly CancellationTokenSource _loading = new();
     private readonly string _kitFolder;
-    private readonly EnrichmentRunner? _enrichment;
+    private readonly QueueViewModel? _queue;
 
-    /// <param name="enrichment">Asks the AI about the kit; null while no AI server is set up.</param>
+    /// <param name="queue">The AI's queue, which describes the kit; null where there is none (some tests).</param>
     public KitPageViewModel(
         CatalogDatabase catalog,
         long kitId,
@@ -38,10 +38,15 @@ public sealed partial class KitPageViewModel : ObservableObject
         IImageLoader images,
         ISystemActions system,
         Action close,
-        EnrichmentRunner? enrichment = null)
+        QueueViewModel? queue = null)
     {
         _system = system;
-        _enrichment = enrichment;
+        _queue = queue;
+        if (queue is not null)
+        {
+            queue.Refreshed += OnQueueRefreshed;
+        }
+
         _catalog = catalog;
         _close = close;
         CatalogKit kit = catalog.GetKit(kitId) ?? throw new ArgumentException($"There is no kit {kitId}.", nameof(kitId));
@@ -140,11 +145,52 @@ public sealed partial class KitPageViewModel : ObservableObject
 
     public bool HasEnrichment => Enrichment is not null;
 
-    /// <summary>Whether an AI server is set up to ask.</summary>
-    public bool CanDescribe => _enrichment is not null;
+    /// <summary>Whether the kit can be sent to the AI's queue; also without an AI server, where it then waits.</summary>
+    public bool CanDescribe => _queue is not null;
+
+    /// <summary>Whether an AI server is set up; without one, a queued kit waits until one is chosen.</summary>
+    public bool HasAi => _queue?.HasAi == true;
 
     /// <summary>The AI panel shows an answer from earlier even when no server is set up any more.</summary>
     public bool ShowsAi => HasEnrichment || CanDescribe;
+
+    /// <summary>The AI is asked about this kit right now.</summary>
+    public bool IsDescribing => QueueItem is { IsRunning: true };
+
+    /// <summary>The kit waits in the AI's queue.</summary>
+    public bool IsQueued => QueueItem is { IsWaiting: true };
+
+    /// <summary>The last try failed; the kit waits in the queue with the reason.</summary>
+    public bool HasFailed => QueueItem is { HasFailed: true };
+
+    /// <summary>The kit is in the AI's queue, waiting, running or failed.</summary>
+    public bool IsInQueue => QueueItem is not null;
+
+    /// <summary>"Waiting in the AI queue", "Asking qwen3.5:35b-a3b…" or why the last try failed; null outside the queue.</summary>
+    public string? QueueStateText
+    {
+        get
+        {
+            if (QueueItem is not { } item)
+            {
+                return null;
+            }
+
+            if (item.IsRunning)
+            {
+                return Texts.Format(KitStrings.Describing, _queue?.ModelName);
+            }
+
+            if (item.Problem is { } problem)
+            {
+                return Texts.Format(KitStrings.DescribeFailed, problem);
+            }
+
+            return HasAi ? KitStrings.QueuedForAi : KitStrings.QueuedWithoutAi;
+        }
+    }
+
+    private QueueItemViewModel? QueueItem => _queue?.ItemFor(Kit.Id);
 
     /// <summary>"Dusk Guard · Infantry · stands in for Pike Goblins", leaving out what the AI did not name.</summary>
     public string? AiFacts
@@ -173,12 +219,6 @@ public sealed partial class KitPageViewModel : ObservableObject
         : null;
 
     public string DescribeText => HasEnrichment ? KitStrings.DescribeAgain : KitStrings.Describe;
-
-    public string? DescribingText => _enrichment is { } runner ? Texts.Format(KitStrings.Describing, runner.ModelName) : null;
-
-    /// <summary>Why the last attempt to describe the kit failed; null when it did not.</summary>
-    [ObservableProperty]
-    public partial string? AiMessage { get; set; }
 
     /// <summary>A message after an action, such as a missing slicer; null when there is nothing to say.</summary>
     [ObservableProperty]
@@ -315,23 +355,35 @@ public sealed partial class KitPageViewModel : ObservableObject
         SelectUnsupported(onlyIfFew: false);
     }
 
-    /// <summary>Asks the AI about the kit and shows the answer; a failure is shown, the old answer stays.</summary>
-    [RelayCommand(IncludeCancelCommand = true, CanExecute = nameof(CanDescribe))]
-    private async Task DescribeAsync(CancellationToken cancellationToken)
+    /// <summary>
+    /// Puts the kit first in the AI's queue and resumes a paused queue: the user asked for this one now. The answer
+    /// shows when it comes, also after leaving the page and coming back.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanDescribe))]
+    private void Describe()
     {
-        AiMessage = null;
-        try
+        _queue?.DescribeNow(Kit.Id);
+    }
+
+    [RelayCommand]
+    private void RemoveFromQueue()
+    {
+        _queue?.Remove([Kit.Id]);
+    }
+
+    /// <summary>Follows the queue: its state for this kit, and the answer once it has come.</summary>
+    private void OnQueueRefreshed()
+    {
+        OnPropertyChanged(nameof(HasAi));
+        OnPropertyChanged(nameof(IsDescribing));
+        OnPropertyChanged(nameof(IsQueued));
+        OnPropertyChanged(nameof(HasFailed));
+        OnPropertyChanged(nameof(IsInQueue));
+        OnPropertyChanged(nameof(QueueStateText));
+        StoredEnrichment? stored = _catalog.GetEnrichment(Kit.Id);
+        if (stored?.CreatedAt != Enrichment?.CreatedAt)
         {
-            await _enrichment!.EnrichOneAsync(Kit.Id, cancellationToken);
-            Enrichment = _catalog.GetEnrichment(Kit.Id);
-        }
-        catch (EnrichmentException e)
-        {
-            AiMessage = Texts.Format(KitStrings.DescribeFailed, e.Message);
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            // Cancelled by the user or by leaving the page; the command would rethrow this and end the app.
+            Enrichment = stored;
         }
     }
 
@@ -347,8 +399,13 @@ public sealed partial class KitPageViewModel : ObservableObject
     [RelayCommand]
     private void Close()
     {
+        // The queue goes on with this kit; the page just stops listening.
         _loading.Cancel();
-        DescribeCancelCommand.Execute(null);
+        if (_queue is not null)
+        {
+            _queue.Refreshed -= OnQueueRefreshed;
+        }
+
         _close();
     }
 

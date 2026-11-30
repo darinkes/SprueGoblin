@@ -90,7 +90,7 @@ public sealed partial class LibraryViewModel
     /// <summary>Scanning, rendering and AI work still going, which needs the catalog until it ends.</summary>
     public IReadOnlyList<Task> RunningWork()
     {
-        Task?[] work = [RefreshCommand.ExecutionTask, DescribeAllCommand.ExecutionTask, CurrentKit?.DescribeCommand.ExecutionTask];
+        Task?[] work = [RefreshCommand.ExecutionTask, DescribeAllCommand.ExecutionTask];
         return [.. work.OfType<Task>().Where(task => !task.IsCompleted)];
     }
 
@@ -99,7 +99,6 @@ public sealed partial class LibraryViewModel
     {
         RefreshCancelCommand.Execute(null);
         DescribeAllCancelCommand.Execute(null);
-        CurrentKit?.DescribeCancelCommand.Execute(null);
     }
 
     private bool CanStartDescribing()

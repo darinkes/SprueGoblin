@@ -1,4 +1,5 @@
 using Avalonia.Media.Imaging;
+using SprueGoblin.App.Resources;
 using SprueGoblin.App.Services;
 using SprueGoblin.App.ViewModels;
 using SprueGoblin.Core.Catalog;
@@ -18,6 +19,7 @@ public sealed class KitPageViewModelTests : IDisposable
     private readonly CatalogDatabase _catalog;
     private readonly PreviewStore _store;
     private readonly FakeSystem _system = new();
+    private QueueViewModel? _queue;
 
     public KitPageViewModelTests()
     {
@@ -203,7 +205,7 @@ public sealed class KitPageViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task WithoutAi_ThereIsNothingToDescribe()
+    public async Task WithoutAQueue_ThereIsNothingToDescribe()
     {
         _library.Add("cinder/Kit/a.stl", Cube());
 
@@ -224,13 +226,15 @@ public sealed class KitPageViewModelTests : IDisposable
             Answer = _ => new KitEnrichment("Dusk Guard", "Infantry", "Pike Goblins", "Five soldiers.", ["nettle", "blade"], IsNsfw: false, 0.7,
                 [new PartEnrichment("files/Body_1.stl", PartRole.Weapon, "A bloated torso."), new PartEnrichment("files/thing.stl", PartRole.Backpack, "A pack.")]),
         };
-        KitPageViewModel page = await Open("Pike goblins", enricher: enricher);
+        KitPageViewModel page = await Open("Pike goblins", queue: Queue(enricher));
         Assert.True(page.ShowsAi);
         Assert.False(page.HasEnrichment);
 
-        await page.DescribeCommand.ExecuteAsync(null);
+        page.DescribeCommand.Execute(null);
+        await _queue!.WhenIdle();
 
         Assert.True(page.HasEnrichment);
+        Assert.False(page.IsInQueue);
         Assert.Equal("Dusk Guard · Infantry · stands in for Pike Goblins", page.AiFacts);
         Assert.Equal("Five soldiers.", page.AiDescription);
         Assert.Equal(["nettle", "blade"], page.AiTags);
@@ -247,20 +251,39 @@ public sealed class KitPageViewModelTests : IDisposable
     public async Task DescribeFailing_SaysWhy()
     {
         _library.Add("cinder/Kit/a.stl", Cube());
-        KitPageViewModel page = await Open("Kit", enricher: new FakeEnricher { FailFor = ["Kit"] });
+        KitPageViewModel page = await Open("Kit", queue: Queue(new FakeEnricher { FailFor = ["Kit"] }));
 
-        await page.DescribeCommand.ExecuteAsync(null);
+        page.DescribeCommand.Execute(null);
+        await _queue!.WhenIdle();
 
         Assert.False(page.HasEnrichment);
-        Assert.Contains("No answer for Kit.", page.AiMessage, StringComparison.Ordinal);
+        Assert.True(page.HasFailed);
+        Assert.Contains("No answer for Kit.", page.QueueStateText, StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task AStoredAnswer_ShowsEvenWithoutAi()
+    public async Task WithoutAnAiServer_TheKitWaitsInTheQueue()
     {
         _library.Add("cinder/Kit/a.stl", Cube());
-        KitPageViewModel first = await Open("Kit", enricher: new FakeEnricher());
-        await first.DescribeCommand.ExecuteAsync(null);
+        KitPageViewModel page = await Open("Kit", queue: Queue(enricher: null));
+
+        page.DescribeCommand.Execute(null);
+
+        Assert.True(page.IsQueued);
+        Assert.False(page.HasAi);
+        Assert.Equal(KitStrings.QueuedWithoutAi, page.QueueStateText);
+
+        page.RemoveFromQueueCommand.Execute(null);
+        Assert.False(page.IsInQueue);
+    }
+
+    [Fact]
+    public async Task AStoredAnswer_ShowsEvenWithoutAQueue()
+    {
+        _library.Add("cinder/Kit/a.stl", Cube());
+        KitPageViewModel first = await Open("Kit", queue: Queue(new FakeEnricher()));
+        first.DescribeCommand.Execute(null);
+        await _queue!.WhenIdle();
 
         var again = new KitPageViewModel(_catalog, first.Kit.Id, _store, new NoImages(), _system, () => { });
 
@@ -274,15 +297,36 @@ public sealed class KitPageViewModelTests : IDisposable
         return MeshFiles.BinaryStl([.. Shapes.Cube(size).Triangles()]);
     }
 
-    private async Task<KitPageViewModel> Open(string title, Action? close = null, FakeEnricher? enricher = null)
+    private async Task<KitPageViewModel> Open(string title, Action? close = null, Func<QueueViewModel>? queue = null)
     {
         await new LibraryScanner(_catalog).ScanAsync(_library.Root, progress: null, CancellationToken.None);
         await new PreviewWorker(_catalog, _store, mainSize: 32, sheetCellSize: 24).RunAsync(progress: null, CancellationToken.None);
         long kitId = _catalog.Search("").Single(kit => kit.Title == title).Id;
-        EnrichmentRunner? runner = enricher is null
-            ? null
-            : new EnrichmentRunner(_catalog, enricher, "test", id => EnrichmentRequestBuilder.Build(_catalog, id, _ => null, _ => null));
-        return new KitPageViewModel(_catalog, kitId, _store, new NoImages(), _system, close ?? (() => { }), runner);
+        _queue = queue?.Invoke();
+        return new KitPageViewModel(_catalog, kitId, _store, new NoImages(), _system, close ?? (() => { }), _queue);
+    }
+
+    /// <summary>Makes the queue once the library is scanned; without an enricher there is no AI server.</summary>
+    private Func<QueueViewModel> Queue(FakeEnricher? enricher)
+    {
+        return () =>
+        {
+            var queue = new EnrichmentQueue(_catalog, () => enricher is null
+                ? null
+                : new EnrichmentRunner(_catalog, enricher, "test", id => EnrichmentRequestBuilder.Build(_catalog, id, _ => null, _ => null)));
+            return new QueueViewModel(queue, _catalog, summary => new KitCardViewModel(summary), new NoCovers(), _ => { });
+        };
+    }
+
+    private sealed class NoCovers : ICoverLoader
+    {
+        public void Load(IReadOnlyList<KitCardViewModel> cards)
+        {
+        }
+
+        public void LoadOne(KitCardViewModel card)
+        {
+        }
     }
 
     private sealed class NoImages : IImageLoader

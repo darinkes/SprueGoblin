@@ -147,4 +147,13 @@
   <data name="DescribedBy" xml:space="preserve">
     <value>Described by {0} on {1:d} · {2:P0} sure, by its own account</value>
   </data>
+  <data name="QueuedForAi" xml:space="preserve">
+    <value>Waiting in the AI queue.</value>
+  </data>
+  <data name="QueuedWithoutAi" xml:space="preserve">
+    <value>Waiting in the AI queue. No AI server is set up yet; choose one in the settings.</value>
+  </data>
+  <data name="RemoveFromQueue" xml:space="preserve">
+    <value>Remove from queue</value>
+  </data>
 </root>
