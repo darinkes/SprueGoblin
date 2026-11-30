@@ -57,6 +57,28 @@ public sealed class EnrichmentPromptTests
         Assert.Contains("short noun phrase (2 to 6 words)", prompt, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("Hidden cult banner bearer HB banner", "Short names in this kit: HB = Hidden Brood")]
+    [InlineData("Trio of Silk Dancers", null)]
+    [InlineData("what we printed", null)]
+    [InlineData("DG_Pike_Soldier", "Short names in this kit: DG = Dusk Guard")]
+    [InlineData("csm terminator", "Short names in this kit: CL = Cinder Legion")]
+    public void Prompt_NamesTheShortNamesTheKitUses_AndNoOthers(string title, string? expected)
+    {
+        // A list of all short names made gemma call devilettes Hidden Brood; only a kit that says HB hears it.
+        // Part file names don't count: "csm_Zerk_head" says what a Berserker was cut from, not its army.
+        string prompt = EnrichmentPrompt.Build(s_request with { Title = title, Collection = "cinder", Folder = "cinder/kit", SourceDescription = null });
+
+        if (expected is null)
+        {
+            Assert.DoesNotContain("Short names", prompt, StringComparison.Ordinal);
+        }
+        else
+        {
+            Assert.Contains(expected, prompt, StringComparison.Ordinal);
+        }
+    }
+
     [Fact]
     public void Prompt_LeavesOutWhatIsUnknown()
     {

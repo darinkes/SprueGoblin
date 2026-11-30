@@ -86,6 +86,42 @@ public static class AnswerLists
     /// <summary>What a kit is, as the library's filters show it.</summary>
     public static IReadOnlyList<string> UnitTypes { get; } = ["Infantry", "Character", "Monster", "Vehicle", "Terrain", "Bits"];
 
+    // Two letters are matched in capitals only: "we", "ts" and "sm" are also ordinary words and file name bits.
+    private static readonly (string ShortName, string Faction, bool CapitalsOnly)[] s_shortNames =
+    [
+        ("HB", "Hidden Brood", false),
+        ("CL", "Cinder Legion", false),
+        ("CogPriests", "Cog Priests", false),
+        ("DG", "Dusk Guard", true),
+        ("TS", "Tower Sons", true),
+        ("WE", "Blood Reavers", true),
+        ("EC", "Silk Revelers", true),
+        ("SM", "Star Knights", true),
+    ];
+
+    /// <summary>
+    /// The factions' short names a kit's names use, as whole words: "HB" in "Hidden cult banner bearer HB banner".
+    /// Named in the prompt for that kit only; a list of all of them made gemma see Hidden Brood everywhere.
+    /// </summary>
+    public static IReadOnlyList<(string ShortName, string Faction)> ShortNamesIn(IEnumerable<string?> texts)
+    {
+        HashSet<string> words = new(StringComparer.Ordinal);
+        foreach (string text in texts.OfType<string>())
+        {
+            foreach (string word in text.Split(WordSeparators, StringSplitOptions.RemoveEmptyEntries))
+            {
+                words.Add(word);
+            }
+        }
+
+        return [.. s_shortNames
+            .Where(entry => words.Any(word => string.Equals(word, entry.ShortName, entry.CapitalsOnly ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase)))
+            .Select(entry => (entry.ShortName, entry.Faction))];
+    }
+
+    // Everything but letters splits words: "DG_Pike-Soldier01.stl" holds "DG".
+    private static char[] WordSeparators { get; } = [.. Enumerable.Range(0, 128).Select(code => (char)code).Where(character => !char.IsAsciiLetter(character))];
+
     /// <summary>The faction as written in the list; empty when the answer names none of them.</summary>
     public static string Faction(string? answer)
     {

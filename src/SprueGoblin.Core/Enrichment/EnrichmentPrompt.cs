@@ -129,6 +129,12 @@ public static class EnrichmentPrompt
         AppendFact(prompt, "Source", request.Site);
         AppendFact(prompt, "License", request.License);
         AppendFact(prompt, "Description from the download", Shorten(request.SourceDescription, MaximumSourceDescription));
+        IReadOnlyList<(string ShortName, string Faction)> shortNames = AnswerLists.ShortNamesIn(
+            [request.Title, request.Collection, request.Folder, request.SourceDescription]);
+        if (shortNames.Count > 0)
+        {
+            AppendFact(prompt, "Short names in this kit", string.Join(", ", shortNames.Select(entry => $"{entry.ShortName} = {entry.Faction}")));
+        }
 
         prompt.AppendLine(CultureInfo.InvariantCulture, $"Parts ({request.Parts.Count}):");
         for (int index = 0; index < Math.Min(request.Parts.Count, MaximumListedParts); index++)
