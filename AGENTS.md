@@ -33,8 +33,8 @@ update the status here and there when a step is finished.
 | 0b | Take Native AOT out of the build files | done |
 | 1 | Scanner, kit grouping, SQLite catalog with full-text search, metadata from names and README files | done |
 | 2 | Mesh readers (STL, OBJ, 3MF) and the thumbnail renderer | done |
-| 3 | UI: library grid, filters, kit page; open parts in the slicer | next |
-| 4 | Claude enrichment with the Anthropic SDK: dry-run cost estimate, sample, batch run | open |
+| 3 | UI: library grid, filters, kit page; open parts in the slicer | done |
+| 4 | Claude enrichment with the Anthropic SDK: dry-run cost estimate, sample, batch run | next |
 | 5 | Extras: turntable preview, ZIP browsing, duplicate report, favourites, print log | open |
 
 What a real library looks like (measured on the maintainer's, 54 GB):
@@ -238,6 +238,17 @@ Match the maintainer's style:
   Avalonia then watches every element of every item. Name the control type
   (`TextBlock.x`). A library has thousands of parts, so measure the grid
   with a real one after list changes.
+- **Async commands rethrow on the UI thread.** CommunityToolkit's
+  `AsyncRelayCommand` rethrows even its own cancellation there, which
+  ends the app. A cancellable command catches `OperationCanceledException`
+  when its token was cancelled (see `LibraryViewModel.RefreshAsync`).
+- **Bambu Studio:** it imports only one file type at a time (STL and OBJ
+  together load nothing), and every start opens a new window instead of
+  adding to the running one.
+- **Driving the app for screenshots:** a click on an inactive window only
+  activates it; click somewhere harmless first. Never send clicks or keys
+  while a system prompt (firewall, UAC) or the maintainer may have the
+  focus.
 - **CI is untested until the repository is on GitHub:** the workflow
   builds on Windows, Linux and macOS, but has never run. Expect to fix
   small things on its first run.

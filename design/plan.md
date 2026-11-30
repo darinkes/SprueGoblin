@@ -5,7 +5,7 @@ new session can pick it up without the conversation it came from.
 [AGENTS.md](../AGENTS.md) has the conventions and the facts about real
 model libraries; this file has what to build and in which order.
 
-Status: steps 0 to 2 are done. **Step 3 is next.**
+Status: steps 0 to 3 are done. **Step 4 is next.**
 
 ## Goal
 
@@ -271,7 +271,7 @@ Where it differs from the plan above:
 - Not done: the per-kit "rotate" override. Every part seen so far stands
   with Z up.
 
-## Step 3 — UI and slicer (next)
+## Step 3 — UI and slicer (done)
 
 - **First run:** pick the model folder (folder picker from
   `TopLevel.StorageProvider`), scan with progress and cancel.
@@ -305,29 +305,32 @@ Studio or starts another window, and whether dragging files from the app
 onto the slicer works on each system. The button is the path that must
 work everywhere; dragging is an extra.
 
-**Progress** (step 3 is under way):
+**Result** (checked on Windows in the published app, screen by screen):
 
-- Done and checked in the running app: first run with the folder picker;
-  the library grid with covers (the kit's own picture, else the render
-  of its largest unsupported part), search, filters (collection,
-  creator, source, file type, supports, kind of part) and sorting; the
-  kit page with pictures, parts, selection and "Open in slicer"; clean
-  closing during a scan or render. With a fresh catalog the grid fills
-  within about 30 s: the cover parts are rendered first.
-- Done, checked by tests only so far: the settings page (model folders,
-  slicer), renaming and tagging kits, keeping the window's place.
-- Found with the real Bambu Studio: it refuses to import different file
+- First run with the folder picker; the library grid with covers (the
+  kit's own picture, else the render of its largest unsupported part),
+  search, filters (collection, creator, source, file type, supports,
+  kind of part) and sorting; the kit page with pictures, parts with
+  size and triangle count, selection, "Open in slicer" and "Show in
+  folder"; renaming and tagging kits; the settings page; the window
+  opening where it was left, with the app's colours in the title bar.
+- Speed: with a fresh catalog the grid fills within about 30 s, since
+  the cover parts are rendered first. The 578-part kit page shows its
+  tiles after 0.4 s and all previews after 1.5 s.
+- Closing during a scan or render cancels it, waits, and exits cleanly;
+  it crashed before (the command rethrows the cancellation).
+- Bambu Studio, answered by trying: it refuses to import different file
   types together ("please import multiple files with the same suffix")
   and then loads nothing, so a mixed selection sends the largest group
-  of one type and says what is left. Starting it the first time raised
-  a Windows Firewall prompt for Bambu Studio itself.
-- Open: whether a second "Open in slicer" adds to the running Bambu
-  Studio; how the grid and a 578-part kit page feel with the whole
-  library; the published app checked screen by screen; Linux and macOS.
-- Not planned before, worth doing: icons instead of the ✎, ⚙ and ←
-  characters (FluentIcons), and the dark title bar on Windows.
+  of one type and says what is left. **Every "Open in slicer" starts a
+  new Bambu Studio window**; it does not add to the running one. Its
+  first start raised a Windows Firewall prompt for Bambu Studio itself.
+- Not checked: Linux and macOS (the commands are worked out and tested
+  for them, but nothing ran there), and dragging parts onto the slicer.
+- Known weak spot: the part role guess from names, e.g. "saw drone 2
+  no base" counts as a base; step 4 lets Claude correct roles.
 
-## Step 4 — Claude enrichment
+## Step 4 — Claude enrichment (next)
 
 New project `SprueGoblin.Enrichment` with the `Anthropic` package behind
 an interface from Core. Load the `claude-api` skill first and follow its

@@ -4,9 +4,10 @@ A desktop catalog for 3D-printable miniatures: it scans a folder of
 downloaded model files, shows them with previews, makes them searchable and
 opens the parts you pick in the slicer.
 
-> Status: **early**. The scanner, the searchable catalog and the preview
-> renderer work (tested, no UI yet); the app still shows an empty window.
-> The UI comes next; the plan is in [design/plan.md](design/plan.md).
+> Status: **usable on Windows**. It scans a model folder, renders a
+> preview of every part, shows the kits as a searchable, filterable grid
+> and opens the parts you pick in Bambu Studio. Claude-made tags and
+> descriptions come next; the plan is in [design/plan.md](design/plan.md).
 
 ## Build
 
