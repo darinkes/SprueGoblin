@@ -36,4 +36,13 @@
   <data name="NoModelList" xml:space="preserve">
     <value>The server's reply is not a list of models: {0}</value>
   </data>
+  <data name="DownloadFailed" xml:space="preserve">
+    <value>The download of {0} failed: {1}</value>
+  </data>
+  <data name="DownloadIncomplete" xml:space="preserve">
+    <value>The download of {0} ended early, at {1:N0} of {2:N0} bytes. Try again to go on.</value>
+  </data>
+  <data name="DownloadDamaged" xml:space="preserve">
+    <value>{0} arrived damaged and was thrown away. Try again to download it anew.</value>
+  </data>
 </root>

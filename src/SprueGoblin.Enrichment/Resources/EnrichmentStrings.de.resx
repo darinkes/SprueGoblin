@@ -33,4 +33,13 @@
   <data name="NoModelList" xml:space="preserve">
     <value>Die Antwort des Servers ist keine Liste von Modellen: {0}</value>
   </data>
+  <data name="DownloadFailed" xml:space="preserve">
+    <value>Der Download von {0} ist fehlgeschlagen: {1}</value>
+  </data>
+  <data name="DownloadIncomplete" xml:space="preserve">
+    <value>Der Download von {0} hat bei {1:N0} von {2:N0} Bytes aufgehört. Versuch es noch mal, dann geht er weiter.</value>
+  </data>
+  <data name="DownloadDamaged" xml:space="preserve">
+    <value>{0} kam beschädigt an und wurde gelöscht. Versuch es noch mal, dann wird die Datei neu geladen.</value>
+  </data>
 </root>
