@@ -22,6 +22,9 @@ public partial class LibraryView : UserControl
     private const double HideCollectionWidth = 820;
     private const double NarrowFactionWidth = 640;
 
+    // Below this width the activity card puts its buttons under its text.
+    private const double NarrowActivityWidth = 640;
+
     private LibraryViewModel? _viewModel;
 
     public LibraryView()
@@ -30,6 +33,7 @@ public partial class LibraryView : UserControl
         // Tunnel, so Ctrl+wheel resizes the cards before the list's scroll viewer scrolls with it.
         KitList.AddHandler(PointerWheelChangedEvent, OnKitListWheel, RoutingStrategies.Tunnel);
         Header.SizeChanged += (_, e) => Header.Classes.Set("narrow", e.NewSize.Width < NarrowHeaderWidth);
+        ActivityTop.SizeChanged += (_, e) => ActivityTop.Classes.Set("narrow", e.NewSize.Width < NarrowActivityWidth);
         KitArea.SizeChanged += (_, e) => UpdateColumnClasses(e.NewSize.Width);
         AddHandler(DragDrop.DragEnterEvent, OnDragOver);
         AddHandler(DragDrop.DragOverEvent, OnDragOver);

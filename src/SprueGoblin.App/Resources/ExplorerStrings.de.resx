@@ -246,4 +246,16 @@
   <data name="KeepAiTagTooltip" xml:space="preserve">
     <value>Klick, um den Tag wegzulassen oder wieder zu behalten</value>
   </data>
+  <data name="ActivityStop" xml:space="preserve">
+    <value>Stoppen</value>
+  </data>
+  <data name="ActivityShowAdded" xml:space="preserve">
+    <value>Neue Kits zeigen</value>
+  </data>
+  <data name="ActivityDismiss" xml:space="preserve">
+    <value>Ausblenden</value>
+  </data>
+  <data name="ClearAddedFilter" xml:space="preserve">
+    <value>Wieder alle Kits zeigen</value>
+  </data>
 </root>

@@ -94,7 +94,7 @@
     <value>−{0:N0} Kits</value>
   </data>
   <data name="RemovedKeeps" xml:space="preserve">
-    <value>KI-Antworten und deine Korrekturen bleiben gespeichert und kommen zurück, wenn du es wieder hinzufügst. Deine eigenen Tags und Titel an diesen Kits sind weg.</value>
+    <value>KI-Antworten und deine Korrekturen bleiben gespeichert und sind wieder da, wenn du die Quelle erneut hinzufügst. Deine eigenen Tags und Titel an diesen Kits sind dagegen weg.</value>
   </data>
   <data name="NoNewKits" xml:space="preserve">
     <value>Keine neuen Kits gefunden.</value>

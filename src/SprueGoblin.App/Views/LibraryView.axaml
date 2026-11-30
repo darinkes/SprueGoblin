@@ -19,6 +19,93 @@
         <TextBlock Text="{Binding Name}" Foreground="{Binding Tone, Converter={x:Static views:TagBrushes.Foreground}}" />
       </Border>
     </DataTemplate>
+
+    <!-- Adding, removing or updating sources: what happens, how far it is, and afterwards what changed. Kept
+         here so the layout below stays readable. -->
+    <DataTemplate x:Key="ActivityCardTemplate" x:DataType="vm:ActivityViewModel">
+      <Border Classes="activityCard" Classes.warning="{Binding HasWarnings}" Classes.done="{Binding IsDone}">
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="14">
+          <!-- The badge says what kind of work it is while it runs, and how it went once done. -->
+          <Border Classes="activityBadge" VerticalAlignment="Top" IsVisible="{Binding !IsDone}">
+            <Panel>
+              <ic:SymbolIcon Symbol="FolderAdd" IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:ActivityKind.Add}}" />
+              <ic:SymbolIcon Symbol="FolderProhibited" IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:ActivityKind.Remove}}" />
+              <ic:SymbolIcon Symbol="ArrowSync" IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:ActivityKind.Update}}" />
+            </Panel>
+          </Border>
+          <Border Classes="activityBadge doneBadge" VerticalAlignment="Top" IsVisible="{Binding IsDone}">
+            <Panel>
+              <ic:SymbolIcon Symbol="CheckmarkCircle" IsVisible="{Binding !HasWarnings}" />
+              <ic:SymbolIcon Symbol="Warning" IsVisible="{Binding HasWarnings}" />
+            </Panel>
+          </Border>
+
+          <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+            <TextBlock Classes="activityTitle" Text="{Binding Title}" />
+            <!-- While it runs: the step, a bar, and the file at hand. -->
+            <StackPanel Spacing="3" IsVisible="{Binding IsRunning}">
+              <TextBlock Classes="muted" Text="{Binding StepText}" />
+              <ProgressBar Classes="activity" Maximum="1" Value="{Binding Progress}" IsIndeterminate="{Binding IsIndeterminate}" />
+              <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Classes="activityDetail" Text="{Binding RemainingText}" Margin="16,0,0,0"
+                           IsVisible="{Binding RemainingText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <TextBlock Classes="activityDetail" Text="{Binding Detail}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Detail}" />
+              </DockPanel>
+            </StackPanel>
+            <!-- Once done: one line per change, its sign and colour saying what kind. -->
+            <ItemsControl ItemsSource="{Binding Results}" IsVisible="{Binding IsDone}" Margin="0,4,0,0">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Spacing="4" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ActivityResultViewModel">
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                    <Panel VerticalAlignment="Top" Margin="0,1,0,0">
+                      <ic:SymbolIcon Classes="result added" Symbol="AddCircle"
+                                     IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:ActivityResultKind.Added}}" />
+                      <ic:SymbolIcon Classes="result removed" Symbol="SubtractCircle"
+                                     IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:ActivityResultKind.Removed}}" />
+                      <ic:SymbolIcon Classes="result warning" Symbol="Warning"
+                                     IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:ActivityResultKind.Warning}}" />
+                      <ic:SymbolIcon Classes="result info" Symbol="Info"
+                                     IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:ActivityResultKind.Info}}" />
+                    </Panel>
+                    <TextBlock Grid.Column="1" Classes="result" Text="{Binding Text}" TextWrapping="Wrap"
+                               Classes.added="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:ActivityResultKind.Added}}"
+                               Classes.warning="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:ActivityResultKind.Warning}}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+
+          <StackPanel Classes="activityButtons" Orientation="Horizontal" Spacing="6" VerticalAlignment="Top">
+            <Button Command="{Binding StopCommand}" IsVisible="{Binding IsRunning}"
+                    Content="{x:Static res:ExplorerStrings.ActivityStop}" AutomationProperties.Name="{x:Static res:ExplorerStrings.ActivityStop}" />
+            <Button Classes="accent" Command="{Binding ShowAddedCommand}" AutomationProperties.Name="{x:Static res:ExplorerStrings.ActivityShowAdded}">
+              <Button.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                  <Binding Path="IsDone" />
+                  <Binding Path="CanShowAdded" />
+                </MultiBinding>
+              </Button.IsVisible>
+              <StackPanel Classes="iconText">
+                <ic:SymbolIcon Symbol="Filter" />
+                <TextBlock Text="{x:Static res:ExplorerStrings.ActivityShowAdded}" FontWeight="SemiBold" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+          <!-- The way out stays in the corner, also when a narrow card moves its other buttons down. -->
+          <Button Grid.Column="3" Classes="subtle" Command="{Binding DismissCommand}" IsVisible="{Binding IsDone}" Width="32" Height="32"
+                  Padding="0" Margin="-8,0,0,0" VerticalAlignment="Top" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                  ToolTip.Tip="{x:Static res:ExplorerStrings.ActivityDismiss}" AutomationProperties.Name="{x:Static res:ExplorerStrings.ActivityDismiss}">
+            <ic:SymbolIcon Symbol="Dismiss" FontSize="16" />
+          </Button>
+        </Grid>
+      </Border>
+    </DataTemplate>
   </UserControl.Resources>
 
   <UserControl.Styles>
@@ -438,6 +525,81 @@
       <Setter Property="TextWrapping" Value="Wrap" />
       <Setter Property="LineHeight" Value="22" />
     </Style>
+
+    <!-- The activity card: a green edge while it runs and when all went well, a gold one when something needs a
+         look. Later styles win, so each state comes after the base it changes. -->
+    <Style Selector="Border.activityCard">
+      <Setter Property="Background" Value="{StaticResource PanelBrush}" />
+      <Setter Property="CornerRadius" Value="{StaticResource CardCornerRadius}" />
+      <Setter Property="BorderBrush" Value="{StaticResource GoblinGreenBrush}" />
+      <Setter Property="BorderThickness" Value="3,0,0,0" />
+      <Setter Property="Padding" Value="16,14,16,14" />
+    </Style>
+    <Style Selector="Border.activityCard.done.warning">
+      <Setter Property="BorderBrush" Value="{StaticResource TagGoldBrush}" />
+    </Style>
+    <Style Selector="Border.activityBadge">
+      <Setter Property="Width" Value="36" />
+      <Setter Property="Height" Value="36" />
+      <Setter Property="CornerRadius" Value="{StaticResource SmallCornerRadius}" />
+      <Setter Property="Background" Value="{StaticResource RaisedBrush}" />
+    </Style>
+    <Style Selector="Border.activityBadge ic|SymbolIcon">
+      <Setter Property="FontSize" Value="20" />
+      <Setter Property="Foreground" Value="{StaticResource GoblinGreenBrush}" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.activityCard.warning Border.doneBadge ic|SymbolIcon">
+      <Setter Property="Foreground" Value="{StaticResource TagGoldBrush}" />
+    </Style>
+    <Style Selector="TextBlock.activityTitle">
+      <Setter Property="FontSize" Value="{StaticResource SubtitleFontSize}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.activityDetail">
+      <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
+      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+    </Style>
+    <Style Selector="ProgressBar.activity">
+      <Setter Property="Height" Value="6" />
+      <Setter Property="MinHeight" Value="6" />
+      <Setter Property="CornerRadius" Value="3" />
+      <Setter Property="Margin" Value="0,6,0,2" />
+      <Setter Property="Foreground" Value="{StaticResource GoblinGreenBrush}" />
+      <Setter Property="Background" Value="{StaticResource RaisedBrush}" />
+    </Style>
+    <Style Selector="ic|SymbolIcon.result">
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+    </Style>
+    <Style Selector="ic|SymbolIcon.result.added">
+      <Setter Property="Foreground" Value="{StaticResource GoblinGreenBrush}" />
+    </Style>
+    <Style Selector="ic|SymbolIcon.result.warning">
+      <Setter Property="Foreground" Value="{StaticResource TagGoldBrush}" />
+    </Style>
+    <Style Selector="TextBlock.result">
+      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+    </Style>
+    <Style Selector="TextBlock.result.added">
+      <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.result.warning">
+      <Setter Property="Foreground" Value="{StaticResource TagGoldBrush}" />
+    </Style>
+    <!-- A narrow card puts its buttons under the text instead of beside it. -->
+    <Style Selector="StackPanel.activityButtons">
+      <Setter Property="Grid.Column" Value="2" />
+    </Style>
+    <Style Selector="ContentControl.narrow StackPanel.activityButtons">
+      <Setter Property="Grid.Column" Value="1" />
+      <Setter Property="Grid.Row" Value="1" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="Margin" Value="0,12,0,0" />
+    </Style>
   </UserControl.Styles>
 
   <!-- Folders and model files can be dropped anywhere in the window; the overlay on top says what will happen. -->
@@ -585,7 +747,15 @@
             <ic:SymbolIcon Symbol="Sparkle" FontSize="14" Foreground="{StaticResource GoblinGreenBrush}" VerticalAlignment="Center" />
             <TextBlock Classes="muted" Text="{Binding Queue.ProgressText}" VerticalAlignment="Center" />
           </StackPanel>
-          <TextBlock Classes="muted" Text="{Binding Status}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+          <!-- While the activity card shows the work in progress, the line leaves it to the card; a kit page has no card. -->
+          <TextBlock Classes="muted" Text="{Binding Status}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
+            <TextBlock.IsVisible>
+              <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                <Binding Path="!Activity.IsRunning" />
+                <Binding Path="CurrentKit" Converter="{x:Static ObjectConverters.IsNotNull}" />
+              </MultiBinding>
+            </TextBlock.IsVisible>
+          </TextBlock>
         </DockPanel>
       </Border>
     </StackPanel>
@@ -642,41 +812,61 @@
           </StackPanel>
         </DockPanel>
 
-        <!-- The active tag filters, each removable; only while there are any. -->
-        <WrapPanel DockPanel.Dock="Top" Margin="28,0,28,8" ItemSpacing="6" LineSpacing="6">
-          <WrapPanel.IsVisible>
-            <MultiBinding Converter="{x:Static BoolConverters.And}">
-              <Binding Path="!IsQueueShown" />
-              <Binding Path="ActiveTags.Count" Converter="{x:Static views:NumberConverters.IsNotZero}" />
-            </MultiBinding>
-          </WrapPanel.IsVisible>
-          <ItemsControl ItemsSource="{Binding ActiveTags}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <WrapPanel ItemSpacing="6" LineSpacing="6" />
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:TagViewModel">
-                <Border Classes="filterChip">
-                  <StackPanel Orientation="Horizontal" Spacing="6">
-                    <Ellipse Classes="tagDot" Fill="{Binding Tone, Converter={x:Static views:TagBrushes.Fill}}"
-                             Stroke="{Binding Tone, Converter={x:Static views:TagBrushes.Outline}}" />
-                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" FontSize="{StaticResource CaptionFontSize}" />
-                    <Button Classes="subtle" Padding="5" CornerRadius="{StaticResource PillCornerRadius}" VerticalAlignment="Center"
-                            Command="{Binding ToggleCommand}"
-                            ToolTip.Tip="{x:Static res:ExplorerStrings.RemoveTagFilter}" AutomationProperties.Name="{x:Static res:ExplorerStrings.RemoveTagFilter}">
-                      <ic:SymbolIcon Symbol="Dismiss" FontSize="12" />
-                    </Button>
-                  </StackPanel>
-                </Border>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-          <Button Classes="subtle" Content="{x:Static res:ExplorerStrings.ClearAll}" Command="{Binding ClearTagsCommand}"
-                  Height="28" Padding="10,0" VerticalContentAlignment="Center" FontSize="{StaticResource CaptionFontSize}"
-                  Foreground="{StaticResource MutedTextBrush}" />
-        </WrapPanel>
+        <!-- The active filters, each removable: "newly added" after adding sources, then the tags; only while
+             there are any, and not over the queue. -->
+        <Panel DockPanel.Dock="Top" IsVisible="{Binding !IsQueueShown}">
+          <WrapPanel Margin="28,0,28,8" ItemSpacing="6" LineSpacing="6">
+            <WrapPanel.IsVisible>
+              <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                <Binding Path="IsShowingAdded" />
+                <Binding Path="ActiveTags.Count" Converter="{x:Static views:NumberConverters.IsNotZero}" />
+              </MultiBinding>
+            </WrapPanel.IsVisible>
+            <Border Classes="filterChip" IsVisible="{Binding IsShowingAdded}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <ic:SymbolIcon Symbol="FolderAdd" FontSize="14" Foreground="{StaticResource GoblinGreenBrush}" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding AddedFilterText}" VerticalAlignment="Center" FontSize="{StaticResource CaptionFontSize}" />
+                <Button Classes="subtle" Padding="5" CornerRadius="{StaticResource PillCornerRadius}" VerticalAlignment="Center"
+                        Command="{Binding ClearAddedFilterCommand}"
+                        ToolTip.Tip="{x:Static res:ExplorerStrings.ClearAddedFilter}" AutomationProperties.Name="{x:Static res:ExplorerStrings.ClearAddedFilter}">
+                  <ic:SymbolIcon Symbol="Dismiss" FontSize="12" />
+                </Button>
+              </StackPanel>
+            </Border>
+            <ItemsControl ItemsSource="{Binding ActiveTags}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <WrapPanel ItemSpacing="6" LineSpacing="6" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:TagViewModel">
+                  <Border Classes="filterChip">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <Ellipse Classes="tagDot" Fill="{Binding Tone, Converter={x:Static views:TagBrushes.Fill}}"
+                               Stroke="{Binding Tone, Converter={x:Static views:TagBrushes.Outline}}" />
+                      <TextBlock Text="{Binding Name}" VerticalAlignment="Center" FontSize="{StaticResource CaptionFontSize}" />
+                      <Button Classes="subtle" Padding="5" CornerRadius="{StaticResource PillCornerRadius}" VerticalAlignment="Center"
+                              Command="{Binding ToggleCommand}"
+                              ToolTip.Tip="{x:Static res:ExplorerStrings.RemoveTagFilter}" AutomationProperties.Name="{x:Static res:ExplorerStrings.RemoveTagFilter}">
+                        <ic:SymbolIcon Symbol="Dismiss" FontSize="12" />
+                      </Button>
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <!-- "Clear all" clears the tags only, so it shows only with tags. -->
+            <Button Classes="subtle" Content="{x:Static res:ExplorerStrings.ClearAll}" Command="{Binding ClearTagsCommand}"
+                    Height="28" Padding="10,0" VerticalContentAlignment="Center" FontSize="{StaticResource CaptionFontSize}"
+                    Foreground="{StaticResource MutedTextBrush}"
+                    IsVisible="{Binding ActiveTags.Count, Converter={x:Static views:NumberConverters.IsNotZero}}" />
+          </WrapPanel>
+        </Panel>
+
+        <!-- Adding or removing sources shows here, above the kits, so it is in view right after a drop. -->
+        <ContentControl x:Name="ActivityTop" DockPanel.Dock="Top" Margin="28,0,28,12" IsVisible="{Binding Activity.IsVisible}"
+                        Content="{Binding Activity}" ContentTemplate="{StaticResource ActivityCardTemplate}" />
 
         <Panel>
           <!-- The kits as cards or as a details list, with the selection's actions floating above. -->
