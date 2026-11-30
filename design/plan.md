@@ -5,7 +5,7 @@ new session can pick it up without the conversation it came from.
 [AGENTS.md](../AGENTS.md) has the conventions and the facts about real
 model libraries; this file has what to build and in which order.
 
-Status: steps 0 and 0b are done. **Step 1 is next.**
+Status: steps 0, 0b and 1 are done. **Step 2 is next.**
 
 ## Goal
 
@@ -120,7 +120,7 @@ with it after 0.5 s (140 MB), so the script uses it. Single-file
 compression on top gave 61 MB but 0.7 s; not used, since downloads get
 zipped anyway.
 
-## Step 1 — Scanner, kits and catalog (next)
+## Step 1 — Scanner, kits and catalog (done)
 
 Everything in Core, written test-first (`tdd` skill). Tests build small
 libraries in temporary folders; they never read the real one.
@@ -176,7 +176,49 @@ previews attached as images; 81 junk files ignored; about 52 duplicate
 pairs), a second scan finishes in seconds, and the full-text search finds
 kits by title, creator and part name.
 
-## Step 2 — Meshes and thumbnails
+**Result** (the code is in `Core/Scanning` and `Core/Catalog`):
+
+| | Survey | Scan |
+|---|---|---|
+| Kits | about 142 | 142 (including 4 empty Cults folders) |
+| Meshes | 1,628 STL, 35 OBJ, 4 3MF | 1,628 STL, 23 OBJ, 4 3MF: 12 `.obj` files were previews too |
+| Previews named `.stl` | 528 | 528, attached as pictures |
+| Junk | 81 | 81 |
+| Duplicates | about 52 pairs | 118 sets, confirmed by full hash; 95 inside `nether_files` |
+| Time | | first scan 8 s, second 0.4 s (no file read) |
+
+Where it differs from the plan above:
+
+- One `files` table with a `kind` column instead of separate parts,
+  images and attachments tables: the incremental scan works per file, and
+  ids stay stable through upserts by path.
+- Kinds found besides the table: GIF and WebP pictures, `.DS_Store`,
+  `Thumbs.db` and `desktop.ini` as junk. STL and OBJ checks only run for
+  their extensions (they have no magic bytes); a broken `.stl` is an
+  attachment.
+- Pictures named like a part (`images\Body.png` for `files\Body.stl`)
+  belong to it too. Every size of one picture shares a key; the largest
+  is marked as the one to show.
+- A Thingiverse layout without URL (README, LICENSE, `files\`) still
+  counts as Thingiverse. A Cults kit is recognised by its folder shape, so
+  renamed outer folders work. "by @name" in a folder name and
+  "- By name" in most part names give a creator.
+- Duplicates are counted among meshes only; README and LICENSE files
+  repeat across kits by nature.
+- A code review hardened the scan against what real systems do: folders
+  it can't read (permissions, macOS privacy settings) and locked files
+  keep their catalog entries instead of counting as deleted; a library
+  that suddenly looks empty (an unmounted drive) is not saved; junk
+  folders (`__MACOSX`, `.git`, recycle bins) are never kits; cloud-only
+  OneDrive/Dropbox files are not read, since that would download them;
+  files are opened with full sharing. Roots can be forgotten
+  (`ForgetRoot`), for a library moved to another drive.
+- Not done yet: carrying the user's edits over when a kit folder is
+  renamed (the kit gets a new id). Thumbnails and enrichment results will
+  be stored by fingerprint, so they survive a rename anyway. A FIFO in a
+  Linux library would block the scan; none has been seen.
+
+## Step 2 — Meshes and thumbnails (next)
 
 New project `SprueGoblin.Meshes`.
 

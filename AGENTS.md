@@ -32,8 +32,8 @@ update the status here and there when a step is finished.
 |------|---------|--------|
 | 0 | Skeleton, build, check of the Anthropic SDK | done |
 | 0b | Take Native AOT out of the build files | done |
-| 1 | Scanner, kit grouping, SQLite catalog with full-text search, metadata from names and README files | next |
-| 2 | Mesh readers (STL, OBJ, 3MF) and the thumbnail renderer | open |
+| 1 | Scanner, kit grouping, SQLite catalog with full-text search, metadata from names and README files | done |
+| 2 | Mesh readers (STL, OBJ, 3MF) and the thumbnail renderer | next |
 | 3 | UI: library grid, filters, kit page; open parts in the slicer | open |
 | 4 | Claude enrichment with the Anthropic SDK: dry-run cost estimate, sample, batch run | open |
 | 5 | Extras: turntable preview, ZIP browsing, duplicate report, favourites, print log | open |
@@ -42,10 +42,17 @@ What a real library looks like (measured on the maintainer's, 54 GB):
 
 - Files lie about their type. Of 2,237 `.stl` files only 1,628 were
   meshes: 528 were PNG previews with the wrong extension (Thingiverse
-  downloads, in `images\`) and 81 were macOS `__MACOSX\._*` junk. Classify
-  by file header, never by extension.
+  downloads, in `images\`) and 81 were macOS `__MACOSX\._*` junk. Of 35
+  `.obj` files, 12 were previews too. Classify by file header, never by
+  extension.
 - Those PNG previews are useful: `images\card_preview_<name>.stl` is the
-  picture of `files\<name>.stl`.
+  picture of `files\<name>.stl`, and so is `images\<name>.png`.
+  `images\<hash>_preview_featured.jpg` shows the whole kit.
+- 142 kits, 1,655 meshes, 1,475 pictures. 118 sets of identical meshes,
+  95 of them "(1)" copies inside one big kit.
+- Thingiverse READMEs come in three shapes, some with Go formatting bugs
+  (`{name %!s(bool=true)}`); `ThingiverseFiles` has a sample of each in
+  its tests.
 - Meshes are big: median 8 MB, up to 440 MB and several million triangles.
   Read them as streams; never load a library into memory.
 - Fewer than half the kits ship a picture, so previews must be rendered.
@@ -85,9 +92,12 @@ src/
     ViewModels/          MainWindow
     Views/               MainWindow
     App.axaml(.cs)       Composition root: services and view models wired by hand
-  SprueGoblin.Core/      No UI. App data paths and settings; from step 1 the
-                         scanner, kit grouping, catalog and slicer launcher
-tests/SprueGoblin.Tests/ xUnit v3 tests for Core and the view models
+  SprueGoblin.Core/      No UI. App data paths and settings
+    Scanning/            File classifier, name heuristics, README readers,
+                         library layout, kit analyzer, fingerprints, scanner
+    Catalog/             CatalogDatabase: SQLite with FTS5
+tests/SprueGoblin.Tests/ xUnit v3 tests for Core and the view models;
+                         RealLibraryTests run by hand against a real library
 tools/                   publish.ps1
 design/                  plan.md: the plan, step by step
 ```
@@ -113,6 +123,16 @@ App data lives in `%LOCALAPPDATA%\SprueGoblin` (Linux:
 `~/.local/share/SprueGoblin`, macOS: `~/Library/Application Support/SprueGoblin`);
 `--data <path>` uses another folder for it, so trial runs leave the user's
 catalog and settings alone. Use both together when trying things out.
+
+`RealLibraryTests` classify, analyze and scan a real library (read-only,
+into a temporary catalog) and print the numbers. They are explicit, so
+`dotnet test` skips them:
+
+```powershell
+$env:SPRUEGOBLIN_LIBRARY = '<path>'
+dotnet build
+tests/SprueGoblin.Tests/bin/Debug/net10.0/SprueGoblin.Tests -class SprueGoblin.Tests.RealLibraryTests -explicit only -showLiveOutput
+```
 
 ## Coding Standards
 
@@ -196,6 +216,13 @@ Match the maintainer's style:
   request with a real key has been made yet). This is why the project
   dropped AOT. Should the SDK ever declare `IsAotCompatible`, AOT can come
   back: our own code stays free of reflection.
+- **"Could not read" is not "deleted".** The scanner keeps catalog
+  entries below folders it can't list and for files it can't open, and
+  doesn't save a library that suddenly shows no kits. Keep it that way
+  in anything that removes rows: user edits hang on them.
+- **Not every dot folder is junk:** the maintainer's library has a real
+  folder called `.blend`. Junk folders are a fixed list in
+  `FileClassifier.IsJunkFolder`.
 - **Slow lists from styles** (learned in a sibling app): no `ContainerQuery`
   and no `:is(Control).x` selectors where they reach the cards of a grid.
   Avalonia then watches every element of every item. Name the control type

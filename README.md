@@ -4,9 +4,9 @@ A desktop catalog for 3D-printable miniatures: it scans a folder of
 downloaded model files, shows them with previews, makes them searchable and
 opens the parts you pick in the slicer.
 
-> Status: **just started**. The app builds and shows an empty window. The
-> scanner and the catalog come next; the plan is in
-> [design/plan.md](design/plan.md).
+> Status: **early**. The scanner and the searchable catalog work (tested,
+> no UI yet); the app still shows an empty window. Previews come next; the
+> plan is in [design/plan.md](design/plan.md).
 
 ## Build
 
@@ -32,7 +32,7 @@ To try it on a model folder without touching your settings:
 | Path | What |
 |---|---|
 | `src/SprueGoblin.App` | Avalonia UI (views, view models) |
-| `src/SprueGoblin.Core` | App data and settings; later the scanner, catalog and slicer launcher |
+| `src/SprueGoblin.Core` | App data and settings, the scanner and the catalog; later the slicer launcher |
 | `tests/SprueGoblin.Tests` | xUnit v3 tests |
 | `tools/` | Publish script |
 | `design/` | The plan |
