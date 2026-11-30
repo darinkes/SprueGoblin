@@ -240,4 +240,10 @@
   <data name="AddSuggestedTag" xml:space="preserve">
     <value>Diesen Tag zum Kit hinzufügen</value>
   </data>
+  <data name="Save" xml:space="preserve">
+    <value>Speichern</value>
+  </data>
+  <data name="KeepAiTagTooltip" xml:space="preserve">
+    <value>Klick, um den Tag wegzulassen oder wieder zu behalten</value>
+  </data>
 </root>
