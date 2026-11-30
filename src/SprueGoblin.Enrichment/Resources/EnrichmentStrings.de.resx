@@ -27,4 +27,7 @@
   <data name="NotAChatCompletion" xml:space="preserve">
     <value>Die Antwort des Servers ist keine Chat-Completion: {0}</value>
   </data>
+  <data name="ContextFull" xml:space="preserve">
+    <value>Der Bausatz kam nah an die Grenze des Servers: {0:N0} von {1:N0} Tokens. Der Antwort könnten Teile fehlen, deshalb wird sie nicht gespeichert.</value>
+  </data>
 </root>

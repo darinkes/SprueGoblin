@@ -171,6 +171,13 @@ public sealed class OpenAiCompatibleEnricherTests
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
+
+            // Not Ollama: the enricher's question for Ollama's version finds nothing.
+            if (request.RequestUri!.AbsolutePath == "/api/version" && _failure is null)
+            {
+                return new HttpResponseMessage(HttpStatusCode.NotFound);
+            }
+
             Request = request;
             Body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
             return _failure is null ? _response! : throw _failure;

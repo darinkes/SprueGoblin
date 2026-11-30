@@ -30,4 +30,7 @@
     <value>The server's reply is not a chat completion: {0}</value>
     <comment>{0} is the start of the server's reply, left as it is.</comment>
   </data>
+  <data name="ContextFull" xml:space="preserve">
+    <value>The kit came close to the server's limit: {0:N0} of {1:N0} tokens. Its answer may miss parts and is not kept.</value>
+  </data>
 </root>

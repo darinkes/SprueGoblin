@@ -22,9 +22,16 @@ public sealed record OpenAiCompatibleOptions(
     string Model,
     string? ApiKey,
     string? ReasoningEffort = "none",
-    int MaximumAnswerTokens = 4000,
-    double Timeout = 600)
+    int MaximumAnswerTokens = 8000,
+    double Timeout = 600,
+    int ContextLength = OpenAiCompatibleOptions.DefaultContextLength)
 {
+    /// <summary>
+    /// Tokens of prompt and answer together. The largest sample kit needed about 8,600 with Gemma (a Qwen model
+    /// about 11,000); 16k leaves room for an answer of up to 8,000 tokens.
+    /// </summary>
+    public const int DefaultContextLength = 16384;
+
     /// <summary>
     /// The base address from what the user typed, with the closing slash that relative paths need; null unless it
     /// is an http or https address.
@@ -62,12 +69,75 @@ public sealed class OpenAiCompatibleEnricher(HttpClient http, OpenAiCompatibleOp
         return new HttpClient { Timeout = System.Threading.Timeout.InfiniteTimeSpan };
     }
 
+    // Whether the server is Ollama, asked once; null until it answered.
+    private bool? _isOllama;
+
     public async Task<KitEnrichment> EnrichAsync(EnrichmentRequest request, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        using var message = new HttpRequestMessage(HttpMethod.Post, new Uri(options.Endpoint, "chat/completions"))
+        if (await IsOllamaAsync(cancellationToken))
         {
-            Content = new ByteArrayContent(RequestBody(request)) { Headers = { ContentType = new MediaTypeHeaderValue("application/json") } },
+            string ollamaAnswer = await PostAsync(new Uri(ServerRoot, "api/chat"), OllamaRequestBody(request), cancellationToken);
+            return EnrichmentPrompt.ReadAnswer(ReadOllamaContent(ollamaAnswer), request);
+        }
+
+        string body = await PostAsync(new Uri(options.Endpoint, "chat/completions"), RequestBody(request), cancellationToken);
+        return EnrichmentPrompt.ReadAnswer(ReadContent(body), request);
+    }
+
+    /// <summary>The server's address without "/v1/", where Ollama's own API lives.</summary>
+    private Uri ServerRoot => new(options.Endpoint, "../");
+
+    /// <summary>
+    /// Whether the server is Ollama, which answers /api/version. Its OpenAI API can't set the context length, and
+    /// its default on an 11 GB card is 4,096 tokens: most kits' prompts were cut without a word. An unreachable
+    /// server is asked again next time.
+    /// </summary>
+    private async Task<bool> IsOllamaAsync(CancellationToken cancellationToken)
+    {
+        if (_isOllama is { } known)
+        {
+            return known;
+        }
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(10));
+        try
+        {
+            using HttpResponseMessage response = await http.GetAsync(new Uri(ServerRoot, "api/version"), timeout.Token);
+            string body = await response.Content.ReadAsStringAsync(timeout.Token);
+            _isOllama = response.IsSuccessStatusCode && HasVersion(body);
+            return _isOllama.Value;
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return false;
+        }
+        catch (HttpRequestException)
+        {
+            return false;
+        }
+    }
+
+    private static bool HasVersion(string body)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(body);
+            return document.RootElement.ValueKind == JsonValueKind.Object && document.RootElement.TryGetProperty("version", out _);
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Sends a request and returns the answer's body; failures become <see cref="EnrichmentException"/>.</summary>
+    private async Task<string> PostAsync(Uri url, byte[] requestBody, CancellationToken cancellationToken)
+    {
+        using var message = new HttpRequestMessage(HttpMethod.Post, url)
+        {
+            Content = new ByteArrayContent(requestBody) { Headers = { ContentType = new MediaTypeHeaderValue("application/json") } },
         };
         if (!string.IsNullOrEmpty(options.ApiKey))
         {
@@ -95,7 +165,78 @@ public sealed class OpenAiCompatibleEnricher(HttpClient http, OpenAiCompatibleOp
             throw new EnrichmentException(Format(EnrichmentStrings.ServerUnreachable, e.Message), e);
         }
 
-        return EnrichmentPrompt.ReadAnswer(ReadContent(body), request);
+        return body;
+    }
+
+    /// <summary>Ollama's own chat request: context length, answer cap and "no thinking" can be set here.</summary>
+    private byte[] OllamaRequestBody(EnrichmentRequest request)
+    {
+        using var stream = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(stream))
+        {
+            writer.WriteStartObject();
+            writer.WriteString("model", options.Model);
+            writer.WriteBoolean("stream", false);
+            writer.WriteBoolean("think", false);
+            writer.WritePropertyName("format");
+            writer.WriteRawValue(EnrichmentPrompt.AnswerSchema);
+            writer.WriteStartObject("options");
+            writer.WriteNumber("temperature", 0);
+            writer.WriteNumber("num_ctx", options.ContextLength);
+            writer.WriteNumber("num_predict", options.MaximumAnswerTokens);
+            writer.WriteEndObject();
+
+            writer.WriteStartArray("messages");
+            writer.WriteStartObject();
+            writer.WriteString("role", "user");
+            writer.WriteString("content", EnrichmentPrompt.Build(request));
+            writer.WriteStartArray("images");
+            foreach (EnrichmentPicture picture in request.Pictures)
+            {
+                writer.WriteStringValue(Convert.ToBase64String(picture.Content));
+            }
+
+            writer.WriteEndArray();
+            writer.WriteEndObject();
+            writer.WriteEndArray();
+            writer.WriteEndObject();
+        }
+
+        return stream.ToArray();
+    }
+
+    /// <summary>
+    /// The answer's text from Ollama. An answer cut off at the cap, or a kit that came close to the context length,
+    /// is no answer: Ollama drops what does not fit without saying so.
+    /// </summary>
+    private string ReadOllamaContent(string body)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(body);
+            JsonElement root = document.RootElement;
+            if (root.TryGetProperty("done_reason", out JsonElement reason) && reason.GetString() == "length")
+            {
+                throw new EnrichmentException(EnrichmentStrings.AnswerCutOff);
+            }
+
+            int used = Count(root, "prompt_eval_count") + Count(root, "eval_count");
+            if (used >= options.ContextLength * 0.95)
+            {
+                throw new EnrichmentException(Format(EnrichmentStrings.ContextFull, used, options.ContextLength));
+            }
+
+            return root.GetProperty("message").GetProperty("content").GetString() ?? "";
+        }
+        catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException)
+        {
+            throw new EnrichmentException(Format(EnrichmentStrings.NotAChatCompletion, Shorten(body)), e);
+        }
+    }
+
+    private static int Count(JsonElement root, string name)
+    {
+        return root.TryGetProperty(name, out JsonElement count) && count.TryGetInt32(out int value) ? value : 0;
     }
 
     /// <summary>Written by hand: the request is small and fixed, and the schema goes in as it is.</summary>
