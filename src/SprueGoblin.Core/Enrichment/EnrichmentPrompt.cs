@@ -174,10 +174,11 @@ public static class EnrichmentPrompt
             throw new EnrichmentException(EnrichmentStrings.EmptyAnswer);
         }
 
+        string proxy = Proxy(parsed.ProxyFor);
         return new KitEnrichment(
             Faction: AnswerLists.Faction(parsed.Faction),
-            UnitType: AnswerLists.UnitType(parsed.UnitType),
-            ProxyFor: Proxy(parsed.ProxyFor),
+            UnitType: AnswerLists.UnitTypeOfDataSheet(proxy) ?? AnswerLists.UnitType(parsed.UnitType),
+            ProxyFor: proxy,
             Description: parsed.Description?.Trim() ?? "",
             Tags: CleanTags(parsed.Tags),
             IsNsfw: parsed.Nsfw,

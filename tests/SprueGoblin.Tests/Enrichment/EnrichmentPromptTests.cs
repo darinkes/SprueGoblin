@@ -208,6 +208,25 @@ public sealed class EnrichmentPromptTests
     }
 
     [Theory]
+    [InlineData("Lord of Storms", "Character", "Monster")]
+    [InlineData("lord of storms", "Character", "Monster")]
+    [InlineData("Devil Prince of Nettle", "Character", "Monster")]
+    [InlineData("Hearth Golem", "Monster", "Vehicle")]
+    [InlineData("Cinder Walker", "Bits", "Vehicle")]
+    [InlineData("Melders", "Vehicle", "Infantry")]
+    [InlineData("Lord of Discord on Steel Spider", "Vehicle", "Character")]
+    [InlineData("Pike Goblins", "Bits", "Infantry")]
+    [InlineData("Some Remix", "Bits", "Bits")]
+    [InlineData("", "Infantry", "Infantry")]
+    public void AKnownDataSheet_SettlesTheUnitType(string proxy, string answered, string expected)
+    {
+        // Five prompt wordings each fixed two kits and broke as many; a table of plain cases can't break others.
+        string answer = $$"""{"faction":"","unit_type":"{{answered}}","proxy_for":"{{proxy}}","description":"","tags":[],"nsfw":false,"confidence":0.5,"parts":[]}""";
+
+        Assert.Equal(expected, EnrichmentPrompt.ReadAnswer(answer, s_request).UnitType);
+    }
+
+    [Theory]
     [InlineData("Infantry", "Infantry")]
     [InlineData("monster", "Monster")]
     [InlineData("Troops", "")]

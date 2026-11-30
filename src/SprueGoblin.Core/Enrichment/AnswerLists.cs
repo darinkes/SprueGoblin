@@ -86,6 +86,80 @@ public static class AnswerLists
     /// <summary>What a kit is, as the library's filters show it.</summary>
     public static IReadOnlyList<string> UnitTypes { get; } = ["Infantry", "Character", "Monster", "Vehicle", "Terrain", "Bits"];
 
+    // Data sheets whose unit type is beyond doubt. gemma named them right as the proxy and still called a Lord of
+    // Change a Character and a Hearth Golem a Monster; five prompt wordings that fixed this broke as many other answers.
+    private static readonly Dictionary<string, string> s_unitTypeOfDataSheet = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Lord of Storms"] = "Monster",
+        ["Brass Behemoth"] = "Monster",
+        ["Great Bloated One"] = "Monster",
+        ["Keeper of Silk"] = "Monster",
+        ["Scorchbrand"] = "Monster",
+        ["Twin-head Seer"] = "Monster",
+        ["Rain Lord"] = "Monster",
+        ["Silk Duelist"] = "Monster",
+        ["Hearth Golem"] = "Vehicle",
+        ["Crawler Engine"] = "Vehicle",
+        ["Forge Beast"] = "Vehicle",
+        ["Mauler Beast"] = "Vehicle",
+        ["Soul Mill"] = "Vehicle",
+        ["Hell Wyvern"] = "Vehicle",
+        ["Venom Spider"] = "Vehicle",
+        ["Pikeburst Crawler"] = "Vehicle",
+        ["Fetid Fly-drone"] = "Vehicle",
+        ["Mire Hauler"] = "Vehicle",
+        ["Cinder Rhino"] = "Vehicle",
+        ["Cinder Predator"] = "Vehicle",
+        ["Cinder Siege Tank"] = "Vehicle",
+        ["Melders"] = "Infantry",
+        ["Heavy Gunners"] = "Infantry",
+        ["Pike Goblins"] = "Infantry",
+        ["Peat Walkers"] = "Infantry",
+        ["Cinder Cutthroats"] = "Infantry",
+        ["Cutthroat Mob"] = "Infantry",
+        ["Cinder Heavy Knights"] = "Infantry",
+        ["Legionaries"] = "Infantry",
+        ["Brass Soldiers"] = "Infantry",
+        ["Kiln Berserkers"] = "Infantry",
+        ["Rot Heavy Knights"] = "Infantry",
+        ["Shroud Heavy Knights"] = "Infantry",
+        ["Bladelings"] = "Infantry",
+        ["Pikebearers"] = "Infantry",
+        ["Pink Imps"] = "Infantry",
+        ["Silk Dancers"] = "Infantry",
+        ["Cinder Lord"] = "Character",
+        ["Lord of Discord on Steel Spider"] = "Character",
+        ["Fly Herald"] = "Character",
+        ["Warlord of Ash"] = "Character",
+    };
+
+    /// <summary>
+    /// The unit type of a proxy that is a well-known data sheet, also in the singular ("Melder"); null for any
+    /// other proxy, whose unit type the model's answer decides. Walkers are vehicles, devil princes monsters.
+    /// </summary>
+    public static string? UnitTypeOfDataSheet(string proxy)
+    {
+        string name = proxy.Trim();
+        if (name.Length == 0)
+        {
+            return null;
+        }
+
+        if (s_unitTypeOfDataSheet.TryGetValue(name, out string? unitType) || s_unitTypeOfDataSheet.TryGetValue(name + "s", out unitType))
+        {
+            return unitType;
+        }
+
+        if (name.Contains("Walker", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Vehicle";
+        }
+
+        bool isDevilPrince = name.StartsWith("Devil Prince", StringComparison.OrdinalIgnoreCase)
+            || name.StartsWith("Demon Prince", StringComparison.OrdinalIgnoreCase);
+        return isDevilPrince ? "Monster" : null;
+    }
+
     // Two letters are matched in capitals only: "we", "ts" and "sm" are also ordinary words and file name bits.
     private static readonly (string ShortName, string Faction, bool CapitalsOnly)[] s_shortNames =
     [
