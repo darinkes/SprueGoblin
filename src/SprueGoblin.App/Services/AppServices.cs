@@ -110,6 +110,7 @@ public sealed class AppServices : IDisposable
         Settings.SlicerPath = result.SlicerPath;
         Settings.AiEndpoint = result.AiEndpoint;
         Settings.AiModel = result.AiModel;
+        Settings.Language = result.Language;
         SaveSettings();
         foreach (string folder in removed)
         {

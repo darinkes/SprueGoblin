@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SprueGoblin.App.Resources;
@@ -12,7 +13,17 @@ namespace SprueGoblin.App.ViewModels;
 /// <param name="SlicerPath">The chosen slicer; null for Bambu Studio where it is usually installed.</param>
 /// <param name="AiEndpoint">The AI server's address as typed, trimmed; null for none.</param>
 /// <param name="AiModel">The model on that server, trimmed; null for none.</param>
-public sealed record SettingsResult(IReadOnlyList<string> LibraryFolders, string? SlicerPath, string? AiEndpoint = null, string? AiModel = null);
+/// <param name="Language">The language of the user interface ("en", "de"); null follows the system.</param>
+public sealed record SettingsResult(
+    IReadOnlyList<string> LibraryFolders,
+    string? SlicerPath,
+    string? AiEndpoint = null,
+    string? AiModel = null,
+    string? Language = null);
+
+/// <summary>One entry of the language list.</summary>
+/// <param name="Code">"en" or "de"; null for the system's language.</param>
+public sealed record LanguageChoice(string? Code, string Label);
 
 /// <summary>The settings page: model folders, the slicer and the AI server. Changes are handed over when it closes.</summary>
 public sealed partial class SettingsViewModel : ObservableObject
@@ -21,21 +32,40 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly IFilePicker _filePicker;
     private readonly bool _defaultSlicerFound;
     private readonly Action<SettingsResult> _close;
+    private readonly CultureInfo _systemLanguage;
+    private readonly CultureInfo _currentLanguage;
+    private readonly Action? _restart;
 
     /// <param name="slicerFound">Whether Bambu Studio is installed where it usually is.</param>
     /// <param name="sessionFolder">The model folder given with --folder for this session, if any.</param>
+    /// <param name="systemLanguage">The system's display language; English when not given.</param>
+    /// <param name="currentLanguage">The language the interface runs in now; English when not given.</param>
+    /// <param name="restart">Restarts the app, after the settings have been handed over.</param>
     public SettingsViewModel(
         AppSettings settings,
         IFolderPicker folderPicker,
         IFilePicker filePicker,
         bool slicerFound,
         string? sessionFolder,
-        Action<SettingsResult> close)
+        Action<SettingsResult> close,
+        CultureInfo? systemLanguage = null,
+        CultureInfo? currentLanguage = null,
+        Action? restart = null)
     {
         _folderPicker = folderPicker;
         _filePicker = filePicker;
         _defaultSlicerFound = slicerFound;
         _close = close;
+        _systemLanguage = systemLanguage ?? UiLanguage.Supported[0];
+        _currentLanguage = currentLanguage ?? UiLanguage.Supported[0];
+        _restart = restart;
+        Languages =
+        [
+            new LanguageChoice(null, Texts.Format(SettingsStrings.LanguageSystem, UiLanguage.Resolve(null, _systemLanguage).NativeName)),
+            new LanguageChoice("en", "English"),
+            new LanguageChoice("de", "Deutsch"),
+        ];
+        SelectedLanguage = Languages.FirstOrDefault(choice => choice.Code == settings.Language) ?? Languages[0];
         Folders = [.. settings.LibraryFolders];
         SlicerPath = settings.SlicerPath;
         AiEndpoint = settings.AiEndpoint ?? "";
@@ -97,6 +127,27 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
     }
 
+    /// <summary>The system's language first, then each language in its own name, as language lists usually do.</summary>
+    public IReadOnlyList<LanguageChoice> Languages { get; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NeedsRestart))]
+    [NotifyCanExecuteChangedFor(nameof(RestartCommand))]
+    public partial LanguageChoice SelectedLanguage { get; set; }
+
+    /// <summary>The chosen language differs from the one the interface runs in; it applies after a restart.</summary>
+    public bool NeedsRestart => !UiLanguage.Resolve(SelectedLanguage.Code, _systemLanguage).Equals(_currentLanguage);
+
+    private bool CanRestart => NeedsRestart && _restart is not null;
+
+    /// <summary>Hands the settings over, so the new language is saved, and starts SprueGoblin again.</summary>
+    [RelayCommand(CanExecute = nameof(CanRestart))]
+    private void Restart()
+    {
+        Close();
+        _restart?.Invoke();
+    }
+
     [RelayCommand]
     private async Task AddFolderAsync()
     {
@@ -133,7 +184,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private void Close()
     {
-        _close(new SettingsResult([.. Folders], SlicerPath, NullIfEmpty(AiEndpoint), NullIfEmpty(AiModel)));
+        _close(new SettingsResult([.. Folders], SlicerPath, NullIfEmpty(AiEndpoint), NullIfEmpty(AiModel), SelectedLanguage.Code));
     }
 
     private static string? NullIfEmpty(string text)

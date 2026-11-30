@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -29,6 +30,11 @@ public partial class App : Application
             string[] args = desktop.Args ?? [];
             string? dataDirectory = GetArgument(args, "--data");
             AppPaths paths = dataDirectory is null ? AppPaths.Default : new AppPaths(dataDirectory);
+
+            // Every view model and view reads its texts when it is created, so the language is set before any
+            // of them exists; the settings file is read once just for it.
+            string? savedLanguage = SettingsStore.Load(paths.SettingsPath).Language;
+            UiLanguage.Apply(UiLanguage.Resolve(savedLanguage, UiLanguage.SystemLanguage));
 
             var services = new AppServices(paths)
             {
@@ -62,11 +68,29 @@ public partial class App : Application
                 services.SaveSettings();
             }
 
+            // A new language needs a restart: closing goes through the usual clean-up first, and the new instance
+            // starts once the catalog is closed (see Exit below).
+            bool restartRequested = false;
+            void Restart()
+            {
+                restartRequested = true;
+                window.Close();
+            }
+
             var folderPicker = new FolderPicker(() => window);
             SettingsViewModel CreateSettings(Action<SettingsResult> close)
             {
                 bool slicerFound = SlicerCommands.Open(new SystemEnvironment(), slicerPath: null, []) is not null;
-                return new SettingsViewModel(services.Settings, folderPicker, new FilePicker(() => window), slicerFound, services.SessionLibraryFolder, close);
+                return new SettingsViewModel(
+                    services.Settings,
+                    folderPicker,
+                    new FilePicker(() => window),
+                    slicerFound,
+                    services.SessionLibraryFolder,
+                    close,
+                    UiLanguage.SystemLanguage,
+                    UiLanguage.Current,
+                    Restart);
             }
 
             var viewModel = new MainWindowViewModel(
@@ -100,6 +124,10 @@ public partial class App : Application
                 services.Settings.MainWindow = placement.Current;
                 services.SaveSettings();
                 services.Dispose();
+                if (restartRequested && Environment.ProcessPath is { } executable)
+                {
+                    Process.Start(new ProcessStartInfo(executable, args) { UseShellExecute = false });
+                }
             };
         }
 

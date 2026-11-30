@@ -21,6 +21,9 @@ public sealed class AppSettings
     /// <summary>The model on that server, e.g. "qwen3.5:35b-a3b".</summary>
     public string? AiModel { get; set; }
 
+    /// <summary>The language of the user interface, "en" or "de"; null follows the system's language.</summary>
+    public string? Language { get; set; }
+
     /// <summary>The width the library's cards aim for; null for the default.</summary>
     public double? CardWidth { get; set; }
 

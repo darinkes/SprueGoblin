@@ -133,6 +133,36 @@
             </StackPanel>
           </StackPanel>
         </Border>
+
+        <Border Classes="card">
+          <StackPanel Spacing="10">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <Border Classes="badge">
+                <ic:SymbolIcon Symbol="LocalLanguage" FontSize="18" Foreground="{StaticResource GoblinGreenBrush}" />
+              </Border>
+              <TextBlock Classes="section" Text="{x:Static res:SettingsStrings.Language}" />
+            </StackPanel>
+            <ComboBox ItemsSource="{Binding Languages}" SelectedItem="{Binding SelectedLanguage}" MinWidth="260"
+                      AutomationProperties.Name="{x:Static res:SettingsStrings.Language}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:LanguageChoice">
+                  <TextBlock Text="{Binding Label}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <!-- Texts are read when a view is created, so a new language waits for the next start. -->
+            <DockPanel IsVisible="{Binding NeedsRestart}">
+              <Button DockPanel.Dock="Right" Classes="accent" Command="{Binding RestartCommand}" Margin="16,0,0,0"
+                      VerticalAlignment="Center" AutomationProperties.Name="{x:Static res:SettingsStrings.RestartNow}">
+                <StackPanel Classes="iconText">
+                  <ic:SymbolIcon Symbol="ArrowClockwise" />
+                  <TextBlock Text="{x:Static res:SettingsStrings.RestartNow}" FontWeight="SemiBold" />
+                </StackPanel>
+              </Button>
+              <TextBlock Classes="muted" Text="{x:Static res:SettingsStrings.LanguageRestartNote}" VerticalAlignment="Center" />
+            </DockPanel>
+          </StackPanel>
+        </Border>
       </StackPanel>
     </ScrollViewer>
   </DockPanel>

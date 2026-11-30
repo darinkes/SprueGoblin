@@ -1,3 +1,4 @@
+using System.Globalization;
 using SprueGoblin.App.Services;
 using SprueGoblin.App.ViewModels;
 using SprueGoblin.Core;
@@ -116,6 +117,72 @@ public sealed class SettingsViewModelTests
         var viewModel = new SettingsViewModel(new AppSettings(), new QueuedPicker(), new QueuedFilePicker(), slicerFound: true, "/tmp/test", _ => { });
 
         Assert.Contains("/tmp/test", viewModel.SessionNote, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Languages_OfferTheSystemsLanguageFirst_InItsOwnName()
+    {
+        SettingsViewModel viewModel = CreateWithLanguages(new AppSettings(), system: "de-DE", current: "de");
+
+        Assert.Equal([null, "en", "de"], viewModel.Languages.Select(choice => choice.Code));
+        Assert.Equal("Same as the system (Deutsch)", viewModel.Languages[0].Label);
+        Assert.Null(viewModel.SelectedLanguage.Code);
+    }
+
+    [Fact]
+    public void Languages_StartAtTheSavedChoice()
+    {
+        SettingsViewModel viewModel = CreateWithLanguages(new AppSettings { Language = "en" }, system: "de-DE", current: "en");
+
+        Assert.Equal("en", viewModel.SelectedLanguage.Code);
+        Assert.False(viewModel.NeedsRestart);
+    }
+
+    [Fact]
+    public void NeedsRestart_OnlyWhenTheChoiceChangesTheLanguage()
+    {
+        SettingsViewModel viewModel = CreateWithLanguages(new AppSettings(), system: "de-DE", current: "de");
+
+        viewModel.SelectedLanguage = viewModel.Languages.Single(choice => choice.Code == "de");
+        Assert.False(viewModel.NeedsRestart);
+
+        viewModel.SelectedLanguage = viewModel.Languages.Single(choice => choice.Code == "en");
+        Assert.True(viewModel.NeedsRestart);
+    }
+
+    [Fact]
+    public void Restart_HandsOverTheLanguageFirst_ThenRestarts()
+    {
+        List<string> steps = [];
+        var viewModel = new SettingsViewModel(
+            new AppSettings(),
+            new QueuedPicker(),
+            new QueuedFilePicker(),
+            slicerFound: true,
+            sessionFolder: null,
+            result => steps.Add("close " + result.Language),
+            CultureInfo.GetCultureInfo("en-GB"),
+            CultureInfo.GetCultureInfo("en"),
+            () => steps.Add("restart"));
+        viewModel.SelectedLanguage = viewModel.Languages.Single(choice => choice.Code == "de");
+
+        viewModel.RestartCommand.Execute(null);
+
+        Assert.Equal(["close de", "restart"], steps);
+    }
+
+    private static SettingsViewModel CreateWithLanguages(AppSettings settings, string system, string current)
+    {
+        return new SettingsViewModel(
+            settings,
+            new QueuedPicker(),
+            new QueuedFilePicker(),
+            slicerFound: true,
+            sessionFolder: null,
+            _ => { },
+            CultureInfo.GetCultureInfo(system),
+            CultureInfo.GetCultureInfo(current),
+            () => { });
     }
 
     private static SettingsViewModel Create(AppSettings settings, QueuedPicker? picker = null)
