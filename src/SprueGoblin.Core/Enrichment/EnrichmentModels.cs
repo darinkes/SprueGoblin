@@ -27,6 +27,12 @@ public sealed record EnrichmentRequest(
     /// unit type, proxy and tags stay English, so filters work in every language; gemma mixed languages in tags.
     /// </summary>
     public string AnswerLanguage { get; init; } = "English";
+
+    /// <summary>
+    /// The kit's folder in the library, e.g. "cinder/Dusk Guard/Pike goblins": people sort their downloads by army,
+    /// so the folders above the kit often name its faction. Empty for a loose file at the top.
+    /// </summary>
+    public string Folder { get; init; } = "";
 }
 
 /// <param name="Name">The part's path inside the kit, as in the request.</param>

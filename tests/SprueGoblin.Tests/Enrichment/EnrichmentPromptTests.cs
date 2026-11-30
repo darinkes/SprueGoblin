@@ -140,6 +140,59 @@ public sealed class EnrichmentPromptTests
     }
 
     [Fact]
+    public void Schema_AllowsOnlyTheListedFactionsAndUnitTypes()
+    {
+        // Free text split one god's devils into "Kiln", "Cinder" and "Cinder Devils (Kiln)".
+        using var schema = System.Text.Json.JsonDocument.Parse(EnrichmentPrompt.AnswerSchema);
+        System.Text.Json.JsonElement properties = schema.RootElement.GetProperty("properties");
+
+        string?[] factions = [.. properties.GetProperty("faction").GetProperty("enum").EnumerateArray().Select(name => name.GetString())];
+        string?[] unitTypes = [.. properties.GetProperty("unit_type").GetProperty("enum").EnumerateArray().Select(name => name.GetString())];
+
+        Assert.Equal(["", .. AnswerLists.Factions], factions);
+        Assert.Equal(["", .. AnswerLists.UnitTypes], unitTypes);
+        Assert.Contains("Cinder Devils (Kiln)", factions);
+        Assert.Contains("Storm Guard", factions);
+        Assert.Equal(AnswerLists.Factions.Count, AnswerLists.Factions.Distinct().Count());
+    }
+
+    [Theory]
+    [InlineData("Dusk Guard", "Dusk Guard")]
+    [InlineData(" dusk guard ", "Dusk Guard")]
+    [InlineData("cinder devils (nettle)", "Cinder Devils (Nettle)")]
+    [InlineData("Kiln", "")]
+    [InlineData("Nettle Devils", "")]
+    [InlineData("", "")]
+    public void Answer_KeepsOnlyAListedFaction(string answered, string expected)
+    {
+        // A server that ignores the schema may answer anything; an odd name would make a filter of its own.
+        string answer = $$"""{"faction":"{{answered}}","unit_type":"","proxy_for":"","description":"","tags":[],"nsfw":false,"confidence":0.5,"parts":[]}""";
+
+        Assert.Equal(expected, EnrichmentPrompt.ReadAnswer(answer, s_request).Faction);
+    }
+
+    [Theory]
+    [InlineData("Infantry", "Infantry")]
+    [InlineData("monster", "Monster")]
+    [InlineData("Troops", "")]
+    public void Answer_KeepsOnlyAListedUnitType(string answered, string expected)
+    {
+        string answer = $$"""{"faction":"","unit_type":"{{answered}}","proxy_for":"","description":"","tags":[],"nsfw":false,"confidence":0.5,"parts":[]}""";
+
+        Assert.Equal(expected, EnrichmentPrompt.ReadAnswer(answer, s_request).UnitType);
+    }
+
+    [Fact]
+    public void Prompt_ListsTheFactions_AndNamesTheKitsFolders()
+    {
+        string prompt = EnrichmentPrompt.Build(s_request with { Folder = "cinder_soldier_generic/Nettle/Grimy Remix Squad" });
+
+        Assert.Contains("Cinder Devils (Tempest)", prompt, StringComparison.Ordinal);
+        Assert.Contains("Folder: cinder_soldier_generic/Nettle/Grimy Remix Squad", prompt, StringComparison.Ordinal);
+        Assert.Contains("Folder names often name the faction", prompt, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void AnswerInACodeFence_IsStillRead()
     {
         // Some servers ignore the schema and wrap the JSON in Markdown.

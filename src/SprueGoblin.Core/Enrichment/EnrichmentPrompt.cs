@@ -33,8 +33,8 @@ public static class EnrichmentPrompt
         {
           "type": "object",
           "properties": {
-            "faction": { "type": "string" },
-            "unit_type": { "type": "string" },
+            "faction": { "type": "string", "enum": [{{EnumValues(["", .. AnswerLists.Factions])}}] },
+            "unit_type": { "type": "string", "enum": [{{EnumValues(["", .. AnswerLists.UnitTypes])}}] },
             "proxy_for": { "type": "string" },
             "description": { "type": "string" },
             "tags": { "type": "array", "items": { "type": "string" } },
@@ -46,7 +46,7 @@ public static class EnrichmentPrompt
                 "type": "object",
                 "properties": {
                   "number": { "type": "integer" },
-                  "role": { "type": "string", "enum": [{{string.Join(", ", s_roles.Select(role => $"\"{role}\""))}}] },
+                  "role": { "type": "string", "enum": [{{EnumValues(s_roles)}}] },
                   "description": { "type": "string" }
                 },
                 "required": ["number", "role", "description"],
@@ -67,12 +67,13 @@ public static class EnrichmentPrompt
             Below are the facts of one downloaded kit and pictures of its main parts, each rendered in plain grey
             from four sides (front, front left, front right, back). Pictures that came with the kit may follow.
             Answer with JSON:
-            - faction: the most specific faction. For Cinder name the army of the god: Dusk Guard, Tower Sons,
-              Blood Reavers or Silk Revelers for soldiers of Nettle, Tempest, Kiln or Silk (Peat Walkers and
-              Pike Goblins are Dusk Guard, not devils); "Cinder Devils
-              (Nettle)" and so on for devils; "Cinder Legion" for soldiers of no single god. Devils of change
-              and sorcery belong to Tempest, of pike and decay to Nettle, of blood and skulls to Kiln, of excess
-              to Silk. Empty if unclear.
+            - faction: the most specific faction from the list below; empty if unclear or none fits. For Cinder name
+              the army of the god: Dusk Guard, Tower Sons, Blood Reavers or Silk Revelers for soldiers of
+              Nettle, Tempest, Kiln or Silk (Peat Walkers and Pike Goblins are Dusk Guard, not devils);
+              "Cinder Devils (Nettle)" and so on for devils of one god, in both games; "Cinder Devils" for devils
+              of several gods or of none; "Cinder Legion" for soldiers of no single god. Devils of change and
+              sorcery belong to Tempest, of pike and decay to Nettle, of blood and skulls to Kiln, of excess to
+              Silk. Folder names often name the faction: trust them when the pictures agree.
             - unit_type: Infantry, Character, Monster, Vehicle, Terrain or Bits. Bits means mostly loose parts for
               building and converting rather than ready miniatures.
             - proxy_for: the official unit of that same faction this kit can stand in for; empty if none fits.
@@ -90,6 +91,7 @@ public static class EnrichmentPrompt
               is (arm, leg, head, body, backpack), that is its role. "model" is a complete miniature in one file,
               "other" anything that fits no role.
             """);
+        prompt.AppendLine(CultureInfo.InvariantCulture, $"Factions: {string.Join(", ", AnswerLists.Factions)}.");
 
         if (request.AnswerLanguage != "English")
         {
@@ -117,6 +119,7 @@ public static class EnrichmentPrompt
         prompt.AppendLine("Facts:");
         AppendFact(prompt, "Title", request.Title);
         AppendFact(prompt, "Collection folder", request.Collection);
+        AppendFact(prompt, "Folder", request.Folder);
         AppendFact(prompt, "Creator", request.Creator);
         AppendFact(prompt, "Source", request.Site);
         AppendFact(prompt, "License", request.License);
@@ -161,14 +164,20 @@ public static class EnrichmentPrompt
         }
 
         return new KitEnrichment(
-            Faction: parsed.Faction?.Trim() ?? "",
-            UnitType: parsed.UnitType?.Trim() ?? "",
+            Faction: AnswerLists.Faction(parsed.Faction),
+            UnitType: AnswerLists.UnitType(parsed.UnitType),
             ProxyFor: parsed.ProxyFor?.Trim() ?? "",
             Description: parsed.Description?.Trim() ?? "",
             Tags: CleanTags(parsed.Tags),
             IsNsfw: parsed.Nsfw,
             Confidence: Math.Clamp(parsed.Confidence, 0, 1),
             Parts: MatchParts(parsed.Parts, request.Parts));
+    }
+
+    /// <summary>The names as JSON strings for an "enum"; none of them holds a quote or a backslash.</summary>
+    private static string EnumValues(IEnumerable<string> names)
+    {
+        return string.Join(", ", names.Select(name => $"\"{name}\""));
     }
 
     private static void AppendFact(StringBuilder prompt, string label, string? value)

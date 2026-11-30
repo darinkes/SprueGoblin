@@ -50,7 +50,20 @@ public static class EnrichmentRequestBuilder
             pictures)
         {
             AnswerLanguage = answerLanguage,
+            Folder = Folder(kit),
         };
+    }
+
+    /// <summary>A loose file's kit path is the file itself; its folder is what lies above it.</summary>
+    private static string Folder(CatalogKit kit)
+    {
+        if (!kit.IsLooseFile)
+        {
+            return kit.RelativePath;
+        }
+
+        int lastSlash = kit.RelativePath.LastIndexOf('/');
+        return lastSlash < 0 ? "" : kit.RelativePath[..lastSlash];
     }
 
     /// <summary>

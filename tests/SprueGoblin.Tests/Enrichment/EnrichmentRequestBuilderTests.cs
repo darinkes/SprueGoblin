@@ -38,6 +38,7 @@ public sealed class EnrichmentRequestBuilderTests : IDisposable
 
         Assert.Equal("Pike goblins", request.Title);
         Assert.Equal("dusk_guard", request.Collection);
+        Assert.Equal("dusk_guard/Pike goblins", request.Folder);
         Assert.Equal("MakerMoss", request.Creator);
         Assert.Equal("Pike goblins.", request.SourceDescription);
         Assert.Equal(
