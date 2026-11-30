@@ -925,7 +925,7 @@
                           <ItemsControl ItemsSource="{Binding SelectionTags}">
                             <ItemsControl.ItemTemplate>
                               <DataTemplate x:DataType="vm:TagOptionViewModel">
-                                <CheckBox IsChecked="{Binding IsChecked}">
+                                <CheckBox IsChecked="{Binding IsChecked}" AutomationProperties.Name="{Binding Name}">
                                   <StackPanel Orientation="Horizontal" Spacing="8">
                                     <Ellipse Classes="tagDot" Fill="{Binding Tone, Converter={x:Static views:TagBrushes.Fill}}"
                                              Stroke="{Binding Tone, Converter={x:Static views:TagBrushes.Outline}}" />
