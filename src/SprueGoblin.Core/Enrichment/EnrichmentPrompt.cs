@@ -109,9 +109,9 @@ public static class EnrichmentPrompt
         if (request.AnswerLanguage == "German")
         {
             prompt.AppendLine("""
-                Examples: "Fliegende Nettle-Drohnen als Devil Engines, wahlweise mit Mähwerk oder Spuckwaffe." /
-                "Fünf Lord of Storms in unterschiedlichen Posen, wahlweise mit Stab, Schwert oder Dolch." Part notes:
-                "Arm mit Buch", "Linker Arm, Variante A1". Ordinary words in German: Stab, Schwert, Dolch, Sense,
+                Examples: "Orc War Wagon mit Rammbock, Panzerplatten und drei Kanonen zum Austauschen." /
+                "Fünf Line Troopers in Laufposen, wahlweise mit Blade oder Kettenschwert." Part notes:
+                "Arm mit Pistole", "Linker Arm, Variante A1". Ordinary words in German: Stab, Schwert, Dolch, Sense,
                 Flügel, Rüstung. Avoid "verschiedene", "diverse", "zahlreiche" and "eine Vielzahl von".
                 """);
         }
