@@ -2,14 +2,28 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SprueGoblin.App.ViewModels"
              xmlns:res="using:SprueGoblin.App.Resources"
+             xmlns:ic="using:FluentIcons.Avalonia"
              x:Class="SprueGoblin.App.Views.SettingsView"
              x:DataType="vm:SettingsViewModel"
              Background="{StaticResource WindowBackgroundBrush}">
   <UserControl.Styles>
+    <!-- One card per setting, with an icon and a title, so the page reads as a few groups. -->
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="{StaticResource PanelBrush}" />
+      <Setter Property="CornerRadius" Value="{StaticResource CardCornerRadius}" />
+      <Setter Property="Padding" Value="20,16,20,18" />
+    </Style>
+    <Style Selector="Border.badge">
+      <Setter Property="Width" Value="32" />
+      <Setter Property="Height" Value="32" />
+      <Setter Property="CornerRadius" Value="{StaticResource SmallCornerRadius}" />
+      <Setter Property="Background" Value="{StaticResource RaisedBrush}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
     <Style Selector="TextBlock.section">
       <Setter Property="FontSize" Value="{StaticResource SubtitleFontSize}" />
       <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="Margin" Value="0,24,0,6" />
+      <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="TextBlock.muted">
       <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
@@ -25,56 +39,100 @@
 
   <DockPanel>
     <DockPanel DockPanel.Dock="Top" Margin="26,20,26,8">
-      <Button DockPanel.Dock="Right" Classes="accent" Content="{x:Static res:SettingsStrings.Done}"
-              Command="{Binding CloseCommand}" HotKey="Escape" />
+      <Button DockPanel.Dock="Right" Classes="accent" Content="{x:Static res:SettingsStrings.Done}" Padding="16,6"
+              FontWeight="SemiBold" Command="{Binding CloseCommand}" HotKey="Escape" />
       <TextBlock Text="{x:Static res:SettingsStrings.Title}" VerticalAlignment="Center"
                  FontSize="{StaticResource HeroFontSize}" FontWeight="SemiBold" />
     </DockPanel>
 
-    <ScrollViewer Padding="26,0,26,20">
-      <StackPanel MaxWidth="820" HorizontalAlignment="Left">
-        <Border Classes="row" Margin="0,8,0,0" IsVisible="{Binding SessionNote, Converter={x:Static ObjectConverters.IsNotNull}}">
-          <TextBlock Classes="muted" Text="{Binding SessionNote}" />
+    <ScrollViewer Padding="26,8,26,20">
+      <StackPanel MaxWidth="820" HorizontalAlignment="Left" Spacing="16">
+        <Border Classes="row" Margin="0" IsVisible="{Binding SessionNote, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <DockPanel>
+            <ic:SymbolIcon DockPanel.Dock="Left" Symbol="Info" FontSize="18" Margin="0,0,10,0" VerticalAlignment="Top"
+                           Foreground="{StaticResource MutedTextBrush}" />
+            <TextBlock Classes="muted" Text="{Binding SessionNote}" />
+          </DockPanel>
         </Border>
 
-        <TextBlock Classes="section" Text="{x:Static res:SettingsStrings.ModelFolders}" />
-        <TextBlock Classes="muted" Text="{x:Static res:SettingsStrings.ModelFoldersNote}" Margin="0,0,0,10" />
-        <ItemsControl ItemsSource="{Binding Folders}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="x:String">
-              <Border Classes="row">
-                <DockPanel>
-                  <Button DockPanel.Dock="Right" Classes="subtle" Content="{x:Static res:SettingsStrings.Remove}"
-                          Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).RemoveFolderCommand}"
-                          CommandParameter="{Binding}" />
-                  <TextBlock Text="{Binding}" VerticalAlignment="Center" TextTrimming="PathSegmentEllipsis" ToolTip.Tip="{Binding}" />
-                </DockPanel>
+        <Border Classes="card">
+          <StackPanel Spacing="10">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <Border Classes="badge">
+                <ic:SymbolIcon Symbol="Folder" FontSize="18" Foreground="{StaticResource GoblinGreenBrush}" />
               </Border>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-        <Button Content="{x:Static res:SettingsStrings.AddFolder}" Command="{Binding AddFolderCommand}" Margin="0,4,0,0" />
-
-        <TextBlock Classes="section" Text="{x:Static res:SettingsStrings.Slicer}" />
-        <Border Classes="row">
-          <TextBlock Text="{Binding SlicerText}" TextWrapping="Wrap" />
+              <TextBlock Classes="section" Text="{x:Static res:SettingsStrings.ModelFolders}" />
+            </StackPanel>
+            <TextBlock Classes="muted" Text="{x:Static res:SettingsStrings.ModelFoldersNote}" />
+            <ItemsControl ItemsSource="{Binding Folders}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <Border Classes="row">
+                    <DockPanel>
+                      <Button DockPanel.Dock="Right" Classes="subtle" Content="{x:Static res:SettingsStrings.Remove}"
+                              Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).RemoveFolderCommand}"
+                              CommandParameter="{Binding}" />
+                      <ic:SymbolIcon DockPanel.Dock="Left" Symbol="Folder" FontSize="16" Margin="0,0,10,0"
+                                     Foreground="{StaticResource MutedTextBrush}" />
+                      <TextBlock Text="{Binding}" VerticalAlignment="Center" TextTrimming="PathSegmentEllipsis" ToolTip.Tip="{Binding}" />
+                    </DockPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button Command="{Binding AddFolderCommand}" AutomationProperties.Name="{x:Static res:SettingsStrings.AddFolder}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <ic:SymbolIcon Symbol="Add" FontSize="16" />
+                <TextBlock Text="{x:Static res:SettingsStrings.AddFolder}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
         </Border>
-        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
-          <Button Content="{x:Static res:SettingsStrings.ChooseSlicer}" Command="{Binding ChooseSlicerCommand}" />
-          <Button Classes="subtle" Content="{x:Static res:SettingsStrings.UseDefaultSlicer}" Command="{Binding UseDefaultSlicerCommand}"
-                  IsVisible="{Binding HasChosenSlicer}" />
-        </StackPanel>
 
-        <TextBlock Classes="section" Text="{x:Static res:SettingsStrings.Ai}" />
-        <TextBlock Classes="muted" Text="{x:Static res:SettingsStrings.AiNote}" Margin="0,0,0,10" />
-        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="8" MaxWidth="560" HorizontalAlignment="Left">
-          <TextBlock Text="{x:Static res:SettingsStrings.AiEndpoint}" VerticalAlignment="Center" />
-          <TextBox Grid.Column="1" Text="{Binding AiEndpoint}" PlaceholderText="{x:Static res:SettingsStrings.AiEndpointHint}" MinWidth="360" />
-          <TextBlock Grid.Row="1" Text="{x:Static res:SettingsStrings.AiModel}" VerticalAlignment="Center" />
-          <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding AiModel}" PlaceholderText="{x:Static res:SettingsStrings.AiModelHint}" />
-        </Grid>
-        <TextBlock Text="{Binding AiProblem}" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap" Margin="0,8,0,0"
-                   IsVisible="{Binding AiProblem, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <Border Classes="card">
+          <StackPanel Spacing="10">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <Border Classes="badge">
+                <ic:SymbolIcon Symbol="Print" FontSize="18" Foreground="{StaticResource GoblinGreenBrush}" />
+              </Border>
+              <TextBlock Classes="section" Text="{x:Static res:SettingsStrings.Slicer}" />
+            </StackPanel>
+            <Border Classes="row" Margin="0">
+              <TextBlock Text="{Binding SlicerText}" TextWrapping="Wrap" />
+            </Border>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Content="{x:Static res:SettingsStrings.ChooseSlicer}" Command="{Binding ChooseSlicerCommand}" />
+              <Button Classes="subtle" Content="{x:Static res:SettingsStrings.UseDefaultSlicer}" Command="{Binding UseDefaultSlicerCommand}"
+                      IsVisible="{Binding HasChosenSlicer}" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <Border Classes="card">
+          <StackPanel Spacing="10">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <Border Classes="badge">
+                <ic:SymbolIcon Symbol="Sparkle" FontSize="18" Foreground="{StaticResource GoblinGreenBrush}" />
+              </Border>
+              <TextBlock Classes="section" Text="{x:Static res:SettingsStrings.Ai}" />
+            </StackPanel>
+            <TextBlock Classes="muted" Text="{x:Static res:SettingsStrings.AiNote}" />
+            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="8" MaxWidth="560"
+                  HorizontalAlignment="Left" Margin="0,4,0,0">
+              <TextBlock Text="{x:Static res:SettingsStrings.AiEndpoint}" VerticalAlignment="Center" />
+              <TextBox Grid.Column="1" Text="{Binding AiEndpoint}" PlaceholderText="{x:Static res:SettingsStrings.AiEndpointHint}" MinWidth="360"
+                       AutomationProperties.Name="{x:Static res:SettingsStrings.AiEndpoint}" />
+              <TextBlock Grid.Row="1" Text="{x:Static res:SettingsStrings.AiModel}" VerticalAlignment="Center" />
+              <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding AiModel}" PlaceholderText="{x:Static res:SettingsStrings.AiModelHint}"
+                       AutomationProperties.Name="{x:Static res:SettingsStrings.AiModel}" />
+            </Grid>
+            <StackPanel Orientation="Horizontal" Spacing="8"
+                        IsVisible="{Binding AiProblem, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <ic:SymbolIcon Symbol="ErrorCircle" FontSize="16" Foreground="{StaticResource DangerBrush}" VerticalAlignment="Top" />
+              <TextBlock Text="{Binding AiProblem}" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap" MaxWidth="740" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
       </StackPanel>
     </ScrollViewer>
   </DockPanel>
