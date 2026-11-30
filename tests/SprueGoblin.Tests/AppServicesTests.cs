@@ -12,7 +12,7 @@ public sealed class AppServicesTests
         var paths = new AppPaths(folder.Path);
         SettingsStore.Save(paths.SettingsPath, new AppSettings { LibraryFolders = ["/models/cinder"] });
 
-        var services = new AppServices(paths);
+        using var services = new AppServices(paths);
 
         Assert.Equal(["/models/cinder"], services.EffectiveLibraryFolders);
     }
@@ -24,7 +24,7 @@ public sealed class AppServicesTests
         var paths = new AppPaths(folder.Path);
         SettingsStore.Save(paths.SettingsPath, new AppSettings { LibraryFolders = ["/models/cinder"] });
 
-        var services = new AppServices(paths)
+        using var services = new AppServices(paths)
         {
             SessionLibraryFolder = "/models/test",
         };

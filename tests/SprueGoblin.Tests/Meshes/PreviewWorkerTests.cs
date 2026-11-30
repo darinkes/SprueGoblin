@@ -129,6 +129,22 @@ public sealed class PreviewWorkerTests : IDisposable
     }
 
     [Fact]
+    public async Task Run_RendersTheGivenMeshesFirst()
+    {
+        // The library grid wants each kit's cover part first; the other parts can follow.
+        _library.Add("cinder/A/cube.stl", MeshFiles.BinaryStl([.. Shapes.Cube(10).Triangles()]))
+            .Add("cinder/Z/pyramid.stl", MeshFiles.BinaryStl([.. Shapes.Pyramid(10).Triangles()]));
+        await Scan();
+        string pyramid = FingerprintOf("cinder/Z/pyramid.stl");
+        List<string> order = [];
+        var worker = new PreviewWorker(_catalog, _store, mainSize: 64, sheetCellSize: 48, parallelism: 1);
+
+        await worker.RunAsync(progress: null, CancellationToken.None, first: [pyramid], rendered: order.Add);
+
+        Assert.Equal(pyramid, order[0]);
+    }
+
+    [Fact]
     public void Store_SavesAtomically()
     {
         _store.Save("abc123", ImageCodec.EncodeWebP(new RgbaImage(4, 4)), ImageCodec.EncodeWebP(new RgbaImage(8, 8)));

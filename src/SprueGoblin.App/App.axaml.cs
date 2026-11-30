@@ -5,6 +5,7 @@ using SprueGoblin.App.Services;
 using SprueGoblin.App.ViewModels;
 using SprueGoblin.App.Views;
 using SprueGoblin.Core;
+using SprueGoblin.Meshes;
 
 namespace SprueGoblin.App;
 
@@ -29,9 +30,27 @@ public partial class App : Application
                 SessionLibraryFolder = GetArgument(args, "--folder"),
             };
 
-            desktop.MainWindow = new MainWindow
+            IReadOnlyList<string> folders = services.EffectiveLibraryFolders;
+            LibraryViewModel? library = null;
+            if (folders.Count > 0)
             {
-                DataContext = new MainWindowViewModel(services.EffectiveLibraryFolders),
+                var previewWorker = new PreviewWorker(services.Catalog, services.Previews);
+                var covers = new CoverLoader(services.Previews, new AvaloniaUiDispatcher());
+                library = new LibraryViewModel(services.Catalog, folders, previewWorker, covers);
+            }
+
+            var window = new MainWindow
+            {
+                DataContext = new MainWindowViewModel(folders, library),
+            };
+
+            // Scanning starts once the window shows, so the kits the catalog already knows appear at once.
+            window.Opened += (_, _) => library?.RefreshCommand.Execute(null);
+            desktop.MainWindow = window;
+            desktop.Exit += (_, _) =>
+            {
+                library?.RefreshCancelCommand.Execute(null);
+                services.Dispose();
             };
         }
 

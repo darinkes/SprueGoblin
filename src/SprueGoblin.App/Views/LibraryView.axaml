@@ -1,0 +1,108 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SprueGoblin.App.ViewModels"
+             xmlns:res="using:SprueGoblin.App.Resources"
+             x:Class="SprueGoblin.App.Views.LibraryView"
+             x:DataType="vm:LibraryViewModel">
+  <UserControl.Styles>
+    <!-- Kit cards: no default list highlight, a card colour that lightens under the mouse. Selectors name
+         their control types: generic ones make Avalonia watch every element of every card. -->
+    <Style Selector="ListBox#KitList > ListBoxItem">
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Margin" Value="7" />
+      <Setter Property="CornerRadius" Value="{StaticResource CardCornerRadius}" />
+      <Setter Property="BorderThickness" Value="2" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox#KitList > ListBoxItem:selected">
+      <Setter Property="BorderBrush" Value="{StaticResource GoblinGreenBrush}" />
+    </Style>
+    <Style Selector="ListBox#KitList > ListBoxItem /template/ ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource CardBrush}" />
+      <Setter Property="CornerRadius" Value="{StaticResource CardCornerRadius}" />
+    </Style>
+    <Style Selector="ListBox#KitList > ListBoxItem:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource CardHoverBrush}" />
+    </Style>
+    <Style Selector="ListBox#KitList > ListBoxItem:selected /template/ ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource CardHoverBrush}" />
+    </Style>
+
+    <!-- A render has a clear background and is shown whole with some air; a picture fills the card. -->
+    <Style Selector="Image.cover">
+      <Setter Property="Stretch" Value="Uniform" />
+      <Setter Property="Margin" Value="10" />
+      <Setter Property="Opacity" Value="0" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.2" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Image.cover.photo">
+      <Setter Property="Stretch" Value="UniformToFill" />
+      <Setter Property="Margin" Value="0" />
+    </Style>
+    <Style Selector="Image.cover.loaded">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+
+    <Style Selector="TextBlock.muted">
+      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+      <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
+    </Style>
+  </UserControl.Styles>
+
+  <DockPanel>
+    <DockPanel DockPanel.Dock="Top" Margin="26,20,26,8">
+      <TextBox DockPanel.Dock="Right" Width="320" VerticalAlignment="Center"
+               Text="{Binding SearchText}"
+               PlaceholderText="{x:Static res:LibraryStrings.SearchPlaceholder}"
+               AutomationProperties.Name="{x:Static res:LibraryStrings.SearchPlaceholder}" />
+      <TextBlock Text="{x:Static res:LibraryStrings.Title}" VerticalAlignment="Center"
+                 FontSize="{StaticResource HeroFontSize}" FontWeight="SemiBold" />
+    </DockPanel>
+
+    <Border DockPanel.Dock="Bottom" Background="{StaticResource PanelBrush}" Padding="26,8">
+      <TextBlock Classes="muted" Text="{Binding Status}" TextTrimming="CharacterEllipsis" />
+    </Border>
+
+    <Panel>
+      <ListBox x:Name="KitList" ItemsSource="{Binding Kits}" Background="Transparent" Padding="19,4,12,20">
+        <ListBox.ItemsPanel>
+          <ItemsPanelTemplate>
+            <WrapPanel HorizontalAlignment="Left" />
+          </ItemsPanelTemplate>
+        </ListBox.ItemsPanel>
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:KitCardViewModel">
+            <StackPanel Width="220">
+              <!-- Rounded top corners follow the card; a plain clip would leave square corners poking out. -->
+              <Border Height="220" CornerRadius="10,10,0,0" ClipToBounds="True"
+                      Background="{StaticResource PanelBrush}">
+                <Panel>
+                  <TextBlock Classes="muted" Text="{x:Static res:LibraryStrings.NoPreviewYet}"
+                             HorizontalAlignment="Center" VerticalAlignment="Center"
+                             IsVisible="{Binding Cover, Converter={x:Static ObjectConverters.IsNull}}" />
+                  <Image Classes="cover" Source="{Binding Cover}"
+                         Classes.photo="{Binding IsCoverPhoto}"
+                         Classes.loaded="{Binding Cover, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                </Panel>
+              </Border>
+              <StackPanel Margin="12,10,12,12" Spacing="3">
+                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                           ToolTip.Tip="{Binding Title}" />
+                <TextBlock Classes="muted" Text="{Binding Details}" TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+            </StackPanel>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+
+      <TextBlock Text="{Binding EmptyText}" IsVisible="{Binding EmptyText, Converter={x:Static ObjectConverters.IsNotNull}}"
+                 Foreground="{StaticResource MutedTextBrush}" FontSize="{StaticResource BodyFontSize}"
+                 HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="480"
+                 TextAlignment="Center" />
+    </Panel>
+  </DockPanel>
+</UserControl>

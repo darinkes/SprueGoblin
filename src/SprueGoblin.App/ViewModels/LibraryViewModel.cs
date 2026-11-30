@@ -1,0 +1,167 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using SprueGoblin.App.Resources;
+using SprueGoblin.App.Services;
+using SprueGoblin.Core.Catalog;
+using SprueGoblin.Core.Scanning;
+using SprueGoblin.Meshes;
+
+namespace SprueGoblin.App.ViewModels;
+
+/// <summary>
+/// The library page: the kits as cards, searchable, kept up to date by scanning the model folders and rendering
+/// the previews they are missing.
+/// </summary>
+public sealed partial class LibraryViewModel : ObservableObject
+{
+    private readonly CatalogDatabase _catalog;
+    private readonly IReadOnlyList<string> _libraryFolders;
+    private readonly LibraryScanner _scanner;
+    private readonly PreviewWorker _previewWorker;
+    private readonly ICoverLoader _covers;
+
+    // Cards are kept across searches, so a cover is decoded once and not again on every keystroke.
+    private readonly Dictionary<long, KitCardViewModel> _cards = [];
+
+    public LibraryViewModel(
+        CatalogDatabase catalog,
+        IReadOnlyList<string> libraryFolders,
+        PreviewWorker previewWorker,
+        ICoverLoader covers)
+    {
+        _catalog = catalog;
+        _libraryFolders = libraryFolders;
+        _scanner = new LibraryScanner(catalog);
+        _previewWorker = previewWorker;
+        _covers = covers;
+    }
+
+    public ObservableCollection<KitCardViewModel> Kits { get; } = [];
+
+    [ObservableProperty]
+    public partial string SearchText { get; set; } = "";
+
+    /// <summary>What is going on: scanning, rendering, or how many kits are shown.</summary>
+    [ObservableProperty]
+    public partial string Status { get; set; } = "";
+
+    /// <summary>The text in place of the grid when it is empty; null while there are kits to show.</summary>
+    [ObservableProperty]
+    public partial string? EmptyText { get; set; }
+
+    /// <summary>Shows the kits matching the search, from the catalog as it is.</summary>
+    public void ShowKits()
+    {
+        IReadOnlyList<KitSummary> summaries = _catalog.Search(SearchText);
+        Kits.Clear();
+        foreach (KitSummary summary in summaries)
+        {
+            Kits.Add(CardFor(summary));
+        }
+
+        EmptyText = EmptyTextFor(summaries.Count);
+        Status = CountText();
+        _covers.Load(Kits);
+    }
+
+    partial void OnSearchTextChanged(string value)
+    {
+        ShowKits();
+    }
+
+    /// <summary>
+    /// Shows what the catalog knows at once, then scans every model folder, shows the result, and renders the
+    /// previews that are missing, filling in covers as they come.
+    /// </summary>
+    [RelayCommand(IncludeCancelCommand = true)]
+    private async Task RefreshAsync(CancellationToken cancellationToken)
+    {
+        ShowKits();
+        string? problem = null;
+        foreach (string folder in _libraryFolders)
+        {
+            problem ??= await ScanAsync(folder, cancellationToken);
+        }
+
+        ShowKits();
+        await RenderPreviewsAsync(cancellationToken);
+
+        // Covers that could not be loaded while rendering (cards created meanwhile) get their render now.
+        _covers.Load(Kits);
+        Status = problem ?? CountText();
+    }
+
+    /// <summary>
+    /// Renders the missing previews, the parts shown as covers first, so the grid fills within seconds; each
+    /// cover appears as soon as its render is saved.
+    /// </summary>
+    private async Task RenderPreviewsAsync(CancellationToken cancellationToken)
+    {
+        string[] coverParts = [.. _catalog.Search(null)
+            .Where(kit => kit.CoverPicturePath is null)
+            .Select(kit => kit.CoverFingerprint)
+            .OfType<string>()];
+
+        // A snapshot, since the worker calls back on its own threads while the UI thread may change the cards.
+        ILookup<string, KitCardViewModel> cardsByCoverPart = _cards.Values
+            .Where(card => card.Summary.CoverFingerprint is not null)
+            .ToLookup(card => card.Summary.CoverFingerprint!);
+
+        var progress = new Progress<PreviewProgress>(preview =>
+            Status = Texts.Format(LibraryStrings.RenderingPreviews, preview.Done, preview.Total));
+        await _previewWorker.RunAsync(progress, cancellationToken, coverParts, fingerprint =>
+        {
+            foreach (KitCardViewModel card in cardsByCoverPart[fingerprint])
+            {
+                _covers.LoadOne(card);
+            }
+        });
+    }
+
+    /// <summary>Scans one folder; returns a text for the user when it could not be scanned as a whole.</summary>
+    private async Task<string?> ScanAsync(string folder, CancellationToken cancellationToken)
+    {
+        var progress = new Progress<ScanProgress>(scan =>
+            Status = Texts.Format(LibraryStrings.Scanning, scan.FilesDone, scan.FilesTotal));
+        try
+        {
+            ScanReport report = await _scanner.ScanAsync(folder, progress, cancellationToken);
+            return report.LibraryLooksEmpty ? Texts.Format(LibraryStrings.LibraryLooksEmpty, folder) : null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // A disconnected drive or a folder without permission: the catalog keeps what it had.
+            return Texts.Format(LibraryStrings.FolderUnavailable, folder);
+        }
+    }
+
+    private KitCardViewModel CardFor(KitSummary summary)
+    {
+        if (_cards.TryGetValue(summary.Id, out KitCardViewModel? card) && card.Summary == summary)
+        {
+            return card;
+        }
+
+        card = new KitCardViewModel(summary);
+        _cards[summary.Id] = card;
+        return card;
+    }
+
+    private string? EmptyTextFor(int count)
+    {
+        if (count > 0)
+        {
+            return null;
+        }
+
+        return string.IsNullOrWhiteSpace(SearchText) ? LibraryStrings.NoKits : Texts.Format(LibraryStrings.NoMatches, SearchText.Trim());
+    }
+
+    private string CountText()
+    {
+        return string.IsNullOrWhiteSpace(SearchText)
+            ? Texts.ForCount(Kits.Count, LibraryStrings.KitCount, LibraryStrings.KitsCount)
+            : Texts.ForCount(Kits.Count, LibraryStrings.MatchCount, LibraryStrings.MatchesCount);
+    }
+}

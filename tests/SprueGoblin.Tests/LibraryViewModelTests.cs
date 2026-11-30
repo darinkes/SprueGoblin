@@ -1,0 +1,167 @@
+using SprueGoblin.App.Services;
+using SprueGoblin.App.ViewModels;
+using SprueGoblin.Core.Catalog;
+using SprueGoblin.Core.Scanning;
+using SprueGoblin.Meshes;
+using SprueGoblin.Tests.Meshes;
+using SprueGoblin.Tests.Scanning;
+
+namespace SprueGoblin.Tests;
+
+public sealed class LibraryViewModelTests : IDisposable
+{
+    private readonly TemporaryFolder _data = new();
+    private readonly TestLibrary _library = new();
+    private readonly CatalogDatabase _catalog;
+    private readonly PreviewStore _store;
+    private readonly RecordingCoverLoader _covers = new();
+
+    public LibraryViewModelTests()
+    {
+        _catalog = new CatalogDatabase(_data.Combine("catalog.db"));
+        _store = new PreviewStore(_data.Combine("thumbnails"));
+        byte[] cube = MeshFiles.BinaryStl([.. Shapes.Cube(10).Triangles()]);
+        _library
+            .Text("dusk_guard/Pike goblins/README.txt", "Pike goblins by MakerMoss on Thingiverse: https://www.thingiverse.com/thing:1")
+            .Add("dusk_guard/Pike goblins/files/body.stl", cube)
+            .Add("dusk_guard/Pike goblins/files/head.stl", MeshFiles.BinaryStl([.. Shapes.Pyramid(10).Triangles()]))
+            .Add("devils/Brass Behemoth/Unsupported/BB1_Body.stl", cube)
+            .Add("devils/Mutant.stl", MeshFiles.BinaryStl([.. Shapes.Pyramid(5).Triangles()]));
+    }
+
+    public void Dispose()
+    {
+        _catalog.Dispose();
+        _library.Dispose();
+        _data.Dispose();
+    }
+
+    [Fact]
+    public async Task Refresh_ScansAndShowsTheKits()
+    {
+        LibraryViewModel viewModel = Create();
+
+        await viewModel.RefreshCommand.ExecuteAsync(null);
+
+        Assert.Equal(["Brass Behemoth", "Mutant", "Pike goblins"], viewModel.Kits.Select(kit => kit.Title));
+        Assert.Null(viewModel.EmptyText);
+    }
+
+    [Fact]
+    public async Task Refresh_RendersThePreviews()
+    {
+        LibraryViewModel viewModel = Create();
+
+        await viewModel.RefreshCommand.ExecuteAsync(null);
+
+        foreach (KitCardViewModel card in viewModel.Kits)
+        {
+            Assert.True(_store.Has(card.Summary.CoverFingerprint!), card.Title);
+        }
+
+        Assert.NotEmpty(_covers.Single);
+    }
+
+    [Fact]
+    public async Task Refresh_OfAMissingFolder_SaysSoAndKeepsGoing()
+    {
+        LibraryViewModel viewModel = Create(_data.Combine("unplugged drive"));
+
+        await viewModel.RefreshCommand.ExecuteAsync(null);
+
+        Assert.Contains("can't be read", viewModel.Status, StringComparison.Ordinal);
+        Assert.Equal(LibraryStringsNoKits, viewModel.EmptyText);
+    }
+
+    [Fact]
+    public async Task Search_FiltersTheKits()
+    {
+        LibraryViewModel viewModel = Create();
+        await viewModel.RefreshCommand.ExecuteAsync(null);
+
+        viewModel.SearchText = "makermoss";
+
+        KitCardViewModel kit = Assert.Single(viewModel.Kits);
+        Assert.Equal("Pike goblins", kit.Title);
+        Assert.Equal("1 kit matches", viewModel.Status);
+    }
+
+    [Fact]
+    public async Task Search_WithoutMatches_SaysSo()
+    {
+        LibraryViewModel viewModel = Create();
+        await viewModel.RefreshCommand.ExecuteAsync(null);
+
+        viewModel.SearchText = "  tyranid ";
+
+        Assert.Empty(viewModel.Kits);
+        Assert.Equal("No kit matches \"tyranid\".", viewModel.EmptyText);
+    }
+
+    [Fact]
+    public async Task ClearingTheSearch_ShowsEveryKitAgain_WithTheSameCards()
+    {
+        LibraryViewModel viewModel = Create();
+        await viewModel.RefreshCommand.ExecuteAsync(null);
+        KitCardViewModel before = viewModel.Kits[0];
+
+        viewModel.SearchText = "mutant";
+        viewModel.SearchText = "";
+
+        Assert.Equal("3 kits", viewModel.Status);
+        Assert.Same(before, viewModel.Kits[0]);
+    }
+
+    [Fact]
+    public async Task Card_ShowsCreatorAndParts()
+    {
+        LibraryViewModel viewModel = Create();
+        await viewModel.RefreshCommand.ExecuteAsync(null);
+
+        Assert.Equal("MakerMoss · 2 parts", viewModel.Kits.Single(kit => kit.Title == "Pike goblins").Details);
+        Assert.Equal("1 part", viewModel.Kits.Single(kit => kit.Title == "Mutant").Details);
+    }
+
+    [Fact]
+    public void EmptyCatalog_SaysThereAreNoKitsYet()
+    {
+        LibraryViewModel viewModel = Create();
+
+        viewModel.ShowKits();
+
+        Assert.Equal(LibraryStringsNoKits, viewModel.EmptyText);
+        Assert.Equal("0 kits", viewModel.Status);
+    }
+
+    private static string LibraryStringsNoKits => App.Resources.LibraryStrings.NoKits;
+
+    private LibraryViewModel Create(string? folder = null)
+    {
+        var worker = new PreviewWorker(_catalog, _store, mainSize: 32, sheetCellSize: 24);
+        return new LibraryViewModel(_catalog, [folder ?? _library.Root], worker, _covers);
+    }
+
+    /// <summary>Remembers what it was asked to load instead of decoding pictures, which needs a UI platform.</summary>
+    private sealed class RecordingCoverLoader : ICoverLoader
+    {
+        public List<KitCardViewModel> All { get; } = [];
+
+        public List<KitCardViewModel> Single { get; } = [];
+
+        public void Load(IReadOnlyList<KitCardViewModel> cards)
+        {
+            lock (All)
+            {
+                All.AddRange(cards);
+            }
+        }
+
+        public void LoadOne(KitCardViewModel card)
+        {
+            lock (Single)
+            {
+                Single.Add(card);
+            }
+        }
+    }
+}

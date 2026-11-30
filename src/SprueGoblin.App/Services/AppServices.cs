@@ -1,19 +1,27 @@
 using SprueGoblin.Core;
+using SprueGoblin.Core.Catalog;
+using SprueGoblin.Meshes;
 
 namespace SprueGoblin.App.Services;
 
-/// <summary>The app's long-lived services, created once at startup.</summary>
-public sealed class AppServices
+/// <summary>The app's long-lived services, created once at startup and disposed on exit.</summary>
+public sealed class AppServices : IDisposable
 {
     public AppServices(AppPaths paths)
     {
         Paths = paths;
         Settings = SettingsStore.Load(paths.SettingsPath);
+        Catalog = new CatalogDatabase(paths.DatabasePath);
+        Previews = new PreviewStore(paths.ThumbnailDirectory);
     }
 
     public AppPaths Paths { get; }
 
     public AppSettings Settings { get; }
+
+    public CatalogDatabase Catalog { get; }
+
+    public PreviewStore Previews { get; }
 
     /// <summary>
     /// Model folder from the command line (--folder), used for this session only and never saved.
@@ -38,5 +46,10 @@ public sealed class AppServices
     public void SaveSettings()
     {
         SettingsStore.Save(Paths.SettingsPath, Settings);
+    }
+
+    public void Dispose()
+    {
+        Catalog.Dispose();
     }
 }

@@ -3,15 +3,20 @@ using SprueGoblin.App.Resources;
 
 namespace SprueGoblin.App.ViewModels;
 
-/// <summary>The main window. For now it only says which model folders are in effect; the library comes next.</summary>
+/// <summary>The main window: the library, or a note when no model folder has been chosen yet.</summary>
 public sealed class MainWindowViewModel : ObservableObject
 {
-    public MainWindowViewModel(IReadOnlyList<string> libraryFolders)
+    public MainWindowViewModel(IReadOnlyList<string> libraryFolders, LibraryViewModel? library = null)
     {
         LibraryFolders = libraryFolders;
+        Library = library;
     }
 
     public IReadOnlyList<string> LibraryFolders { get; }
+
+    public LibraryViewModel? Library { get; }
+
+    public bool HasLibraryFolders => LibraryFolders.Count > 0;
 
     public string LibrarySummary
     {

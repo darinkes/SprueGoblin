@@ -30,13 +30,22 @@ public sealed class PreviewWorker(
     // holds about 50 MB of buffers.
     private readonly int _parallelism = parallelism ?? Math.Clamp(Environment.ProcessorCount / 2, 1, 4);
 
-    public async Task<PreviewRunReport> RunAsync(IProgress<PreviewProgress>? progress, CancellationToken cancellationToken)
+    /// <param name="first">Fingerprints to render before the rest, such as the parts shown as kit covers.</param>
+    /// <param name="rendered">Called on a worker thread with each fingerprint whose preview was just saved.</param>
+    public async Task<PreviewRunReport> RunAsync(
+        IProgress<PreviewProgress>? progress,
+        CancellationToken cancellationToken,
+        IReadOnlyCollection<string>? first = null,
+        Action<string>? rendered = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var stopwatch = Stopwatch.StartNew();
-        PreviewCandidate[] pending = [.. catalog.GetPreviewCandidates().Where(NeedsRendering)];
+        HashSet<string> firstSet = [.. first ?? []];
+        PreviewCandidate[] pending = [.. catalog.GetPreviewCandidates()
+            .Where(NeedsRendering)
+            .OrderBy(candidate => firstSet.Contains(candidate.Fingerprint) ? 0 : 1)];
         int done = 0;
-        int rendered = 0;
+        int renderedCount = 0;
         int failed = 0;
         long triangles = 0;
 
@@ -45,8 +54,9 @@ public sealed class PreviewWorker(
         {
             if (TryRender(candidate, token) is { } facts)
             {
-                Interlocked.Increment(ref rendered);
+                Interlocked.Increment(ref renderedCount);
                 Interlocked.Add(ref triangles, facts.TriangleCount);
+                rendered?.Invoke(candidate.Fingerprint);
             }
             else
             {
@@ -62,7 +72,7 @@ public sealed class PreviewWorker(
             return ValueTask.CompletedTask;
         });
 
-        return new PreviewRunReport(rendered, failed, triangles, stopwatch.Elapsed);
+        return new PreviewRunReport(renderedCount, failed, triangles, stopwatch.Elapsed);
     }
 
     /// <summary>
