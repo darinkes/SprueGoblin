@@ -163,10 +163,10 @@
     <value>Der Slicer nimmt nur einen Dateityp auf einmal: {0} {1}-Datei geschickt.</value>
   </data>
   <data name="LeftOverOne" xml:space="preserve">
-    <value>Öffne das {0} übrige Teil einzeln.</value>
+    <value>{0} Teil ist übrig – öffne es einzeln.</value>
   </data>
   <data name="LeftOver" xml:space="preserve">
-    <value>Öffne die {0} übrigen Teile einzeln.</value>
+    <value>Öffne die übrigen {0} Teile einzeln.</value>
   </data>
   <data name="PartTriangle" xml:space="preserve">
     <value>{0:N0} Dreieck</value>
