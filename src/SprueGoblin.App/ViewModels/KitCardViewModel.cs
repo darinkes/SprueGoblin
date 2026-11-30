@@ -14,6 +14,9 @@ public sealed partial class KitCardViewModel : ObservableObject
     /// <summary>A card shows this many tags at most.</summary>
     public const int MaximumTags = 3;
 
+    /// <summary>The cover shows this many of the user's tags; more are counted as "+2".</summary>
+    public const int MaximumCoverTags = 2;
+
     private readonly Action<KitTag>? _toggleTag;
     private readonly Func<string, TagTone>? _userTagTone;
     private QueueItemViewModel? _queueItem;
@@ -30,7 +33,8 @@ public sealed partial class KitCardViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(
         nameof(Title), nameof(Details), nameof(Subtitle), nameof(Collection), nameof(Faction), nameof(UnitType),
-        nameof(PartCount), nameof(Tags), nameof(HasTags))]
+        nameof(PartCount), nameof(Tags), nameof(HasTags), nameof(CoverTags), nameof(HasCoverTags), nameof(MoreCoverTagsText),
+        nameof(CoverTagsToolTip))]
     public partial KitSummary Summary { get; private set; }
 
     public long Id => Summary.Id;
@@ -62,6 +66,23 @@ public sealed partial class KitCardViewModel : ObservableObject
     ];
 
     public bool HasTags => Tags.Count > 0;
+
+    /// <summary>The user's own tags for the cover, in their colours, at most <see cref="MaximumCoverTags"/>.</summary>
+    public IReadOnlyList<TagViewModel> CoverTags =>
+    [
+        .. UserTags.Take(MaximumCoverTags)
+            .Select(tag => new TagViewModel(new KitTag(TagKind.UserTag, tag), count: 0, isActive: false, _toggleTag, _userTagTone?.Invoke(tag))),
+    ];
+
+    public bool HasCoverTags => UserTags.Count > 0;
+
+    /// <summary>"+2" when the user gave the kit more tags than the cover shows; null otherwise.</summary>
+    public string? MoreCoverTagsText => UserTags.Count > MaximumCoverTags ? $"+{UserTags.Count - MaximumCoverTags}" : null;
+
+    /// <summary>All of the user's tags, for the tooltip on the cover's tags.</summary>
+    public string? CoverTagsToolTip => HasCoverTags ? string.Join(", ", UserTags) : null;
+
+    private IReadOnlyList<string> UserTags => Summary.UserTags ?? [];
 
     [ObservableProperty]
     public partial Bitmap? Cover { get; set; }

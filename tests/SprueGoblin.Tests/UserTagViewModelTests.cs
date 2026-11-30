@@ -121,6 +121,26 @@ public sealed class UserTagViewModelTests : IDisposable
         Assert.Equal(TagTone.Gold, library.Kits.Single(kit => kit.Title == "Brass Behemoth").Tags[0].Tone);
     }
 
+    [Fact]
+    public async Task TheCover_ShowsTheUsersTagsOnly_TwoAndACount()
+    {
+        _catalog.AddUserTag([_kits[0]], "to paint");
+        _catalog.AddUserTag([_kits[0]], "printed");
+        _catalog.AddUserTag([_kits[0]], "tournament");
+        _catalog.SetUserTagTone("printed", "Gold");
+        _catalog.SaveEnrichment(_kits[0], "test", "model", new Core.Enrichment.KitEnrichment("Kiln", "Monster", "", "", ["wings"], IsNsfw: false, 0.5, []), s_scannedAt);
+
+        LibraryViewModel library = await Library();
+        KitCardViewModel card = library.Kits.Single(kit => kit.Title == "Brass Behemoth");
+
+        Assert.Equal(["printed", "to paint"], card.CoverTags.Select(tag => tag.Name));
+        Assert.Equal(TagTone.Gold, card.CoverTags[0].Tone);
+        Assert.Equal("+1", card.MoreCoverTagsText);
+        Assert.Equal("printed, to paint, tournament", card.CoverTagsToolTip);
+        Assert.Null(library.Kits.Single(kit => kit.Title == "Cutthroats").MoreCoverTagsText);
+        Assert.False(library.Kits.Single(kit => kit.Title == "Cutthroats").HasCoverTags);
+    }
+
     private SettingsViewModel Settings(IConfirmDialog? confirm = null)
     {
         return new SettingsViewModel(new AppSettings(), new NoPicker(), new NoPicker(), defaultSlicer: null, sessionFolder: null, _ => { }, catalog: _catalog, confirm: confirm);
