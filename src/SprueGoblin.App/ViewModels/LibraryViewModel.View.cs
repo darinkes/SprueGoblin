@@ -179,6 +179,7 @@ public sealed partial class LibraryViewModel
     {
         OnPropertyChanged(nameof(HasSelection));
         OnPropertyChanged(nameof(SelectionText));
+        UpdateSelectionTags();
         NotifySelectionCommands();
     }
 
@@ -215,7 +216,16 @@ public sealed partial class LibraryViewModel
     /// <summary>The cards' badges follow the queue: describing, failed, waiting, or described.</summary>
     private void OnQueueRefreshed()
     {
-        // A kit that got its answer has a new faction and tags; read the cards in view anew.
+        // A kit that got its answer has a new faction and tags.
+        UpdateCardsInPlace();
+    }
+
+    /// <summary>
+    /// Reads the cards in view anew without replacing them, so the selection and the covers stay: after the AI
+    /// answered, or after the user's tags changed.
+    /// </summary>
+    private void UpdateCardsInPlace()
+    {
         var summaries = _catalog.Search(Query).ToDictionary(summary => summary.Id);
         foreach (KitCardViewModel card in Kits)
         {
@@ -228,6 +238,7 @@ public sealed partial class LibraryViewModel
         }
 
         UpdateTags(Query);
+        UpdateSelectionTags();
         NotifySelectionCommands();
     }
 }

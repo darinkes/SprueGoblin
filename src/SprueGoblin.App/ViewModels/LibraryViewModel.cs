@@ -254,7 +254,7 @@ public sealed partial class LibraryViewModel : ObservableObject
             return card;
         }
 
-        card = new KitCardViewModel(summary, ToggleTag);
+        card = new KitCardViewModel(summary, ToggleTag, UserTagTone);
         _cards[summary.Id] = card;
         return card;
     }

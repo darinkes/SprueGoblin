@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using SprueGoblin.App.Resources;
 using SprueGoblin.App.Services;
 using SprueGoblin.Core;
+using SprueGoblin.Core.Catalog;
 using SprueGoblin.Core.Scanning;
 using SprueGoblin.Enrichment;
 
@@ -48,6 +49,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly CultureInfo _systemLanguage;
     private readonly CultureInfo _currentLanguage;
     private readonly Action? _restart;
+    private readonly CatalogDatabase? _catalog;
+    private readonly IConfirmDialog? _confirm;
 
     /// <param name="defaultSlicer">Where Bambu Studio was found in its usual place; null when it was not.</param>
     /// <param name="sessionFolder">The model folder given with --folder for this session, if any.</param>
@@ -63,8 +66,20 @@ public sealed partial class SettingsViewModel : ObservableObject
         Action<SettingsResult> close,
         CultureInfo? systemLanguage = null,
         CultureInfo? currentLanguage = null,
-        Action? restart = null)
+        Action? restart = null,
+        CatalogDatabase? catalog = null,
+        IConfirmDialog? confirm = null)
     {
+        _catalog = catalog;
+        _confirm = confirm;
+        Sections =
+        [
+            new SettingsSectionViewModel(SettingsSection.General, SettingsStrings.SectionGeneral),
+            new SettingsSectionViewModel(SettingsSection.Tags, SettingsStrings.SectionTags),
+            new SettingsSectionViewModel(SettingsSection.Ai, SettingsStrings.SectionAi),
+        ];
+        SelectedSection = Sections[0];
+        ReloadTags();
         _folderPicker = folderPicker;
         _filePicker = filePicker;
         _defaultSlicer = defaultSlicer;
@@ -88,6 +103,39 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     /// <summary>The folders and model files the library is made of.</summary>
     public ObservableCollection<SourceViewModel> Sources { get; }
+
+    /// <summary>General, Tags and AI, listed on the left of the page.</summary>
+    public IReadOnlyList<SettingsSectionViewModel> Sections { get; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsGeneralShown), nameof(IsTagsShown), nameof(IsAiShown))]
+    public partial SettingsSectionViewModel? SelectedSection { get; set; }
+
+    public bool IsGeneralShown => SelectedSection?.Kind is null or SettingsSection.General;
+
+    public bool IsTagsShown => SelectedSection?.Kind == SettingsSection.Tags;
+
+    public bool IsAiShown => SelectedSection?.Kind == SettingsSection.Ai;
+
+    /// <summary>The user's own tags, to rename, recolour and delete; changes are saved at once.</summary>
+    public ObservableCollection<UserTagSettingViewModel> TagSettings { get; } = [];
+
+    public bool HasTagSettings => TagSettings.Count > 0;
+
+    /// <summary>Reads the user's tags anew, e.g. after two became one or one was deleted.</summary>
+    private void ReloadTags()
+    {
+        TagSettings.Clear();
+        if (_catalog is not null)
+        {
+            foreach (UserTag tag in _catalog.GetUserTags())
+            {
+                TagSettings.Add(new UserTagSettingViewModel(tag, _catalog, _confirm, ReloadTags));
+            }
+        }
+
+        OnPropertyChanged(nameof(HasTagSettings));
+    }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SlicerText), nameof(HasChosenSlicer))]

@@ -81,4 +81,25 @@
   <data name="AddFilesTitle" xml:space="preserve">
     <value>Modelldateien hinzufügen</value>
   </data>
+  <data name="SectionGeneral" xml:space="preserve">
+    <value>Allgemein</value>
+  </data>
+  <data name="SectionTags" xml:space="preserve">
+    <value>Tags</value>
+  </data>
+  <data name="SectionAi" xml:space="preserve">
+    <value>KI</value>
+  </data>
+  <data name="DeleteTagTitle" xml:space="preserve">
+    <value>Tag „{0}“ löschen?</value>
+  </data>
+  <data name="DeleteTagMessageOne" xml:space="preserve">
+    <value>Er verschwindet von {0} Kit. Die Dateien bleiben, wie sie sind.</value>
+  </data>
+  <data name="DeleteTagMessage" xml:space="preserve">
+    <value>Er verschwindet von {0} Kits. Die Dateien bleiben, wie sie sind.</value>
+  </data>
+  <data name="DeleteTagConfirm" xml:space="preserve">
+    <value>Löschen</value>
+  </data>
 </root>

@@ -15,12 +15,15 @@ public sealed partial class KitCardViewModel : ObservableObject
     public const int MaximumTags = 3;
 
     private readonly Action<KitTag>? _toggleTag;
+    private readonly Func<string, TagTone>? _userTagTone;
     private QueueItemViewModel? _queueItem;
 
     /// <param name="toggleTag">Filters the library by a tag clicked on the card.</param>
-    public KitCardViewModel(KitSummary summary, Action<KitTag>? toggleTag = null)
+    /// <param name="userTagTone">The colour the user chose for one of their tags.</param>
+    public KitCardViewModel(KitSummary summary, Action<KitTag>? toggleTag = null, Func<string, TagTone>? userTagTone = null)
     {
         _toggleTag = toggleTag;
+        _userTagTone = userTagTone;
         Summary = summary;
     }
 
@@ -55,7 +58,7 @@ public sealed partial class KitCardViewModel : ObservableObject
         .. (Summary.UserTags ?? []).Select(tag => new KitTag(TagKind.UserTag, tag))
             .Concat((Summary.AiTags ?? []).Select(tag => new KitTag(TagKind.AiTag, tag)))
             .Take(MaximumTags)
-            .Select(tag => new TagViewModel(tag, count: 0, isActive: false, _toggleTag)),
+            .Select(tag => new TagViewModel(tag, count: 0, isActive: false, _toggleTag, tag.Kind == TagKind.UserTag ? _userTagTone?.Invoke(tag.Name) : null)),
     ];
 
     public bool HasTags => Tags.Count > 0;

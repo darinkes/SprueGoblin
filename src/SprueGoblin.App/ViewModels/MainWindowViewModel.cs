@@ -58,6 +58,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Library?.Queue.SettingsChanged();
         if (sources.SequenceEqual(before))
         {
+            // Tags may have been renamed, recoloured or deleted in the settings.
+            Library?.ShowKits();
             return;
         }
 

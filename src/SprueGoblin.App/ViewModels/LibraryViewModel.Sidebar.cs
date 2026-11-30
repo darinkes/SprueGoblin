@@ -130,6 +130,7 @@ public sealed partial class LibraryViewModel
     /// <summary>Counts the tags of the kits in view and fills the sidebar and the header's chips.</summary>
     private void UpdateTags(KitQuery query)
     {
+        ReadUserTagTones();
         IReadOnlyList<TagCount> counts = _catalog.GetTagCounts(query);
         ILookup<TagKind, TagCount> byKind = counts.ToLookup(count => count.Kind);
         List<TagGroupViewModel> groups = [];
@@ -165,7 +166,8 @@ public sealed partial class LibraryViewModel
     private TagViewModel TagFor(TagKind kind, string name, int count)
     {
         var tag = new KitTag(kind, name);
-        return new TagViewModel(tag, count, _activeTags.Contains(tag), ToggleTag);
+        TagTone? tone = kind == TagKind.UserTag ? UserTagTone(name) : null;
+        return new TagViewModel(tag, count, _activeTags.Contains(tag), ToggleTag, tone);
     }
 
     private void RememberShowAll(TagKind kind, bool isShowingAll)

@@ -38,7 +38,7 @@ public sealed class CollectionViewModel(string name, string label, int count, bo
 }
 
 /// <summary>A tag in the sidebar, the filter chips or on a card; a click turns it on or off as a filter.</summary>
-public sealed partial class TagViewModel(KitTag tag, int count, bool isActive, Action<KitTag>? toggle = null) : ObservableObject
+public sealed partial class TagViewModel(KitTag tag, int count, bool isActive, Action<KitTag>? toggle = null, TagTone? tone = null) : ObservableObject
 {
     public KitTag Tag { get; } = tag;
 
@@ -52,7 +52,8 @@ public sealed partial class TagViewModel(KitTag tag, int count, bool isActive, A
 
     public bool IsActive { get; } = isActive;
 
-    public TagTone Tone { get; } = ToneOf(tag);
+    /// <summary>The colour: the one the user chose for their own tag, else the kind's.</summary>
+    public TagTone Tone { get; } = tone ?? ToneOf(tag);
 
     public static string DisplayName(KitTag tag)
     {

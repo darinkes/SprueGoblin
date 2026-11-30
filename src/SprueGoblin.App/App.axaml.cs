@@ -88,7 +88,9 @@ public partial class App : Application
                     close,
                     UiLanguage.SystemLanguage,
                     UiLanguage.Current,
-                    Restart);
+                    Restart,
+                    services.Catalog,
+                    new ConfirmDialog(() => window));
             }
 
             var viewModel = new MainWindowViewModel(services.EffectiveSources, CreateLibrary, CreateSettings, services.ApplySettings);

@@ -82,4 +82,25 @@
   <data name="AddFilesTitle" xml:space="preserve">
     <value>Add model files</value>
   </data>
+  <data name="SectionGeneral" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="SectionTags" xml:space="preserve">
+    <value>Tags</value>
+  </data>
+  <data name="SectionAi" xml:space="preserve">
+    <value>AI</value>
+  </data>
+  <data name="DeleteTagTitle" xml:space="preserve">
+    <value>Delete the tag “{0}”?</value>
+  </data>
+  <data name="DeleteTagMessageOne" xml:space="preserve">
+    <value>It is taken off {0} kit. The files stay as they are.</value>
+  </data>
+  <data name="DeleteTagMessage" xml:space="preserve">
+    <value>It is taken off {0} kits. The files stay as they are.</value>
+  </data>
+  <data name="DeleteTagConfirm" xml:space="preserve">
+    <value>Delete</value>
+  </data>
 </root>
