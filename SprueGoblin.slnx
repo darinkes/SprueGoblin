@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/SprueGoblin.App/SprueGoblin.App.csproj" />
     <Project Path="src/SprueGoblin.Core/SprueGoblin.Core.csproj" />
+    <Project Path="src/SprueGoblin.Meshes/SprueGoblin.Meshes.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/SprueGoblin.Tests/SprueGoblin.Tests.csproj" />
