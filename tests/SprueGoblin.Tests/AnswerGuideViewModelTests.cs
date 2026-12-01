@@ -97,6 +97,26 @@ public sealed class AnswerGuideViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task ImportingAFactionList_KeepsTheUsersOwnLines()
+    {
+        string list = _folder.Combine("factions.txt");
+        File.WriteAllText(list, "# A ready-made list.\n[Factions]\nClockwork Legion\nGoblin Warband\n");
+        var page = new AnswerGuideViewModel(_path, _catalog, new FixedFiles(list, list))
+        {
+            FactionsText = "Goblin Warband | GOB",
+            UnitsText = "Steam Walker = Vehicle",
+            NotesText = "Bases are 32 mm.",
+        };
+
+        await page.ImportCommand.ExecuteAsync(null);
+
+        Assert.Equal("Goblin Warband | GOB\nClockwork Legion", page.FactionsText);
+        Assert.Equal("Steam Walker = Vehicle", page.UnitsText);
+        Assert.Equal("Bases are 32 mm.", page.NotesText);
+        Assert.Equal(Texts.ForCount(1, SettingsStrings.GuideImportedOne, SettingsStrings.GuideImported), page.StatusText);
+    }
+
+    [Fact]
     public void AFailedSave_IsAProblem_UntilTheNextEdit()
     {
         // A folder where the file's temporary copy should go makes writing fail.

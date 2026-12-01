@@ -164,7 +164,10 @@ public sealed partial class AnswerGuideViewModel : ObservableObject
         StatusText = null;
     }
 
-    /// <summary>Fills the editors from a guide someone shared; nothing is saved until the user saves.</summary>
+    /// <summary>
+    /// Adds a guide someone shared, such as a ready-made faction list, to the editors. The user's own lines stay,
+    /// so importing the lists of two games gives both; nothing is saved until the user saves.
+    /// </summary>
     [RelayCommand]
     private async Task ImportAsync()
     {
@@ -175,8 +178,10 @@ public sealed partial class AnswerGuideViewModel : ObservableObject
 
         try
         {
-            Show(AnswerGuideText.Split(await File.ReadAllTextAsync(path)));
-            StatusText = SettingsStrings.GuideImported;
+            AnswerGuideSections imported = AnswerGuideText.Split(await File.ReadAllTextAsync(path));
+            (AnswerGuideSections merged, int added) = AnswerGuideText.Merge(Current, imported);
+            Show(merged);
+            StatusText = ImportedText(added);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -215,6 +220,16 @@ public sealed partial class AnswerGuideViewModel : ObservableObject
         }
 
         return new AnswerGuideSections("", string.Join('\n', AnswerGuide.DefaultUnitTypes), "", "");
+    }
+
+    private static string ImportedText(int added)
+    {
+        if (added == 0)
+        {
+            return SettingsStrings.GuideImportedNothing;
+        }
+
+        return Texts.ForCount(added, SettingsStrings.GuideImportedOne, SettingsStrings.GuideImported);
     }
 
     private void Show(AnswerGuideSections sections)

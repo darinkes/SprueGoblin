@@ -90,6 +90,21 @@ public static class AnswerGuideText
         return text.ToString();
     }
 
+    /// <summary>
+    /// Adds an imported guide to the user's: its lines go after the user's own, and an entry the user has already
+    /// (the same name before "|" or "=") keeps the user's line. Returns how many entries were new; comments come
+    /// along without counting.
+    /// </summary>
+    public static (AnswerGuideSections Merged, int Added) Merge(AnswerGuideSections current, AnswerGuideSections imported)
+    {
+        int added = 0;
+        string factions = MergeSection(current.Factions, imported.Factions, EntryName, ref added);
+        string unitTypes = MergeSection(current.UnitTypes, imported.UnitTypes, EntryName, ref added);
+        string units = MergeSection(current.Units, imported.Units, EntryName, ref added);
+        string notes = MergeSection(current.Notes, imported.Notes, line => line, ref added);
+        return (new AnswerGuideSections(factions, unitTypes, units, notes), added);
+    }
+
     public static string Format(AnswerGuide guide)
     {
         IEnumerable<string> factions = guide.FactionEntries.Select(faction =>
@@ -120,6 +135,39 @@ public static class AnswerGuideText
         string temporary = path + ".tmp";
         File.WriteAllText(temporary, text);
         File.Move(temporary, path, overwrite: true);
+    }
+
+    private static string MergeSection(string current, string imported, Func<string, string> keyOf, ref int added)
+    {
+        List<string> lines = [.. current.Split('\n').Where(line => line.Trim().Length > 0)];
+        HashSet<string> keys = new(lines.Select(line => keyOf(line.Trim())), StringComparer.OrdinalIgnoreCase);
+        foreach (string line in imported.Split('\n').Select(line => line.Trim()).Where(line => line.Length > 0))
+        {
+            if (!keys.Add(keyOf(line)))
+            {
+                continue;
+            }
+
+            lines.Add(line);
+            if (!line.StartsWith('#'))
+            {
+                added++;
+            }
+        }
+
+        return string.Join('\n', lines);
+    }
+
+    /// <summary>What names an entry: "Clockwork Legion" in "Clockwork Legion | CL", "Steam Walker" in "Steam Walker = Vehicle".</summary>
+    private static string EntryName(string line)
+    {
+        if (line.StartsWith('#'))
+        {
+            return line;
+        }
+
+        int end = line.IndexOfAny(['|', '=']);
+        return (end < 0 ? line : line[..end]).Trim();
     }
 
     private static bool IsSectionHeader(string line)

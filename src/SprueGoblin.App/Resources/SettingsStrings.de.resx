@@ -217,7 +217,13 @@
     <value>Fraktionen und Hinweise für die KI exportieren</value>
   </data>
   <data name="GuideImported" xml:space="preserve">
-    <value>Importiert. Schau drüber und speichere dann.</value>
+    <value>{0} Einträge aus der Datei dazugenommen. Schau drüber und speichere dann.</value>
+  </data>
+  <data name="GuideImportedOne" xml:space="preserve">
+    <value>{0} Eintrag aus der Datei dazugenommen. Schau drüber und speichere dann.</value>
+  </data>
+  <data name="GuideImportedNothing" xml:space="preserve">
+    <value>Alles aus der Datei steht schon in deinem Leitfaden.</value>
   </data>
   <data name="GuideExported" xml:space="preserve">
     <value>Exportiert.</value>

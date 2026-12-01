@@ -218,7 +218,13 @@
     <value>Export factions and notes for the AI</value>
   </data>
   <data name="GuideImported" xml:space="preserve">
-    <value>Imported. Look it over, then save.</value>
+    <value>Added {0} entries from the file. Look them over, then save.</value>
+  </data>
+  <data name="GuideImportedOne" xml:space="preserve">
+    <value>Added {0} entry from the file. Look it over, then save.</value>
+  </data>
+  <data name="GuideImportedNothing" xml:space="preserve">
+    <value>Everything in the file is in your guide already.</value>
   </data>
   <data name="GuideExported" xml:space="preserve">
     <value>Exported.</value>
