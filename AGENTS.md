@@ -362,6 +362,7 @@ Match the maintainer's style:
     `--cors-origins localhost`.
   - Pin a b-numbered release: the release marked "latest" held no
     programs.
-- **CI is untested until the repository is on GitHub:** the workflow
-  builds on Windows, Linux and macOS, but has never run. Expect to fix
-  small things on its first run.
+- **CI builds on Windows and Linux only:** macOS is out of the matrix
+  until a macOS build is due; its runners kept getting cancelled and
+  turned every run red. Code must still stay portable to macOS (see
+  Platforms above); nothing checks that until the job is back.

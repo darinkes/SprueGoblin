@@ -12,11 +12,12 @@ permissions:
 jobs:
   build:
     # Code that only works on one operating system shows up nowhere else, so every push builds,
-    # tests and publishes on all three.
+    # tests and publishes on Windows and Linux. macOS is left out for now: no release targets it
+    # yet, and its runners kept getting cancelled; add macos-latest back when a macOS build is due.
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest]
+        os: [windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -35,7 +36,7 @@ jobs:
         run: dotnet format --verify-no-changes
 
       # Native AOT links with the system's own toolchain: clang and the zlib headers on Linux; the Windows
-      # and macOS runners bring theirs.
+      # runner brings its own.
       - name: Install the Native AOT toolchain
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev
