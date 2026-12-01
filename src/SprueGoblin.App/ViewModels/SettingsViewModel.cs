@@ -87,6 +87,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             new SettingsSectionViewModel(SettingsSection.General, SettingsStrings.SectionGeneral),
             new SettingsSectionViewModel(SettingsSection.Tags, SettingsStrings.SectionTags),
             new SettingsSectionViewModel(SettingsSection.Ai, SettingsStrings.SectionAi),
+            new SettingsSectionViewModel(SettingsSection.Guide, SettingsStrings.SectionGuide),
         ];
         SelectedSection = Sections[0];
         ReloadTags();
@@ -114,11 +115,11 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>The folders and model files the library is made of.</summary>
     public ObservableCollection<SourceViewModel> Sources { get; }
 
-    /// <summary>General, Tags and AI, listed on the left of the page.</summary>
+    /// <summary>General, Tags, AI and the AI guide, listed on the left of the page.</summary>
     public IReadOnlyList<SettingsSectionViewModel> Sections { get; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsGeneralShown), nameof(IsTagsShown), nameof(IsAiShown))]
+    [NotifyPropertyChangedFor(nameof(IsGeneralShown), nameof(IsTagsShown), nameof(IsAiShown), nameof(IsGuideShown))]
     public partial SettingsSectionViewModel? SelectedSection { get; set; }
 
     public bool IsGeneralShown => SelectedSection?.Kind is null or SettingsSection.General;
@@ -126,6 +127,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     public bool IsTagsShown => SelectedSection?.Kind == SettingsSection.Tags;
 
     public bool IsAiShown => SelectedSection?.Kind == SettingsSection.Ai;
+
+    public bool IsGuideShown => SelectedSection?.Kind == SettingsSection.Guide;
 
     /// <summary>The user's own tags, to rename, recolour and delete; changes are saved at once.</summary>
     public ObservableCollection<UserTagSettingViewModel> TagSettings { get; } = [];

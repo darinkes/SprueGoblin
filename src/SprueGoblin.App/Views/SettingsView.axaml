@@ -107,6 +107,22 @@
       <Setter Property="Background" Value="{StaticResource RaisedBrush}" />
     </Style>
 
+    <!-- The guide's editors: several lines each, one entry per line, scrolling inside once they grow long. -->
+    <Style Selector="TextBox.guide">
+      <Setter Property="AcceptsReturn" Value="True" />
+      <Setter Property="TextWrapping" Value="NoWrap" />
+      <Setter Property="MinHeight" Value="96" />
+      <Setter Property="MaxHeight" Value="280" />
+      <Setter Property="VerticalContentAlignment" Value="Top" />
+    </Style>
+    <!-- A suggestion is a small tile to tick: name, and where it was found. -->
+    <Style Selector="CheckBox.suggestion">
+      <Setter Property="Background" Value="{StaticResource CardBrush}" />
+      <Setter Property="CornerRadius" Value="{StaticResource SmallCornerRadius}" />
+      <Setter Property="Padding" Value="8,6,12,6" />
+      <Setter Property="MinWidth" Value="180" />
+    </Style>
+
     <Style Selector="Ellipse.tagDot">
       <Setter Property="Width" Value="12" />
       <Setter Property="Height" Value="12" />
@@ -518,6 +534,141 @@
               </Grid>
             </StackPanel>
           </Border>
+        </StackPanel>
+
+        <!-- AI guide: what the AI chooses from, one editor per section of the user's guide file. Saving is a step
+             of its own, so a half-typed list never reaches the AI. -->
+        <StackPanel Spacing="16" IsVisible="{Binding IsGuideShown}">
+          <TextBlock Classes="sectionTitle" Text="{Binding SelectedSection.Name}" />
+          <StackPanel Spacing="16" DataContext="{Binding AnswerGuide}" x:DataType="vm:AnswerGuideViewModel"
+                      IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <TextBlock Classes="muted" Text="{x:Static res:SettingsStrings.GuideIntro}" />
+
+            <!-- Save and the file actions; the line under them says what is unsaved or what the last action did. -->
+            <Border Classes="card" Padding="16,12">
+              <StackPanel Spacing="8">
+                <DockPanel>
+                  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" Margin="16,0,0,0">
+                    <Button Classes="subtle" Command="{Binding ImportCommand}">
+                      <StackPanel Classes="iconText">
+                        <ic:SymbolIcon Symbol="ArrowImport" />
+                        <TextBlock Text="{x:Static res:SettingsStrings.GuideImport}" />
+                      </StackPanel>
+                    </Button>
+                    <Button Classes="subtle" Command="{Binding ExportCommand}">
+                      <StackPanel Classes="iconText">
+                        <ic:SymbolIcon Symbol="ArrowExport" />
+                        <TextBlock Text="{x:Static res:SettingsStrings.GuideExport}" />
+                      </StackPanel>
+                    </Button>
+                  </StackPanel>
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Classes="accent" Content="{x:Static res:SettingsStrings.GuideSave}" Command="{Binding SaveCommand}"
+                            IsEnabled="{Binding IsChanged}" />
+                    <Button Content="{x:Static res:SettingsStrings.GuideRevert}" Command="{Binding RevertCommand}"
+                            IsEnabled="{Binding IsChanged}" />
+                  </StackPanel>
+                </DockPanel>
+                <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsChanged}">
+                  <ic:SymbolIcon Symbol="Edit" FontSize="14" Foreground="{StaticResource TagGoldBrush}" VerticalAlignment="Center" />
+                  <TextBlock Text="{x:Static res:SettingsStrings.GuideUnsaved}" Foreground="{StaticResource TagGoldBrush}" VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock Classes="muted" Text="{Binding StatusText}"
+                           IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </Border>
+
+            <!-- Factions, with the library's own suggestions to tick in instead of typing them. -->
+            <Border Classes="card">
+              <StackPanel Spacing="10">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                  <Border Classes="badge">
+                    <ic:SymbolIcon Symbol="Flag" FontSize="18" Foreground="{StaticResource TagGoldBrush}" />
+                  </Border>
+                  <TextBlock Classes="section" Text="{x:Static res:SettingsStrings.GuideFactions}" />
+                </StackPanel>
+                <TextBlock Classes="muted" Text="{x:Static res:SettingsStrings.GuideFactionsHint}" />
+                <TextBox Classes="guide" Text="{Binding FactionsText}" PlaceholderText="{x:Static res:SettingsStrings.GuideFactionsPlaceholder}"
+                         AutomationProperties.Name="{x:Static res:SettingsStrings.GuideFactions}" />
+
+                <StackPanel Spacing="8" Margin="0,8,0,0" IsVisible="{Binding HasSuggestions}">
+                  <TextBlock Text="{x:Static res:SettingsStrings.GuideSuggestions}" FontWeight="SemiBold" />
+                  <TextBlock Classes="muted" Text="{x:Static res:SettingsStrings.GuideSuggestionsHint}" />
+                  <ItemsControl ItemsSource="{Binding Suggestions}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <WrapPanel ItemSpacing="8" LineSpacing="8" />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:FactionSuggestionViewModel">
+                        <CheckBox Classes="suggestion" IsChecked="{Binding IsChosen}" AutomationProperties.Name="{Binding Name}">
+                          <StackPanel>
+                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" MaxWidth="200" ToolTip.Tip="{Binding Name}" />
+                            <TextBlock Classes="muted" Text="{Binding SourceText}" FontSize="{StaticResource CaptionFontSize}" />
+                          </StackPanel>
+                        </CheckBox>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <Button Command="{Binding AddSuggestionsCommand}" HorizontalAlignment="Left">
+                    <StackPanel Classes="iconText">
+                      <ic:SymbolIcon Symbol="Add" />
+                      <TextBlock Text="{x:Static res:SettingsStrings.GuideAddSuggestions}" />
+                    </StackPanel>
+                  </Button>
+                </StackPanel>
+
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" Margin="0,4,0,0">
+                  <ic:SymbolIcon Symbol="Info" FontSize="16" Foreground="{StaticResource MutedTextBrush}" VerticalAlignment="Top" />
+                  <TextBlock Grid.Column="1" Classes="muted" Text="{x:Static res:SettingsStrings.GuideMergeHint}" />
+                </Grid>
+              </StackPanel>
+            </Border>
+
+            <Border Classes="card">
+              <StackPanel Spacing="10">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                  <Border Classes="badge">
+                    <ic:SymbolIcon Symbol="TextBulletList" FontSize="18" Foreground="{StaticResource MutedTextBrush}" />
+                  </Border>
+                  <TextBlock Classes="section" Text="{x:Static res:SettingsStrings.GuideUnitTypes}" />
+                </StackPanel>
+                <TextBlock Classes="muted" Text="{x:Static res:SettingsStrings.GuideUnitTypesHint}" />
+                <TextBox Classes="guide" Text="{Binding UnitTypesText}" AutomationProperties.Name="{x:Static res:SettingsStrings.GuideUnitTypes}" />
+              </StackPanel>
+            </Border>
+
+            <Border Classes="card">
+              <StackPanel Spacing="10">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                  <Border Classes="badge">
+                    <ic:SymbolIcon Symbol="BookInformation" FontSize="18" Foreground="{StaticResource MutedTextBrush}" />
+                  </Border>
+                  <TextBlock Classes="section" Text="{x:Static res:SettingsStrings.GuideUnits}" />
+                </StackPanel>
+                <TextBlock Classes="muted" Text="{x:Static res:SettingsStrings.GuideUnitsHint}" />
+                <TextBox Classes="guide" Text="{Binding UnitsText}" PlaceholderText="{x:Static res:SettingsStrings.GuideUnitsPlaceholder}"
+                         AutomationProperties.Name="{x:Static res:SettingsStrings.GuideUnits}" />
+              </StackPanel>
+            </Border>
+
+            <Border Classes="card">
+              <StackPanel Spacing="10">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                  <Border Classes="badge">
+                    <ic:SymbolIcon Symbol="Notepad" FontSize="18" Foreground="{StaticResource GoblinGreenBrush}" />
+                  </Border>
+                  <TextBlock Classes="section" Text="{x:Static res:SettingsStrings.GuideNotes}" />
+                </StackPanel>
+                <TextBlock Classes="muted" Text="{x:Static res:SettingsStrings.GuideNotesHint}" />
+                <!-- Notes are prose: they wrap, where the lists above keep one entry per line. -->
+                <TextBox Classes="guide" Text="{Binding NotesText}" TextWrapping="Wrap"
+                         PlaceholderText="{x:Static res:SettingsStrings.GuideNotesPlaceholder}"
+                         AutomationProperties.Name="{x:Static res:SettingsStrings.GuideNotes}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
         </StackPanel>
       </StackPanel>
     </ScrollViewer>

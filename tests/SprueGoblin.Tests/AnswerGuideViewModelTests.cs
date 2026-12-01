@@ -68,6 +68,8 @@ public sealed class AnswerGuideViewModelTests : IDisposable
 
         page.FactionsText = "Something else";
         Assert.True(page.IsChanged);
+        // "Saved" no longer holds once the user types again.
+        Assert.Null(page.StatusText);
         page.RevertCommand.Execute(null);
 
         Assert.Equal("# Fantasy\nGoblin Warband | GW", page.FactionsText);

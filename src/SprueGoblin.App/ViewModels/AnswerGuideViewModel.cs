@@ -86,6 +86,28 @@ public sealed partial class AnswerGuideViewModel : ObservableObject
 
     private AnswerGuideSections Current => new(FactionsText, UnitTypesText, UnitsText, NotesText);
 
+    // What the last action said ("Saved.") no longer holds once the user types again. Import and revert fill the
+    // editors first and set their own status after.
+    partial void OnFactionsTextChanged(string value)
+    {
+        StatusText = null;
+    }
+
+    partial void OnUnitTypesTextChanged(string value)
+    {
+        StatusText = null;
+    }
+
+    partial void OnUnitsTextChanged(string value)
+    {
+        StatusText = null;
+    }
+
+    partial void OnNotesTextChanged(string value)
+    {
+        StatusText = null;
+    }
+
     [RelayCommand]
     private void Save()
     {

@@ -264,4 +264,7 @@
   <data name="SidebarWidthTooltip" xml:space="preserve">
     <value>Drag to change the sidebar's width. Double-click for the original width.</value>
   </data>
+  <data name="MergeInto" xml:space="preserve">
+    <value>Merge into</value>
+  </data>
 </root>

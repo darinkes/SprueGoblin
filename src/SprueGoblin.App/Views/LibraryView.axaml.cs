@@ -190,6 +190,18 @@ public partial class LibraryView : UserControl
         }
     }
 
+    /// <summary>
+    /// Only factions can be merged; for any other tag the right click does nothing. Decided here, on the tag's own
+    /// request, because the menu learns its tag only once it is open.
+    /// </summary>
+    private void OnTagContextRequested(object? sender, ContextRequestedEventArgs e)
+    {
+        if (sender is Control { DataContext: TagViewModel { CanMerge: false } })
+        {
+            e.Handled = true;
+        }
+    }
+
     private void OnQueueRowDoubleTapped(object? sender, TappedEventArgs e)
     {
         if (sender is StyledElement { DataContext: QueueItemViewModel item })

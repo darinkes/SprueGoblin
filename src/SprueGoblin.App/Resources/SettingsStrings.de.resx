@@ -237,4 +237,72 @@
   <data name="SuggestionFromAi" xml:space="preserve">
     <value>KI · {0} Kits</value>
   </data>
+  <data name="SectionGuide" xml:space="preserve">
+    <value>KI-Leitfaden</value>
+  </data>
+  <data name="GuideIntro" xml:space="preserve">
+    <value>Hier sagst du der KI, welche Fraktionen, Einheitentypen und Einheiten es in deinen Spielen gibt. SprueGoblin bringt selbst keine mit, so passen die Antworten zu allem, was du spielst. Zeilen mit # am Anfang sind Notizen für dich und bleiben erhalten.</value>
+  </data>
+  <data name="GuideFactions" xml:space="preserve">
+    <value>Fraktionen</value>
+  </data>
+  <data name="GuideFactionsHint" xml:space="preserve">
+    <value>Eine Fraktion pro Zeile, Kurznamen kommen hinter einen Strich. Mit einer Liste wählt die KI daraus, so bekommt eine Art Kit immer denselben Namen.</value>
+  </data>
+  <data name="GuideFactionsPlaceholder" xml:space="preserve">
+    <value>Goblin-Bande | GB, Gobbos
+Uhrwerkritter | UR</value>
+  </data>
+  <data name="GuideSuggestions" xml:space="preserve">
+    <value>Aus deiner Bibliothek</value>
+  </data>
+  <data name="GuideSuggestionsHint" xml:space="preserve">
+    <value>Ordnernamen und frühere Antworten der KI, die noch nicht auf der Liste stehen. Hak an, was eine Fraktion ist.</value>
+  </data>
+  <data name="GuideAddSuggestions" xml:space="preserve">
+    <value>Zur Liste hinzufügen</value>
+  </data>
+  <data name="GuideMergeHint" xml:space="preserve">
+    <value>Zwei Namen für eine Fraktion in der Seitenleiste? Rechtsklick auf einen, dann mit dem anderen zusammenführen.</value>
+  </data>
+  <data name="GuideUnitTypes" xml:space="preserve">
+    <value>Einheitentypen</value>
+  </data>
+  <data name="GuideUnitTypesHint" xml:space="preserve">
+    <value>Einer pro Zeile. Die KI gibt jedem Kit einen davon, leer gelassen gelten die üblichen sechs.</value>
+  </data>
+  <data name="GuideUnits" xml:space="preserve">
+    <value>Bekannte Einheiten</value>
+  </data>
+  <data name="GuideUnitsHint" xml:space="preserve">
+    <value>Steht ein Kit für eine Einheit von hier, bekommt es deren Typ. Eine pro Zeile: Einheit = Typ, * steht für beliebigen Text.</value>
+  </data>
+  <data name="GuideUnitsPlaceholder" xml:space="preserve">
+    <value>Messingkoloss = Monster
+*läufer = Vehicle</value>
+  </data>
+  <data name="GuideNotes" xml:space="preserve">
+    <value>Hinweise für die KI</value>
+  </data>
+  <data name="GuideNotesHint" xml:space="preserve">
+    <value>Freier Text, den die KI bei jedem Kit mitbekommt. Für alles, was die Listen nicht sagen können.</value>
+  </data>
+  <data name="GuideNotesPlaceholder" xml:space="preserve">
+    <value>Kits mit „bust“ im Namen sind Character.</value>
+  </data>
+  <data name="GuideSave" xml:space="preserve">
+    <value>Speichern</value>
+  </data>
+  <data name="GuideRevert" xml:space="preserve">
+    <value>Änderungen verwerfen</value>
+  </data>
+  <data name="GuideImport" xml:space="preserve">
+    <value>Importieren …</value>
+  </data>
+  <data name="GuideExport" xml:space="preserve">
+    <value>Exportieren …</value>
+  </data>
+  <data name="GuideUnsaved" xml:space="preserve">
+    <value>Noch nicht gespeichert</value>
+  </data>
 </root>

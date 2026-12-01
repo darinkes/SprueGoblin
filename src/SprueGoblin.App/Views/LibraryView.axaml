@@ -178,6 +178,11 @@
     <Style Selector="GridSplitter.sidebarGrip:focus-visible /template/ Border#PART_Line">
       <Setter Property="Opacity" Value="1" />
     </Style>
+    <!-- The merge menu's entries are the targets: each one's name, and merging when clicked. -->
+    <Style Selector="MenuItem.mergeMenu > MenuItem" x:DataType="vm:MergeTargetViewModel">
+      <Setter Property="Header" Value="{Binding Name}" />
+      <Setter Property="Command" Value="{Binding MergeCommand}" />
+    </Style>
     <Style Selector="Ellipse.tagDot">
       <Setter Property="Width" Value="10" />
       <Setter Property="Height" Value="10" />
@@ -745,7 +750,18 @@
                       <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:TagViewModel">
                           <Button Classes="sidebarItem" Classes.active="{Binding IsActive}" Command="{Binding ToggleCommand}"
-                                  AutomationProperties.Name="{Binding Name}">
+                                  AutomationProperties.Name="{Binding Name}" ContextRequested="OnTagContextRequested">
+                            <!-- A faction can be merged into another, e.g. a short name into the full one. Other
+                                 tags have no targets, and their menu never opens (see OnTagContextRequested). -->
+                            <Button.ContextMenu>
+                              <ContextMenu>
+                                <MenuItem Classes="mergeMenu" Header="{x:Static res:ExplorerStrings.MergeInto}" ItemsSource="{Binding MergeTargets}">
+                                  <MenuItem.Icon>
+                                    <ic:SymbolIcon Symbol="Merge" FontSize="16" />
+                                  </MenuItem.Icon>
+                                </MenuItem>
+                              </ContextMenu>
+                            </Button.ContextMenu>
                             <DockPanel>
                               <TextBlock DockPanel.Dock="Right" Classes="muted" Text="{Binding Count}" VerticalAlignment="Center" Margin="8,0,0,0" />
                               <Ellipse DockPanel.Dock="Left" Classes="tagDot" Margin="0,0,10,0"

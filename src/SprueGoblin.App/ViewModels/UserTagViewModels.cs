@@ -140,4 +140,5 @@ public enum SettingsSection
     General,
     Tags,
     Ai,
+    Guide,
 }

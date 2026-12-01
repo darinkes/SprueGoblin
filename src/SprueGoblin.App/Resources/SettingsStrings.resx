@@ -238,4 +238,72 @@
   <data name="SuggestionFromAi" xml:space="preserve">
     <value>AI · {0} kits</value>
   </data>
+  <data name="SectionGuide" xml:space="preserve">
+    <value>AI guide</value>
+  </data>
+  <data name="GuideIntro" xml:space="preserve">
+    <value>Tell the AI which factions, unit types and units your games have. SprueGoblin ships none of its own, so the answers fit whatever you play. Lines starting with # are notes to yourself and are kept.</value>
+  </data>
+  <data name="GuideFactions" xml:space="preserve">
+    <value>Factions</value>
+  </data>
+  <data name="GuideFactionsHint" xml:space="preserve">
+    <value>One faction per line; short names players use go after a bar. With a list, the AI picks from it, so one kind of kit always gets the same name.</value>
+  </data>
+  <data name="GuideFactionsPlaceholder" xml:space="preserve">
+    <value>Goblin Warband | GW, Gobbos
+Clockwork Knights | CK</value>
+  </data>
+  <data name="GuideSuggestions" xml:space="preserve">
+    <value>From your library</value>
+  </data>
+  <data name="GuideSuggestionsHint" xml:space="preserve">
+    <value>Folder names and earlier AI answers that are not on the list yet. Tick the ones that are factions.</value>
+  </data>
+  <data name="GuideAddSuggestions" xml:space="preserve">
+    <value>Add to the list</value>
+  </data>
+  <data name="GuideMergeHint" xml:space="preserve">
+    <value>Two names for one faction in the sidebar? Right-click one and merge it into the other.</value>
+  </data>
+  <data name="GuideUnitTypes" xml:space="preserve">
+    <value>Unit types</value>
+  </data>
+  <data name="GuideUnitTypesHint" xml:space="preserve">
+    <value>One per line. The AI gives every kit one of these; left empty, the usual six apply.</value>
+  </data>
+  <data name="GuideUnits" xml:space="preserve">
+    <value>Known units</value>
+  </data>
+  <data name="GuideUnitsHint" xml:space="preserve">
+    <value>When a kit stands in for a unit listed here, it gets that unit's type. One per line: unit = type; * stands for any text.</value>
+  </data>
+  <data name="GuideUnitsPlaceholder" xml:space="preserve">
+    <value>Brass Behemoth = Monster
+*Walker = Vehicle</value>
+  </data>
+  <data name="GuideNotes" xml:space="preserve">
+    <value>Notes for the AI</value>
+  </data>
+  <data name="GuideNotesHint" xml:space="preserve">
+    <value>Free text the AI gets with every kit, for anything the lists can't say.</value>
+  </data>
+  <data name="GuideNotesPlaceholder" xml:space="preserve">
+    <value>Kits with "bust" in their name are characters.</value>
+  </data>
+  <data name="GuideSave" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="GuideRevert" xml:space="preserve">
+    <value>Discard changes</value>
+  </data>
+  <data name="GuideImport" xml:space="preserve">
+    <value>Import…</value>
+  </data>
+  <data name="GuideExport" xml:space="preserve">
+    <value>Export…</value>
+  </data>
+  <data name="GuideUnsaved" xml:space="preserve">
+    <value>Not saved yet</value>
+  </data>
 </root>

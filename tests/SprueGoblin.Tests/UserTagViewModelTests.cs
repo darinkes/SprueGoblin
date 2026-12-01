@@ -41,8 +41,11 @@ public sealed class UserTagViewModelTests : IDisposable
 
         SettingsViewModel settings = Settings();
 
-        Assert.Equal([SettingsSection.General, SettingsSection.Tags, SettingsSection.Ai], settings.Sections.Select(section => section.Kind));
+        Assert.Equal([SettingsSection.General, SettingsSection.Tags, SettingsSection.Ai, SettingsSection.Guide], settings.Sections.Select(section => section.Kind));
         Assert.True(settings.IsGeneralShown);
+        settings.SelectedSection = settings.Sections[3];
+        Assert.True(settings.IsGuideShown);
+        Assert.False(settings.IsAiShown);
         settings.SelectedSection = settings.Sections[1];
         Assert.True(settings.IsTagsShown);
         UserTagSettingViewModel tag = Assert.Single(settings.TagSettings);

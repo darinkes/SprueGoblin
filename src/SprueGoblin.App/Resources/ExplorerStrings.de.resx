@@ -264,4 +264,7 @@
   <data name="SidebarWidthTooltip" xml:space="preserve">
     <value>Ziehen ändert die Breite der Seitenleiste, Doppelklick setzt sie zurück.</value>
   </data>
+  <data name="MergeInto" xml:space="preserve">
+    <value>Zusammenführen mit</value>
+  </data>
 </root>
