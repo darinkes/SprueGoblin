@@ -79,10 +79,20 @@ public sealed partial class AnswerGuideViewModel : ObservableObject
     [ObservableProperty]
     public partial string? StatusText { get; private set; }
 
+    /// <summary>The status says something failed, so the view can show it as a problem.</summary>
+    [ObservableProperty]
+    public partial bool IsStatusAProblem { get; private set; }
+
     /// <summary>Factions from the library's folders and the AI's answers that the guide does not list yet.</summary>
     public ObservableCollection<FactionSuggestionViewModel> Suggestions { get; } = [];
 
     public bool HasSuggestions => Suggestions.Count > 0;
+
+    /// <summary>Any new status starts as no problem; a failure says so after setting its text.</summary>
+    partial void OnStatusTextChanged(string? value)
+    {
+        IsStatusAProblem = false;
+    }
 
     private AnswerGuideSections Current => new(FactionsText, UnitTypesText, UnitsText, NotesText);
 
@@ -122,6 +132,7 @@ public sealed partial class AnswerGuideViewModel : ObservableObject
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             StatusText = Texts.Format(SettingsStrings.GuideSaveFailed, e.Message);
+            IsStatusAProblem = true;
         }
     }
 
@@ -170,6 +181,7 @@ public sealed partial class AnswerGuideViewModel : ObservableObject
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             StatusText = Texts.Format(SettingsStrings.GuideFileFailed, e.Message);
+            IsStatusAProblem = true;
         }
     }
 
@@ -190,6 +202,7 @@ public sealed partial class AnswerGuideViewModel : ObservableObject
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             StatusText = Texts.Format(SettingsStrings.GuideFileFailed, e.Message);
+            IsStatusAProblem = true;
         }
     }
 

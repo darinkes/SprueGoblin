@@ -96,10 +96,69 @@ public sealed class AnswerGuideViewModelTests : IDisposable
         Assert.Equal(["Clockwork Legion"], AnswerGuideText.Parse(File.ReadAllText(exported)).Factions);
     }
 
+    [Fact]
+    public void AFailedSave_IsAProblem_UntilTheNextEdit()
+    {
+        // A folder where the file's temporary copy should go makes writing fail.
+        Directory.CreateDirectory(_path + ".tmp");
+        var page = new AnswerGuideViewModel(_path, _catalog) { FactionsText = "Goblin Warband" };
+
+        page.SaveCommand.Execute(null);
+
+        Assert.True(page.IsStatusAProblem);
+        Assert.True(page.IsChanged);
+        page.FactionsText = "Clockwork Legion";
+        Assert.False(page.IsStatusAProblem);
+    }
+
+    [Fact]
+    public void LeavingTheSettings_SavesTheGuide_OrStaysToSayWhyNot()
+    {
+        int closed = 0;
+        var page = new AnswerGuideViewModel(_path, _catalog) { FactionsText = "Goblin Warband" };
+        var settings = new SettingsViewModel(new Core.AppSettings(), new NoPicker(), new NoPicker(), defaultSlicer: null, sessionFolder: null, _ => closed++) { AnswerGuide = page };
+
+        settings.CloseCommand.Execute(null);
+
+        Assert.Equal(1, closed);
+        Assert.Equal(["Goblin Warband"], AnswerGuideText.Load(_path).Factions);
+
+        Directory.CreateDirectory(_path + ".tmp");
+        page.FactionsText = "Clockwork Legion";
+        settings.CloseCommand.Execute(null);
+
+        Assert.Equal(1, closed);
+        Assert.True(settings.IsGuideShown);
+        Assert.True(page.IsStatusAProblem);
+    }
+
     private static Kit Kit(string collection, string title)
     {
         var file = new LibraryFile($"{collection}/{title}/body.stl", 1000, DateTime.UnixEpoch, FileKind.BinaryStl, 12, $"fp-{title}");
         return new Kit($"{collection}/{title}", collection, title, IsLooseFile: false, new SourceInfo(), null, [new KitFile(file)]);
+    }
+
+    private sealed class NoPicker : IFolderPicker, IFilePicker
+    {
+        public Task<string?> PickFolderAsync(string title)
+        {
+            return Task.FromResult<string?>(null);
+        }
+
+        public Task<IReadOnlyList<string>> PickFoldersAsync(string title)
+        {
+            return Task.FromResult<IReadOnlyList<string>>([]);
+        }
+
+        public Task<string?> PickFileAsync(string title)
+        {
+            return Task.FromResult<string?>(null);
+        }
+
+        public Task<IReadOnlyList<string>> PickModelFilesAsync(string title)
+        {
+            return Task.FromResult<IReadOnlyList<string>>([]);
+        }
     }
 
     private sealed class FixedFiles(string open, string save) : ITextFilePicker

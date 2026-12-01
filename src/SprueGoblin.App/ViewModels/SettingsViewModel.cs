@@ -273,6 +273,17 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private void Close()
     {
+        // Leaving keeps the guide's edits rather than dropping them; a failed save keeps the page open to say so.
+        if (AnswerGuide is { IsChanged: true } guide)
+        {
+            guide.SaveCommand.Execute(null);
+            if (guide.IsChanged)
+            {
+                SelectedSection = Sections.First(section => section.Kind == SettingsSection.Guide);
+                return;
+            }
+        }
+
         BuiltInAi?.Dispose();
         _close(new SettingsResult([.. Sources.Select(source => source.Path)], SlicerPath, NullIfEmpty(AiEndpoint), NullIfEmpty(AiModel), SelectedLanguage.Code, UseBuiltInAi));
     }
