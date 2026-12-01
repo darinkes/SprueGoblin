@@ -27,6 +27,11 @@ native libraries it loads, installed and updated by Velopack.
   `AnswerGuideText`). Code, tests, docs and screenshots use invented
   names only, and nothing from the maintainer's library (folders, file
   names, kit titles, creators, links) goes into the repository.
+  The one exception, the maintainer's decision: `guides/` holds
+  ready-to-import faction lists for a few games, with faction names
+  only (no units, no stand-ins, no notes) under a header saying they
+  are unofficial and not endorsed. They go on the release page, never
+  into the installer or the app.
 
 ### Roadmap
 
@@ -124,6 +129,8 @@ tests/SprueGoblin.Tests/ xUnit v3 tests for Core, Meshes, Enrichment and the
                          view models; Meshes/Expected holds renders checked
                          by eye; RealLibraryTests run by hand against a real
                          library
+guides/                  Ready-to-import faction lists for the AI guide (see
+                         above); attached to releases, not installed
 tools/                   publish.ps1, pack.ps1 (Velopack); build-brand.cs renders the
                          brand art
 docs/                    The website (GitHub Pages): start, privacy, code signing

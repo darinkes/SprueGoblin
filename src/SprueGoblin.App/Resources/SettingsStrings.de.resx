@@ -247,7 +247,7 @@
     <value>KI-Leitfaden</value>
   </data>
   <data name="GuideIntro" xml:space="preserve">
-    <value>Hier sagst du der KI, welche Fraktionen, Einheitentypen und Einheiten es in deinen Spielen gibt. SprueGoblin bringt selbst keine mit, so passen die Antworten zu allem, was du spielst. Zeilen mit # am Anfang sind Notizen für dich und bleiben erhalten.</value>
+    <value>Hier sagst du der KI, welche Fraktionen, Einheitentypen und Einheiten es in deinen Spielen gibt. SprueGoblin bringt selbst keine mit, so passen die Antworten zu allem, was du spielst. Fertige Fraktionslisten für einige Spiele findest du auf der Website, zum Holen mit Importieren. Zeilen mit # am Anfang sind Notizen für dich und bleiben erhalten.</value>
   </data>
   <data name="GuideFactions" xml:space="preserve">
     <value>Fraktionen</value>

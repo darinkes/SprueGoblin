@@ -248,7 +248,7 @@
     <value>AI guide</value>
   </data>
   <data name="GuideIntro" xml:space="preserve">
-    <value>Tell the AI which factions, unit types and units your games have. SprueGoblin ships none of its own, so the answers fit whatever you play. Lines starting with # are notes to yourself and are kept.</value>
+    <value>Tell the AI which factions, unit types and units your games have. SprueGoblin ships none of its own, so the answers fit whatever you play; ready-made faction lists for some games are on the website, to bring in with Import. Lines starting with # are notes to yourself and are kept.</value>
   </data>
   <data name="GuideFactions" xml:space="preserve">
     <value>Factions</value>

@@ -28,7 +28,10 @@ before the first start: click **More info**, then **Run anyway**. See
 
 SprueGoblin only reads your model folders; it never changes, moves or
 deletes a file in them. It ships no game's factions: you list the ones
-you play in the AI guide in the settings.
+you play in the AI guide in the settings, or import a ready-made list of
+faction names from [guides/](guides/) (also on the releases page) for
+Warhammer 40,000, Age of Sigmar or The Old World. The lists are
+unofficial and not endorsed by Games Workshop.
 
 ## Build
 
