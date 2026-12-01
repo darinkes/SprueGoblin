@@ -185,6 +185,54 @@
     </Style>
 
     <!-- The tick on a selected part: only a colour change would be hard to see for some. -->
+    <!-- The turn button in a part's top left corner (the tick has the right one). It stays out of sight until the
+         pointer or the keyboard reaches the tile, but takes its room all the time so nothing jumps. -->
+    <Style Selector="Button.turn">
+      <Setter Property="Width" Value="30" />
+      <Setter Property="Height" Value="30" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Margin" Value="6" />
+      <Setter Property="CornerRadius" Value="15" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Background" Value="{StaticResource RaisedBrush}" />
+      <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource CardHoverBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Opacity" Value="0" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.12" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="ToggleButton.part:pointerover Button.turn, ToggleButton.part:focus-within Button.turn">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Button.turn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource RaisedHoverBrush}" />
+    </Style>
+    <Style Selector="ic|SymbolIcon.turning">
+      <Setter Property="FontSize" Value="28" />
+      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="ic|SymbolIcon.turning.spinning">
+      <Style.Animations>
+        <Animation Duration="0:0:1.2" IterationCount="Infinite">
+          <KeyFrame Cue="0%">
+            <Setter Property="RotateTransform.Angle" Value="0" />
+          </KeyFrame>
+          <KeyFrame Cue="100%">
+            <Setter Property="RotateTransform.Angle" Value="360" />
+          </KeyFrame>
+        </Animation>
+      </Style.Animations>
+    </Style>
+
     <Style Selector="Border.tick">
       <Setter Property="Width" Value="24" />
       <Setter Property="Height" Value="24" />
@@ -606,9 +654,20 @@
                     <Panel>
                       <Image Classes="preview" Source="{Binding Preview}" Stretch="Uniform" Margin="8"
                              Classes.loaded="{Binding Preview, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                      <!-- While a turned part is drawn again, a turning arrow stands in for its picture. -->
+                      <ic:SymbolIcon Classes="turning" Classes.spinning="{Binding IsTurning}" Symbol="ArrowSync" RenderTransform="rotate(0deg)"
+                                     IsVisible="{Binding IsTurning}" />
                       <Border Classes="tick" IsVisible="{Binding IsSelected}">
                         <ic:SymbolIcon Symbol="Checkmark" FontSize="14" Foreground="{StaticResource WindowBackgroundBrush}" />
                       </Border>
+                      <!-- Turns a part that lies on its back; shown on hover and keyboard focus, so it doesn't
+                           crowd every tile. -->
+                      <Button Classes="turn" Command="{Binding $parent[ItemsControl].((vm:KitPageViewModel)DataContext).TurnPartCommand}"
+                              CommandParameter="{Binding}" IsEnabled="{Binding !IsTurning}"
+                              ToolTip.Tip="{x:Static res:KitStrings.TurnPartTooltip}"
+                              AutomationProperties.Name="{x:Static res:KitStrings.TurnPart}">
+                        <ic:SymbolIcon Symbol="ArrowRotateClockwise" FontSize="16" />
+                      </Button>
                     </Panel>
                   </Border>
                   <StackPanel Margin="10,8,10,10" Spacing="2">

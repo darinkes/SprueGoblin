@@ -201,4 +201,10 @@
   <data name="AnswerOutdated" xml:space="preserve">
     <value>SprueGoblin fragt die KI inzwischen genauer. Lass das Kit neu beschreiben, dann wird die Antwort besser. Deine Korrekturen bleiben.</value>
   </data>
+  <data name="TurnPart" xml:space="preserve">
+    <value>Aufrichten</value>
+  </data>
+  <data name="TurnPartTooltip" xml:space="preserve">
+    <value>Aufrichten: für ein Teil, das auf dem Rücken liegt. Jeder Klick dreht es um eine Vierteldrehung, die Datei bleibt, wie sie ist.</value>
+  </data>
 </root>

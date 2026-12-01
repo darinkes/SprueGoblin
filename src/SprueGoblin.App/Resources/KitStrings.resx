@@ -201,4 +201,10 @@
   <data name="AnswerOutdated" xml:space="preserve">
     <value>SprueGoblin asks the AI better questions now. Describe the kit again for a better answer; your corrections stay.</value>
   </data>
+  <data name="TurnPart" xml:space="preserve">
+    <value>Turn upright</value>
+  </data>
+  <data name="TurnPartTooltip" xml:space="preserve">
+    <value>Turn upright: for a part that lies on its back. Each click turns it a quarter; the file stays as it is.</value>
+  </data>
 </root>
