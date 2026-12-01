@@ -1,0 +1,433 @@
+/* SprueGoblin website. Self-contained on purpose: no web fonts, scripts or trackers. */
+
+:root {
+  --bg-top: #3a2a52;
+  --bg-bottom: #100c17;
+  --surface: rgba(255, 255, 255, 0.05);
+  --surface-strong: rgba(255, 255, 255, 0.09);
+  --border: rgba(230, 220, 245, 0.14);
+  --text: #f1eafb;
+  --text-muted: #c4b6da;
+  --green: #9be15d;
+  --green-dark: #5fae2a;
+  --gold: #ffd84a;
+  --radius: 16px;
+  --max-width: 1200px;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: linear-gradient(170deg, var(--bg-top) 0%, var(--bg-bottom) 55%) fixed;
+  background-color: var(--bg-bottom);
+  color: var(--text);
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+a {
+  color: var(--green);
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: #c4f59a;
+}
+
+:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.container {
+  width: 100%;
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* Header */
+
+.site-header {
+  padding: 18px 0;
+}
+
+.site-header .container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  font-weight: 700;
+  font-size: 20px;
+  text-decoration: none;
+}
+
+.brand img {
+  width: 40px;
+  height: 40px;
+}
+
+.brand:hover {
+  color: var(--green);
+}
+
+.site-nav {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.site-nav a {
+  color: var(--text-muted);
+  text-decoration: none;
+  font-size: 15px;
+}
+
+.site-nav a:hover,
+.site-nav a[aria-current="page"] {
+  color: var(--text);
+}
+
+/* Hero */
+
+.hero {
+  padding: 56px 0 72px;
+}
+
+.hero .container {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: 56px;
+}
+
+.hero h1 {
+  margin: 0 0 12px;
+  color: var(--green);
+  font-size: clamp(44px, 7vw, 76px);
+  line-height: 1.05;
+  letter-spacing: -1.5px;
+}
+
+.hero .tagline {
+  margin: 0 0 28px;
+  font-size: clamp(19px, 2.4vw, 24px);
+  color: var(--text);
+  max-width: 34ch;
+}
+
+.hero .tagline .gold {
+  color: var(--gold);
+}
+
+/* The app screenshot as the hero image, with the goblin peeking over its corner. */
+.hero-shot {
+  position: relative;
+  margin: 0;
+}
+
+.hero-shot-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(155, 225, 93, 0.08);
+}
+
+.hero-badge {
+  position: absolute;
+  left: -36px;
+  bottom: -36px;
+  width: 112px;
+  height: 112px;
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.5));
+  pointer-events: none;
+}
+
+.actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 22px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-strong);
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.button:hover {
+  background: rgba(255, 255, 255, 0.15);
+  color: var(--text);
+}
+
+.button.primary {
+  background: var(--green);
+  border-color: var(--green);
+  color: #1c1030;
+}
+
+.button.primary:hover {
+  background: #b5ee82;
+  color: #1c1030;
+}
+
+.note {
+  margin: 14px 0 0;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+/* Sections */
+
+section {
+  padding: 56px 0;
+}
+
+section h2 {
+  margin: 0 0 8px;
+  font-size: clamp(28px, 3.5vw, 36px);
+  line-height: 1.2;
+}
+
+.section-intro {
+  margin: 0 0 32px;
+  color: var(--text-muted);
+  max-width: 60ch;
+}
+
+.features {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 18px;
+}
+
+.card {
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.card h3 {
+  margin: 12px 0 6px;
+  font-size: 19px;
+}
+
+.card p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 16px;
+}
+
+.icon {
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(155, 225, 93, 0.14);
+  color: var(--green);
+}
+
+.steps {
+  counter-reset: step;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  counter-increment: step;
+  padding: 22px 24px;
+  border-left: 3px solid var(--green);
+  background: var(--surface);
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+.steps li::before {
+  content: counter(step);
+  display: block;
+  color: var(--gold);
+  font-weight: 700;
+  font-size: 22px;
+}
+
+.steps strong {
+  display: block;
+  margin: 2px 0 4px;
+}
+
+.steps span {
+  color: var(--text-muted);
+  font-size: 16px;
+}
+
+.privacy-panel {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 24px;
+  align-items: start;
+  padding: 32px;
+  border: 1px solid rgba(155, 225, 93, 0.35);
+  border-radius: var(--radius);
+  background: rgba(155, 225, 93, 0.07);
+}
+
+.privacy-panel ul {
+  margin: 12px 0 16px;
+  padding-left: 20px;
+}
+
+.privacy-panel li {
+  margin: 4px 0;
+}
+
+/* Text pages (privacy policy, terms) */
+
+.document {
+  max-width: 760px;
+  padding: 24px 0 64px;
+}
+
+.document h1 {
+  margin: 0 0 4px;
+  font-size: clamp(32px, 5vw, 44px);
+  line-height: 1.15;
+}
+
+.document .updated {
+  margin: 0 0 32px;
+  color: var(--text-muted);
+}
+
+.document h2 {
+  margin: 40px 0 8px;
+  font-size: 24px;
+}
+
+.document h3 {
+  margin: 24px 0 4px;
+  font-size: 19px;
+}
+
+.document p,
+.document li {
+  color: #e2d8f0;
+}
+
+.document code {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--surface-strong);
+  font-size: 15px;
+}
+
+.summary {
+  padding: 20px 24px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.summary ul {
+  margin: 8px 0 0;
+  padding-left: 20px;
+}
+
+/* Footer */
+
+.site-footer {
+  padding: 32px 0 40px;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.site-footer .container {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.site-footer nav {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.site-footer a {
+  color: var(--text-muted);
+}
+
+.site-footer a:hover {
+  color: var(--text);
+}
+
+.disclaimer {
+  flex-basis: 100%;
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+
+@media (max-width: 760px) {
+  .hero {
+    padding-top: 24px;
+  }
+
+  .hero-badge {
+    left: -12px;
+    bottom: -24px;
+    width: 72px;
+    height: 72px;
+  }
+
+  .privacy-panel {
+    grid-template-columns: 1fr;
+    padding: 24px;
+  }
+}
+
+/* Text above the screenshot once the two columns get too narrow for it. */
+@media (max-width: 960px) {
+  .hero .container {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

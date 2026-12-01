@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy policy – SprueGoblin</title>
+  <meta name="description" content="What SprueGoblin stores, where, and when it connects to anything.">
+  <meta name="theme-color" content="#100c17">
+  <link rel="icon" href="spruegoblin.svg?v=1" type="image/svg+xml">
+  <link rel="icon" href="spruegoblin-512.png?v=1" type="image/png">
+  <link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <a class="brand" href="./"><img src="spruegoblin-mascot.svg" alt="">SprueGoblin</a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="./#features">Features</a>
+        <a href="./#ai">AI</a>
+        <a href="privacy.html" aria-current="page">Privacy</a>
+        <a href="https://github.com/darinkes/SprueGoblin">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container document">
+    <h1>Privacy policy</h1>
+    <p class="updated">Effective 1 December 2026</p>
+
+    <div class="summary">
+      <strong>In short</strong>
+      <ul>
+        <li>SprueGoblin runs entirely on your computer. There is no SprueGoblin server, no account, no analytics, no ads and no tracking.</li>
+        <li>It only reads your model folders and never changes, moves or deletes a file in them.</li>
+        <li>The AI is optional. The built-in AI runs on your computer; if you use your own AI server, SprueGoblin sends the kits you choose to that server and nowhere else.</li>
+        <li>An installed SprueGoblin asks GitHub whether a newer version exists. It tells you so the first time it starts, and you can turn it off.</li>
+      </ul>
+    </div>
+
+    <h2>Who this policy is about</h2>
+    <p>SprueGoblin is a free, open-source desktop application that catalogs 3D-printable miniature files, renders previews of them and opens them in a slicer. It is developed as an independent open-source project, published at <a href="https://github.com/darinkes/SprueGoblin">github.com/darinkes/SprueGoblin</a>. "We" in this policy means the SprueGoblin maintainers.</p>
+    <p>This policy covers the SprueGoblin application and this website. The website is hosted by GitHub Pages, which may process technical data such as your IP address when you visit it; see the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub Privacy Statement</a>. The website itself sets no cookies and loads nothing from other sites.</p>
+
+    <h2>Data that stays on your computer</h2>
+    <p>SprueGoblin keeps the following in its own folder, <code>%LOCALAPPDATA%\SprueGoblin</code> on Windows (<code>~/.local/share/SprueGoblin</code> on Linux, <code>~/Library/Application Support/SprueGoblin</code> on macOS). None of it is sent to us or to anyone else.</p>
+    <ul>
+      <li><strong>Catalog:</strong> the paths, sizes and fingerprints of the files in the folders you added, the kits they form, what their READMEs say (title, creator, licence, source link), facts about each mesh, and the AI's answers.</li>
+      <li><strong>Previews:</strong> small pictures of every part.</li>
+      <li><strong>Your own data:</strong> your tags, titles and corrections to AI answers, and your answer guide (the factions, unit types and notes for the AI, in <code>answer-guide.txt</code>).</li>
+      <li><strong>Settings:</strong> for example the folders you added, your slicer, your AI choice and the window's position.</li>
+      <li><strong>Built-in AI:</strong> if you download it, the model and the program that runs it.</li>
+    </ul>
+
+    <h2>When SprueGoblin connects to anything</h2>
+    <ul>
+      <li><strong>Built-in AI download:</strong> only when you click to download it. The program comes from the <a href="https://github.com/ggml-org/llama.cpp/releases">llama.cpp releases on GitHub</a> and the model from <a href="https://huggingface.co/ggml-org">Hugging Face</a>. These sites receive the technical data any download involves, such as your IP address. Once downloaded, the built-in AI runs on your computer, reachable only from this computer, and sends nothing anywhere.</li>
+      <li><strong>Your own AI server:</strong> when you set up a server (for example Ollama), SprueGoblin may look for one on this computer, and sends each kit you ask it to describe to the server you chose: the kit's names, folder, README text and pictures of its parts. Who receives that depends on the server; on your own computer or network, nobody else does.</li>
+      <li><strong>Links you click:</strong> a kit's source page or the releases page opens in your browser.</li>
+      <li><strong>Update check:</strong> see below.</li>
+    </ul>
+
+    <h2 id="update-check">Update check</h2>
+    <p>When SprueGoblin was installed with its setup program, it asks GitHub at startup whether a newer version has been released, by downloading the list of releases from <a href="https://github.com/darinkes/SprueGoblin/releases">github.com/darinkes/SprueGoblin/releases</a>. GitHub receives the technical data any download involves, such as your IP address. SprueGoblin sends nothing about you, your computer or your library, and uses no identifier that would recognise you across checks.</p>
+    <p>If an update is available, SprueGoblin downloads it from GitHub only after you agree. The first time an installed SprueGoblin starts, it tells you about the update check before it makes the first one: <strong>OK</strong> lets it check, <strong>Turn off</strong> switches it off. You can change this under <strong>Settings &gt; General</strong> at any time; then SprueGoblin contacts GitHub only when you ask it to look for updates. The portable version never checks for updates.</p>
+
+    <h2 id="storage">Storage and deletion</h2>
+    <p>The data described above stays on your computer until you remove it. Removing a folder from the library in the settings removes its kits from the catalog. To delete everything SprueGoblin has stored, uninstall it and delete its folder named above. Your model files are your own and are never touched.</p>
+
+    <h2>Changes to this policy</h2>
+    <p>If SprueGoblin starts handling data differently, this policy will be updated first and the date above changed. The history of this page is public in the <a href="https://github.com/darinkes/SprueGoblin/commits/main/docs/privacy.html">project repository</a>.</p>
+
+    <h2>Contact</h2>
+    <p>Questions about privacy or this policy: please open an issue at <a href="https://github.com/darinkes/SprueGoblin/issues">github.com/darinkes/SprueGoblin/issues</a>.</p>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <span>SprueGoblin · MIT License</span>
+      <nav aria-label="Footer">
+        <a href="privacy.html">Privacy policy</a>
+        <a href="code-signing.html">Code signing</a>
+        <a href="https://github.com/darinkes/SprueGoblin/issues">Contact &amp; support</a>
+        <a href="https://github.com/darinkes/SprueGoblin">GitHub</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

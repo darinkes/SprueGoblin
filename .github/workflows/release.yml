@@ -1,0 +1,85 @@
+# Builds a release when a version tag (v1.2.3) is pushed, or by hand from the Actions tab.
+# The GitHub release is created as a DRAFT: review it and click "Publish release" yourself.
+# Installed copies only see published releases, so nothing reaches users before that.
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version without "v", e.g. 0.1.0 (a tag v<version> is created with the draft)'
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  # Must match the Velopack package in Directory.Packages.props.
+  VPK_VERSION: 1.2.161
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Inputs and the tag name arrive as environment variables, never pasted into the script,
+      # and only a plain version number passes on to later steps.
+      - name: Determine version
+        id: version
+        shell: pwsh
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          $version = if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') { $env:INPUT_VERSION } else { $env:GITHUB_REF_NAME.TrimStart('v') }
+          if ($version -cnotmatch '^\d+\.\d+\.\d+$') { throw 'Not a version number like 1.2.3.' }
+          "value=$version" >> $env:GITHUB_OUTPUT
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Build
+        run: dotnet build -c Release
+
+      - name: Test
+        run: dotnet test -c Release --no-build
+
+      - name: Publish (Native AOT)
+        shell: pwsh
+        run: ./tools/publish.ps1 -Version ${{ steps.version.outputs.value }}
+
+      # Code signing goes here once there is a certificate.
+
+      - name: Install vpk
+        run: dotnet tool install -g vpk --version ${{ env.VPK_VERSION }}
+
+      # The previous release lets vpk build a small delta update next to the full package.
+      - name: Download previous release
+        shell: pwsh
+        run: |
+          vpk download github --repoUrl https://github.com/${{ github.repository }} --token ${{ secrets.GITHUB_TOKEN }} --outputDir releases
+          if ($LASTEXITCODE -ne 0) { Write-Host 'No previous release; packing without delta.' }
+          $global:LASTEXITCODE = 0
+
+      - name: Pack (Setup.exe, portable zip, update packages)
+        shell: pwsh
+        run: ./tools/pack.ps1 -Version ${{ steps.version.outputs.value }} -SkipPublish
+
+      - name: Upload draft release
+        shell: pwsh
+        run: >
+          vpk upload github
+          --repoUrl https://github.com/${{ github.repository }}
+          --token ${{ secrets.GITHUB_TOKEN }}
+          --outputDir releases
+          --tag v${{ steps.version.outputs.value }}
+          --releaseName "SprueGoblin ${{ steps.version.outputs.value }}"

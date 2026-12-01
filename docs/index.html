@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SprueGoblin – a catalog for your 3D-printable miniatures</title>
+  <meta name="description" content="SprueGoblin is a free, open-source desktop app that turns a folder of downloaded miniature files (STL, OBJ, 3MF) into a searchable catalog with previews, and opens the parts you pick in your slicer.">
+  <meta property="og:title" content="SprueGoblin">
+  <meta property="og:description" content="Hoards your 3D-printable miniatures. Kits, previews, search, and straight into the slicer.">
+  <meta property="og:image" content="https://darinkes.github.io/SprueGoblin/social-preview.png?v=1">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#100c17">
+  <link rel="icon" href="spruegoblin.svg?v=1" type="image/svg+xml">
+  <link rel="icon" href="spruegoblin-512.png?v=1" type="image/png">
+  <link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <a class="brand" href="./"><img src="spruegoblin-mascot.svg" alt="">SprueGoblin</a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="#features">Features</a>
+        <a href="#ai">AI</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="https://github.com/darinkes/SprueGoblin">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <div>
+          <h1>SprueGoblin</h1>
+          <p class="tagline">Hoards your 3D-printable miniatures. It sorts a folder full of downloads into kits, draws a preview of every part, finds anything in a second and sends the parts you pick to your <span class="gold">slicer</span>.</p>
+          <div class="actions">
+            <a class="button primary" href="https://github.com/darinkes/SprueGoblin/releases">Download for Windows</a>
+            <a class="button" href="https://github.com/darinkes/SprueGoblin">Source code</a>
+          </div>
+          <p class="note">Free and open source (MIT) for Windows 10 and 11; Linux and macOS builds are planned. Version 0.1.0 is an early release. SprueGoblin only reads your model folders and never changes a file in them. The downloads are not code signed yet, so Windows may warn before the first start: <a href="code-signing.html">what to do</a>.</p>
+        </div>
+        <figure class="hero-shot">
+          <a href="screenshot.jpg?v=1">
+            <img class="hero-shot-image" src="screenshot.jpg?v=1" width="1456" height="912"
+                 alt="The SprueGoblin library: miniature kits as preview cards, with the folders, factions, unit types and tags to filter by in the sidebar">
+          </a>
+          <img class="hero-badge" src="spruegoblin-mascot.svg" alt="">
+        </figure>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="container">
+        <h2>Everything your model folder needs</h2>
+        <p class="section-intro">After a few months of downloads the folder holds thousands of files: kits from different sites, each laid out differently, pictures named like models, supported and unsupported copies of the same parts. SprueGoblin turns it into a library.</p>
+
+        <div class="features">
+          <article class="card">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            <h3>Kits, not files</h3>
+            <p>Groups the parts of each download into a kit, reads its title, creator and licence from the README, tells supported from unsupported parts and finds files that are copies of each other. Files are recognised by their content, not their extension.</p>
+          </article>
+          <article class="card">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="m3 7 9 5 9-5"/><path d="M12 12v10"/></svg>
+            <h3>A preview of every part</h3>
+            <p>Renders each STL, OBJ and 3MF from five sides, even meshes with millions of triangles. It needs no graphics card and uses every core: a library of 1,300 parts takes about a minute.</p>
+          </article>
+          <article class="card">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <h3>Find it in a second</h3>
+            <p>Search titles, creators, parts and tags as you type. Filter by folder, faction, unit type, part, file type or supports, and add tags of your own.</p>
+          </article>
+          <article class="card">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            <h3>Straight into the slicer</h3>
+            <p>Tick the parts you want, for example only the unsupported ones, and open them in Bambu Studio or another slicer with one click.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="container">
+        <h2>How it works</h2>
+        <p class="section-intro">From "where was that kit again?" to the slicer in under a minute.</p>
+        <ol class="steps">
+          <li><strong>Add your folders</strong><span>Point SprueGoblin at the folders where you keep your downloads, or drop folders and files onto the window.</span></li>
+          <li><strong>Let it read</strong><span>It sorts the files into kits and draws the previews. Your files stay exactly where and as they are.</span></li>
+          <li><strong>Find and pick</strong><span>Search and filter, open a kit, tick the parts you need.</span></li>
+          <li><strong>Print</strong><span>Open them in your slicer and start printing.</span></li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="ai">
+      <div class="container">
+        <div class="privacy-panel">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9l-4.6 1.9L12 15.5l-1.9-4.6L5.5 9l4.6-1.4z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>
+          <div>
+            <h2>An AI that stays on your computer</h2>
+            <p>If you like, an AI looks at the previews and names each kit's faction, unit type and the unit it can stand in for, writes a short description and adds tags to search for. It is optional: everything else works without it.</p>
+            <ul>
+              <li><strong>Built in:</strong> one download (about 8&nbsp;GB) runs the model on your graphics card. Nothing to set up, and nothing leaves your computer.</li>
+              <li><strong>Your own server:</strong> or use Ollama, LM Studio or another server with an OpenAI-compatible API, on this computer or another one of yours.</li>
+              <li><strong>Your games, your names:</strong> SprueGoblin ships no game's factions. You list the factions and units of the games you play, or tick them in from your folder names and the AI's own answers, and the AI chooses from your list.</li>
+              <li><strong>You have the last word:</strong> correct any answer; your corrections stay when the AI describes the kit again.</li>
+            </ul>
+            <p>Details are in the <a href="privacy.html">privacy policy</a>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="container">
+        <h2>Open source</h2>
+        <p class="section-intro">SprueGoblin is written in C# with .NET and Avalonia and published under the MIT License. The built-in AI runs Google's Gemma model in <a href="https://github.com/ggml-org/llama.cpp">llama.cpp</a>. Bug reports, ideas and pull requests are welcome on <a href="https://github.com/darinkes/SprueGoblin">GitHub</a>.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <span>SprueGoblin · MIT License</span>
+      <nav aria-label="Footer">
+        <a href="privacy.html">Privacy policy</a>
+        <a href="code-signing.html">Code signing</a>
+        <a href="https://github.com/darinkes/SprueGoblin/issues">Contact &amp; support</a>
+        <a href="https://github.com/darinkes/SprueGoblin">GitHub</a>
+      </nav>
+      <p class="disclaimer">SprueGoblin is an independent project and is not affiliated with or endorsed by any game publisher, model creator, download site or slicer maker. Names of games, factions, sites and slicers belong to their owners.</p>
+    </div>
+  </footer>
+</body>
+</html>

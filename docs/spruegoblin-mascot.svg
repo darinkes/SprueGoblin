@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- The SprueGoblin mascot: a goblin hobbyist with sprue cutters in one hand and a fresh sprue
+       in the other, magnifier goggles pushed up. Same outline style and colours as icon.svg. -->
+  <defs>
+    <radialGradient id="skin" cx="0.38" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="#c3f28f"/>
+      <stop offset="0.45" stop-color="#9be15d"/>
+      <stop offset="1" stop-color="#5fa32f"/>
+    </radialGradient>
+    <linearGradient id="tunic" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5a4878"/>
+      <stop offset="1" stop-color="#352b47"/>
+    </linearGradient>
+    <linearGradient id="lens" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#d9f1ff"/>
+      <stop offset="1" stop-color="#7d8fb8"/>
+    </linearGradient>
+  </defs>
+
+  <ellipse cx="256" cy="474" rx="130" ry="14" fill="#000000" opacity="0.25"/>
+
+  <!-- Legs and feet. -->
+  <g stroke="#0e0a14" stroke-width="5" stroke-linejoin="round">
+    <path d="M 216 384 L 208 452 L 232 452 L 238 384 Z" fill="#5fa32f"/>
+    <path d="M 274 384 L 280 452 L 304 452 L 296 384 Z" fill="#5fa32f"/>
+    <path d="M 172 466 C 172 446 196 440 234 446 C 240 456 236 468 226 468 Z" fill="#2a1530"/>
+    <path d="M 340 466 C 340 446 316 440 278 446 C 272 456 276 468 286 468 Z" fill="#2a1530"/>
+  </g>
+
+  <!-- Tunic and belt with a sprue-grey buckle. -->
+  <g stroke="#0e0a14" stroke-width="5" stroke-linejoin="round">
+    <path d="M 198 262 C 172 320 176 392 206 402 L 306 402 C 336 392 340 320 314 262 Z" fill="url(#tunic)"/>
+    <path d="M 186 350 L 326 350 L 328 368 L 184 368 Z" fill="#2a1530"/>
+    <rect x="242" y="346" width="28" height="26" rx="5" fill="#c9bfd9"/>
+  </g>
+  <path d="M 228 290 L 256 318 L 284 290" fill="none" stroke="#2a2139" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- Arms, drawn as outlined strokes. -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 206 296 C 172 306 150 300 140 258" stroke="#0e0a14" stroke-width="32"/>
+    <path d="M 206 296 C 172 306 150 300 140 258" stroke="#8ad24f" stroke-width="22"/>
+    <path d="M 306 296 C 336 310 356 318 376 318" stroke="#0e0a14" stroke-width="32"/>
+    <path d="M 306 296 C 336 310 356 318 376 318" stroke="#8ad24f" stroke-width="22"/>
+  </g>
+
+  <!-- Ears and head. -->
+  <g stroke="#0e0a14" stroke-width="6" stroke-linejoin="round">
+    <path d="M 176 166 C 140 148 100 124 52 100 C 72 152 110 206 180 228 Z" fill="url(#skin)"/>
+    <path d="M 336 166 C 372 148 412 124 460 100 C 440 152 402 206 332 228 Z" fill="url(#skin)"/>
+  </g>
+  <path d="M 170 180 C 142 166 110 148 80 132 C 98 164 124 194 172 212 Z" fill="#5fa32f"/>
+  <path d="M 342 180 C 370 166 402 148 432 132 C 414 164 388 194 340 212 Z" fill="#5fa32f"/>
+  <ellipse cx="256" cy="190" rx="98" ry="88" fill="url(#skin)" stroke="#0e0a14" stroke-width="6"/>
+
+  <!-- Magnifier goggles pushed up on the forehead. -->
+  <path d="M 162 150 C 200 132 312 132 350 150" fill="none" stroke="#0e0a14" stroke-width="16" stroke-linecap="round"/>
+  <path d="M 162 150 C 200 132 312 132 350 150" fill="none" stroke="#2a1530" stroke-width="10" stroke-linecap="round"/>
+  <g stroke="#0e0a14" stroke-width="5">
+    <circle cx="222" cy="130" r="26" fill="#e0b45a"/>
+    <circle cx="290" cy="130" r="26" fill="#e0b45a"/>
+    <circle cx="222" cy="130" r="17" fill="url(#lens)"/>
+    <circle cx="290" cy="130" r="17" fill="url(#lens)"/>
+  </g>
+  <rect x="246" y="124" width="20" height="10" rx="4" fill="#e0b45a" stroke="#0e0a14" stroke-width="4"/>
+  <path d="M 212 122 L 220 116" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.8"/>
+  <path d="M 280 122 L 288 116" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.8"/>
+
+  <!-- Eyes glance at the sprue; one brow down, one up. -->
+  <g stroke="#0e0a14" stroke-width="5">
+    <ellipse cx="220" cy="190" rx="22" ry="25" fill="#f7f2cc"/>
+    <ellipse cx="292" cy="190" rx="22" ry="25" fill="#f7f2cc"/>
+  </g>
+  <circle cx="230" cy="194" r="11" fill="#100c17"/>
+  <circle cx="302" cy="194" r="11" fill="#100c17"/>
+  <circle cx="234" cy="189" r="4" fill="#ffffff"/>
+  <circle cx="306" cy="189" r="4" fill="#ffffff"/>
+  <g fill="none" stroke="#2d4f14" stroke-width="9" stroke-linecap="round">
+    <path d="M 194 168 Q 214 162 238 170"/>
+    <path d="M 272 166 Q 294 150 318 156"/>
+  </g>
+
+  <!-- Droopy nose, and a grin with one fang and the tip of a tongue. -->
+  <path d="M 246 200 C 256 196 274 208 280 222 C 286 236 270 242 258 236 C 246 230 240 214 246 200 Z" fill="#7fc744" stroke="#0e0a14" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M 206 236 Q 252 252 304 230 Q 258 286 206 236 Z" fill="#2a1530" stroke="#0e0a14" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M 276 256 C 290 254 300 262 292 270 C 284 276 272 268 276 256 Z" fill="#ff7b7b" stroke="#0e0a14" stroke-width="3"/>
+  <path d="M 268 244 L 282 240 L 276 256 Z" fill="#f7f2cc"/>
+  <path d="M 222 241 L 232 244 L 228 253 Z" fill="#f7f2cc"/>
+
+  <!-- The sprue: a frame with a round base, a shield and a tiny skull on their gates. -->
+  <g transform="rotate(-8 428 300)">
+    <g fill="none" stroke-linecap="round">
+      <g stroke="#0e0a14" stroke-width="15">
+        <rect x="372" y="236" width="112" height="128" rx="8"/>
+        <path d="M 372 300 L 484 300"/>
+        <path d="M 428 236 L 428 300"/>
+      </g>
+      <g stroke="#b9aecb" stroke-width="8">
+        <rect x="372" y="236" width="112" height="128" rx="8"/>
+        <path d="M 372 300 L 484 300"/>
+        <path d="M 428 236 L 428 300"/>
+      </g>
+      <g stroke="#b9aecb" stroke-width="4">
+        <path d="M 388 268 L 376 268"/>
+        <path d="M 416 268 L 424 268"/>
+        <path d="M 456 252 L 456 240"/>
+        <path d="M 428 306 L 428 316"/>
+      </g>
+    </g>
+    <g stroke="#0e0a14" stroke-width="4" stroke-linejoin="round">
+      <ellipse cx="402" cy="268" rx="16" ry="8" fill="#c9bfd9"/>
+      <path d="M 442 254 L 470 254 L 470 270 C 470 282 462 290 456 294 C 450 290 442 282 442 270 Z" fill="#c9bfd9"/>
+      <circle cx="428" cy="330" r="15" fill="#c9bfd9"/>
+      <rect x="419" y="338" width="18" height="12" rx="3" fill="#c9bfd9"/>
+    </g>
+    <circle cx="422" cy="330" r="4" fill="#2a2139"/>
+    <circle cx="434" cy="330" r="4" fill="#2a2139"/>
+    <path d="M 456 258 L 456 286 M 446 268 L 466 268" stroke="#8a7da0" stroke-width="3"/>
+  </g>
+  <!-- The hand that holds it. -->
+  <g fill="url(#skin)" stroke="#0e0a14" stroke-width="5">
+    <ellipse cx="378" cy="320" rx="20" ry="18"/>
+    <ellipse cx="392" cy="306" rx="9" ry="12"/>
+  </g>
+
+  <!-- Sprue cutters: red handles through the fist, steel jaws above it. -->
+  <g stroke-linecap="round" fill="none">
+    <path d="M 128 222 C 142 252 156 276 168 298" stroke="#0e0a14" stroke-width="16"/>
+    <path d="M 128 222 C 122 254 114 280 106 302" stroke="#0e0a14" stroke-width="16"/>
+    <path d="M 128 222 C 142 252 156 276 168 298" stroke="#ff7b7b" stroke-width="9"/>
+    <path d="M 128 222 C 122 254 114 280 106 302" stroke="#ff7b7b" stroke-width="9"/>
+  </g>
+  <ellipse cx="138" cy="258" rx="24" ry="20" fill="url(#skin)" stroke="#0e0a14" stroke-width="5"/>
+  <path d="M 124 250 C 132 246 146 246 154 252" fill="none" stroke="#0e0a14" stroke-width="3" stroke-linecap="round"/>
+  <g stroke="#0e0a14" stroke-width="4" stroke-linejoin="round">
+    <path d="M 114 228 L 94 186 Q 100 170 116 174 L 142 222 Z" fill="#c8ced8"/>
+    <path d="M 128 222 L 106 176" fill="none" stroke-width="3"/>
+    <path d="M 100 184 L 108 180" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="128" cy="222" r="7" fill="#8a7da0"/>
+  </g>
+</svg>

@@ -124,7 +124,9 @@ tests/SprueGoblin.Tests/ xUnit v3 tests for Core, Meshes, Enrichment and the
                          view models; Meshes/Expected holds renders checked
                          by eye; RealLibraryTests run by hand against a real
                          library
-tools/                   publish.ps1; build-brand.cs renders the brand art
+tools/                   publish.ps1, pack.ps1 (Velopack); build-brand.cs renders the
+                         brand art
+docs/                    The website (GitHub Pages): start, privacy, code signing
 design/                  plan.md: the plan, step by step; i18n.md: languages
   brand/                 Icon, small icon, mascot and banner as SVG
 ```
@@ -152,6 +154,7 @@ dotnet test
 dotnet run --project src/SprueGoblin.App
 dotnet format --verify-no-changes
 ./tools/publish.ps1                        # published app in publish/<rid>/
+./tools/pack.ps1 -Version 0.1.0            # Setup.exe, portable zip, update packages in releases/
 ```
 
 Testing with a real library: `SprueGoblin --folder <path>` uses that model
@@ -236,6 +239,26 @@ the details, the German style guide and the glossary.
   in Core with one implementation per system, chosen by `OperatingSystem`.
 - In the UI, platform services come from `TopLevel` (`StorageProvider`,
   `Launcher`, `Clipboard`).
+
+## Releases
+
+- The version lives in `Directory.Build.props`; a release tag (`v0.1.0`)
+  overrides it in the build. Bump it in its own commit.
+- Pushing a tag `v*.*.*` (or starting the Release workflow by hand) builds,
+  tests, publishes with Native AOT, packs with Velopack and uploads a
+  **draft** release with Setup.exe, the portable zip and a delta update
+  against the previous release. Installed copies only see it once the
+  maintainer publishes the draft. Releases need the maintainer's go-ahead.
+- Velopack's pack ID is `SprueGoblin.App`. Never change it: installed
+  copies find their updates by it, and it must differ from the data
+  folder's name, since uninstalling deletes `%LOCALAPPDATA%\<packId>`.
+- `vpk` in the workflow and the `Velopack` package must be the same
+  version.
+- The website is `docs/`, published from `main` by GitHub Pages. Its
+  screenshot shows a showcase library of CC0 models with invented names,
+  never the maintainer's library.
+- Downloads are not code signed; `docs/code-signing.html` explains the
+  SmartScreen warning.
 
 ## Commit Messages
 
