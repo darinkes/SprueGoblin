@@ -19,6 +19,14 @@ native libraries it loads, installed and updated by Velopack.
   settings) lives in the system's app data folder.
 - **AI is optional.** Everything works without an API key; Claude only
   adds faction, unit type, tags and descriptions on top.
+- **No publisher's names, no trace of a real library.** Games Workshop's
+  guidelines forbid fan apps based on their settings and claim the names
+  of their factions, units and characters. So the app ships none: the
+  factions, unit types, units and notes the AI uses are the user's own
+  answer guide (`answer-guide.txt` in the app data folder, see
+  `AnswerGuideText`). Code, tests, docs and screenshots use invented
+  names only, and nothing from the maintainer's library (folders, file
+  names, kit titles, creators, links) goes into the repository.
 
 ### Roadmap
 

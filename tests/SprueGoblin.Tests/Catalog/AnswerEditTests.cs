@@ -43,6 +43,17 @@ public sealed class AnswerEditTests : IDisposable
     }
 
     [Fact]
+    public void Corrections_TeachTheAnswerGuide()
+    {
+        // A faction typed in joins the user's list; a corrected unit type counts for the unit the kit stands in for.
+        _catalog.SaveAnswerEdits(Id("Pike goblins"), AnswerEdits.None with { Faction = "Cinder Legion", UnitType = "Character" });
+        _catalog.SaveAnswerEdits(Id("Cutthroats"), AnswerEdits.None with { Description = "Only the text." });
+
+        Assert.Equal(["Cinder Legion"], _catalog.GetCorrectedFactions());
+        Assert.Equal([("Pike Goblins", "Character")], _catalog.GetCorrectedProxyUnitTypes());
+    }
+
+    [Fact]
     public void DescribingAgain_KeepsTheEdits()
     {
         _catalog.SaveAnswerEdits(Id("Pike goblins"), AnswerEdits.None with { Faction = "Cinder Legion", HiddenTags = ["blade"] });

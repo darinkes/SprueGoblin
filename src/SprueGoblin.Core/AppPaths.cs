@@ -24,4 +24,7 @@ public sealed class AppPaths
     public string DatabasePath => Path.Combine(DataDirectory, "catalog.db");
 
     public string SettingsPath => Path.Combine(DataDirectory, "settings.json");
+
+    /// <summary>The user's factions, unit types and notes for the AI; see AnswerGuideText.</summary>
+    public string AnswerGuidePath => Path.Combine(DataDirectory, "answer-guide.txt");
 }

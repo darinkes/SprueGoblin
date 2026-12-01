@@ -774,6 +774,50 @@ public sealed partial class CatalogDatabase : IDisposable
     }
 
     /// <summary>What the user corrected in the answer about a kit's current content; <see cref="AnswerEdits.None"/> if nothing.</summary>
+    /// <summary>The factions the user typed in when correcting answers, for the answer guide.</summary>
+    public IReadOnlyList<string> GetCorrectedFactions()
+    {
+        lock (_lock)
+        {
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = "SELECT DISTINCT faction FROM kit_answer_edits WHERE faction IS NOT NULL AND faction <> '' ORDER BY faction";
+            using SqliteDataReader reader = command.ExecuteReader();
+            List<string> factions = [];
+            while (reader.Read())
+            {
+                factions.Add(reader.GetString(0));
+            }
+
+            return factions;
+        }
+    }
+
+    /// <summary>
+    /// For each kit whose unit type the user corrected and that stands in for a unit: that unit and the corrected
+    /// type. The answer guide learns from it what type the unit is.
+    /// </summary>
+    public IReadOnlyList<(string Proxy, string UnitType)> GetCorrectedProxyUnitTypes()
+    {
+        lock (_lock)
+        {
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = """
+                SELECT a.proxy_for, x.unit_type
+                FROM kit_answer_edits x JOIN kit_answers a ON a.content_key = x.content_key
+                WHERE x.unit_type IS NOT NULL AND x.unit_type <> '' AND a.proxy_for IS NOT NULL AND a.proxy_for <> ''
+                ORDER BY a.proxy_for
+                """;
+            using SqliteDataReader reader = command.ExecuteReader();
+            List<(string Proxy, string UnitType)> units = [];
+            while (reader.Read())
+            {
+                units.Add((reader.GetString(0), reader.GetString(1)));
+            }
+
+            return units;
+        }
+    }
+
     public AnswerEdits GetAnswerEdits(long kitId)
     {
         lock (_lock)

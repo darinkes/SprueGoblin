@@ -113,12 +113,22 @@ public sealed class AppServices : IDisposable
     /// </summary>
     private EnrichmentRequest BuildEnrichmentRequest(long kitId)
     {
-        return EnrichmentRequestBuilder.Build(
+        EnrichmentRequest request = EnrichmentRequestBuilder.Build(
             Catalog,
             kitId,
             fingerprint => ReadContactSheet(fingerprint) is { } sheet ? ImageCodec.ToJpeg(sheet) : null,
             path => ImageCodec.ShrinkToJpeg(path, MaximumPictureSide),
             AnswerLanguage(CultureInfo.CurrentUICulture));
+        return request with { Guide = LoadAnswerGuide() };
+    }
+
+    /// <summary>
+    /// The user's answer guide with what their corrections taught, read anew for every kit, so an edit to the file
+    /// counts for the next one.
+    /// </summary>
+    public AnswerGuide LoadAnswerGuide()
+    {
+        return AnswerGuideText.Load(Paths.AnswerGuidePath).WithCorrections(Catalog.GetCorrectedFactions(), Catalog.GetCorrectedProxyUnitTypes());
     }
 
     /// <summary>The language's English name ("German"), as the prompt names it; a region is left out.</summary>

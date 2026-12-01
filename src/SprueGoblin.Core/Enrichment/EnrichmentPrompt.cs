@@ -15,7 +15,7 @@ public static class EnrichmentPrompt
 {
     /// <summary>
     /// Stored with every answer. Raise it when a change to the question makes earlier answers worth redoing; the
-    /// library then marks those kits, so the user can describe them again. 1: factions and unit types from fixed lists.
+    /// library then marks those kits, so the user can describe them again. 1: factions and unit types from lists.
     /// </summary>
     public const int Version = 1;
 
@@ -25,22 +25,27 @@ public static class EnrichmentPrompt
     private const int MaximumSourceDescription = 1500;
     private const int MaximumTags = 12;
 
-    // A file called "A1_LEGS" is a leg whatever a model says; the first sample called it a whole model. Weapon and
-    // base names mislead ("Templar blade 1" is a whole soldier, "saw drone 2 no base" no base), so there the
-    // model decides.
+    // A file called "LEGS_A" is a leg whatever a model says; the first sample called it a whole model. Weapon and
+    // base names mislead (a file named after its gun can be a whole soldier, one called "no base" can be anything),
+    // so there the model decides.
     private static readonly HashSet<PartRole> s_rolesNamesTellReliably =
         [PartRole.Head, PartRole.Torso, PartRole.Arm, PartRole.Leg, PartRole.Backpack, PartRole.Shoulder, PartRole.Wing, PartRole.Shield];
 
     private static readonly string[] s_roles =
         ["head", "torso", "arm", "leg", "backpack", "shoulder", "wing", "shield", "weapon", "base", "model", "other"];
 
-    /// <summary>The JSON schema the answer must follow; OpenAI's strict mode wants every field required.</summary>
-    public static string AnswerSchema { get; } = $$"""
+    /// <summary>
+    /// The JSON schema the answer must follow; OpenAI's strict mode wants every field required. Faction and unit type
+    /// are held to the guide's lists, the faction only when the user keeps one.
+    /// </summary>
+    public static string AnswerSchema(AnswerGuide guide)
+    {
+        return $$"""
         {
           "type": "object",
           "properties": {
-            "faction": { "type": "string", "enum": [{{EnumValues(["", .. AnswerLists.Factions])}}] },
-            "unit_type": { "type": "string", "enum": [{{EnumValues(["", .. AnswerLists.UnitTypes])}}] },
+            "faction": {{StringField(guide.Factions)}},
+            "unit_type": {{StringField(guide.UnitTypes)}},
             "proxy_for": { "type": "string" },
             "description": { "type": "string" },
             "tags": { "type": "array", "items": { "type": "string" } },
@@ -64,31 +69,41 @@ public static class EnrichmentPrompt
           "additionalProperties": false
         }
         """;
+    }
 
     public static string Build(EnrichmentRequest request)
     {
+        AnswerGuide guide = request.Guide;
         var prompt = new StringBuilder();
         prompt.AppendLine("""
-            You catalog 3D-printable miniatures for tabletop wargames such as fantasy and sci-fi wargames.
+            You catalog 3D-printable miniatures for tabletop wargames and roleplaying games.
             Below are the facts of one downloaded kit and pictures of its main parts, each rendered in plain grey
             from four sides (front, front left, front right, back). Pictures that came with the kit may follow.
             Answer with JSON:
-            - faction: the most specific faction as on the data sheets; empty if unclear or none fits. For Cinder name
-              the army of the god: Dusk Guard, Tower Sons, Blood Reavers or Silk Revelers for soldiers of
-              Nettle, Tempest, Kiln or Silk (Peat Walkers and Pike Goblins are Dusk Guard, not devils);
-              "Cinder Devils (Nettle)" and so on for devils of one god, in both games; "Cinder Devils" for devils
-              of several gods or of none; "Cinder Legion" for soldiers of no single god. Devils of change and
-              sorcery belong to Tempest, of pike and decay to Nettle, of blood and skulls to Kiln, of excess to
-              Silk. Folder names often name the faction: trust them when the pictures agree.
-            - unit_type: Infantry, Character, Monster, Vehicle, Terrain or Bits. Bits means mostly loose parts for
-              building and converting rather than ready miniatures.
+            """);
+        prompt.AppendLine(guide.HasFactionList
+            ? """
+            - faction: the most specific faction of the list that fits; empty if unclear or none fits.
+              Folder names often name the faction: trust them when the pictures agree.
+            """
+            : """
+            - faction: the most specific faction or army the kit belongs to, as players name it; empty if unclear.
+              Folder names often name the faction: trust them when the pictures agree.
+            """);
+        prompt.AppendLine(CultureInfo.InvariantCulture, $"- unit_type: {string.Join(", ", guide.UnitTypes)}.");
+        if (guide.UnitTypes.Contains("Bits"))
+        {
+            prompt.AppendLine("  Bits means mostly loose parts for building and converting rather than ready miniatures.");
+        }
+
+        prompt.AppendLine("""
             - proxy_for: the official unit of that same faction this kit can stand in for; empty if none fits.
             - description: one short sentence (10 to 20 words), the way an experienced hobbyist would describe the
               kit to a friend: concrete and plain. Start with what the kit is, not with "A set of" or "A collection
               of". Name what is in it; no filler words such as "various", "different", "diverse", "numerous", "a
               variety of", "including" or "highly detailed". Keep names of factions, units, characters and named
-              wargear as on the data sheets (Pike Goblins, Lord of Storms, Blade, Iron Claw).
-            - tags: up to 10 short lowercase search words: weapons, pose, god, role, notable features.
+              wargear as the game's own books spell them.
+            - tags: up to 10 short lowercase search words: weapons, pose, role, notable features.
             - nsfw: true for nudity or sexual content.
             - confidence: from 0 to 1, how sure you are about faction and proxy. Above 0.9 only when name or
               pictures make the unit plain; around 0.5 when you are guessing.
@@ -104,9 +119,8 @@ public static class EnrichmentPrompt
                 Write the description and the parts' descriptions in {request.AnswerLanguage}.
                 Keep faction, unit_type, proxy_for and tags in English, as the names players search for.
                 Inside the description, keep proper names in English: factions, units, characters and named wargear as
-                printed on the data sheets (Pike Goblins, Lord of Storms, Fetid Fly-drone, Blade, Iron Claw,
-                Heat Gun). Write every ordinary word in {request.AnswerLanguage}, also for weapons, armour and body
-                parts.
+                the game's own books spell them. Write every ordinary word in {request.AnswerLanguage}, also for
+                weapons, armour and body parts.
                 """);
         }
 
@@ -114,11 +128,17 @@ public static class EnrichmentPrompt
         if (request.AnswerLanguage == "German")
         {
             prompt.AppendLine("""
-                Examples: "Orc War Wagon mit Rammbock, Panzerplatten und drei Kanonen zum Austauschen." /
-                "Fünf Line Troopers in Laufposen, wahlweise mit Blade oder Kettenschwert." Part notes:
+                Examples: "Zwergenkanone mit Bedienmannschaft, Munitionskisten und zwei Rohren zum Austauschen." /
+                "Fünf Skelettkrieger in Laufposen, wahlweise mit Schwert oder Speer." Part notes:
                 "Arm mit Pistole", "Linker Arm, Variante A1". Ordinary words in German: Stab, Schwert, Dolch, Sense,
                 Flügel, Rüstung. Avoid "verschiedene", "diverse", "zahlreiche" and "eine Vielzahl von".
                 """);
+        }
+
+        if (guide.Notes.Length > 0)
+        {
+            prompt.AppendLine("Notes on the games in this library:");
+            prompt.AppendLine(guide.Notes);
         }
 
         prompt.AppendLine("Facts:");
@@ -129,7 +149,7 @@ public static class EnrichmentPrompt
         AppendFact(prompt, "Source", request.Site);
         AppendFact(prompt, "License", request.License);
         AppendFact(prompt, "Description from the download", Shorten(request.SourceDescription, MaximumSourceDescription));
-        IReadOnlyList<(string ShortName, string Faction)> shortNames = AnswerLists.ShortNamesIn(
+        IReadOnlyList<(string ShortName, string Faction)> shortNames = guide.ShortNamesIn(
             [request.Title, request.Collection, request.Folder, request.SourceDescription]);
         if (shortNames.Count > 0)
         {
@@ -174,18 +194,19 @@ public static class EnrichmentPrompt
             throw new EnrichmentException(EnrichmentStrings.EmptyAnswer);
         }
 
-        string proxy = Proxy(parsed.ProxyFor);
-        string unitType = AnswerLists.UnitType(parsed.UnitType);
+        string proxy = Proxy(parsed.ProxyFor, request.Guide);
+        AnswerGuide guide = request.Guide;
+        string unitType = guide.UnitType(parsed.UnitType);
 
         // A bits kit names the unit its bits are for, troops or a vehicle; that unit's type is not the kit's. A named
-        // hero or a greater devil is not sold as loose bits: "Bits" there was the model splitting hairs over parts.
-        if (AnswerLists.UnitTypeOfDataSheet(proxy) is { } known && (unitType != "Bits" || known is "Character" or "Monster"))
+        // hero or a big monster is not sold as loose bits: "Bits" there was the model splitting hairs over parts.
+        if (guide.UnitTypeOfProxy(proxy) is { } known && (unitType != "Bits" || known is "Character" or "Monster"))
         {
             unitType = known;
         }
 
         return new KitEnrichment(
-            Faction: AnswerLists.Faction(parsed.Faction),
+            Faction: guide.Faction(parsed.Faction),
             UnitType: unitType,
             ProxyFor: proxy,
             Description: parsed.Description?.Trim() ?? "",
@@ -195,21 +216,27 @@ public static class EnrichmentPrompt
             Parts: MatchParts(parsed.Parts, request.Parts));
     }
 
-    /// <summary>The names as JSON strings for an "enum"; none of them holds a quote or a backslash.</summary>
+    /// <summary>A string field, held to the names when there are any; an empty answer is always allowed.</summary>
+    private static string StringField(IReadOnlyList<string> names)
+    {
+        return names.Count == 0 ? """{ "type": "string" }""" : $$"""{ "type": "string", "enum": [{{EnumValues(["", .. names])}}] }""";
+    }
+
+    /// <summary>The names as JSON strings for an "enum"; the user's names may hold quotes.</summary>
     private static string EnumValues(IEnumerable<string> names)
     {
-        return string.Join(", ", names.Select(name => $"\"{name}\""));
+        return string.Join(", ", names.Select(name => $"\"{JsonEncodedText.Encode(name)}\""));
     }
 
     /// <summary>
     /// A proxy names an official unit; one that names a faction says nothing and would show as a wrong answer, so it
     /// is dropped. Done here, not in the prompt: naming the mistake there made gemma make it more often. A proxy equal
-    /// to the title is kept: kits are often named after their unit (Peat Walkers, Brass Behemoth).
+    /// to the title is kept: kits are often named after their unit.
     /// </summary>
-    private static string Proxy(string? answered)
+    private static string Proxy(string? answered, AnswerGuide guide)
     {
         string proxy = answered?.Trim() ?? "";
-        return AnswerLists.IsFaction(proxy) ? "" : proxy;
+        return guide.IsFaction(proxy) ? "" : proxy;
     }
 
     private static void AppendFact(StringBuilder prompt, string label, string? value)

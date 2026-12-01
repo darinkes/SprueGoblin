@@ -29,10 +29,13 @@ public sealed record EnrichmentRequest(
     public string AnswerLanguage { get; init; } = "English";
 
     /// <summary>
-    /// The kit's folder in the library, e.g. "cinder/Dusk Guard/Pike goblins": people sort their downloads by army,
+    /// The kit's folder in the library, e.g. "fantasy/Goblin Warband/Spear goblins": people sort their downloads by army,
     /// so the folders above the kit often name its faction. Empty for a loose file at the top.
     /// </summary>
     public string Folder { get; init; } = "";
+
+    /// <summary>The user's factions, unit types and notes; without one, the model names factions freely.</summary>
+    public AnswerGuide Guide { get; init; } = AnswerGuide.Empty;
 }
 
 /// <param name="Name">The part's path inside the kit, as in the request.</param>

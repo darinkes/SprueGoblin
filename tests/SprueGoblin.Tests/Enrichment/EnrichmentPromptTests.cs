@@ -1,3 +1,4 @@
+using System.Text.Json;
 using SprueGoblin.Core.Enrichment;
 using SprueGoblin.Core.Scanning;
 
@@ -5,29 +6,49 @@ namespace SprueGoblin.Tests.Enrichment;
 
 public sealed class EnrichmentPromptTests
 {
-    private static readonly EnrichmentRequest s_request = new(
+    /// <summary>An invented game, as a user would write it into their answer guide.</summary>
+    internal static AnswerGuide Guide { get; } = AnswerGuideText.Parse("""
+        [Factions]
+        Goblin Warband | GW
+        Clockwork Legion | CL
+        Free Cities
+        Moon Goblins (Night)
+        [Stands in for]
+        Brass Behemoth = Monster
+        Steam Walker = Vehicle
+        *Siege Engine = Vehicle
+        Gearwright Captain = Character
+        Spear Goblins = Infantry
+        Tin Soldiers = Infantry
+        Warlord* = Character
+        [Notes for the AI]
+        Goblins of the moon tribes belong to Moon Goblins (Night).
+        """);
+
+    private static readonly EnrichmentRequest s_request = new EnrichmentRequest(
         KitId: 7,
-        Title: "Grimy Remix Squad",
-        Collection: "cinder_soldier_generic",
-        Creator: "SculptorMike",
+        Title: "Rusty Spear Squad",
+        Collection: "fantasy_goblins",
+        Creator: "InventedSculptor",
         Site: "Thingiverse",
         License: "CC BY-NC-SA",
-        SourceDescription: "Five soldiers with pike knives.",
+        SourceDescription: "Five goblins with rusty spears.",
         Parts:
         [
             new EnrichmentPart("Goblin1_No_Shield.stl", PartRole.Unknown, SupportStatus.Unknown, "24 × 28 × 28 mm"),
             new EnrichmentPart("Backpack.stl", PartRole.Backpack, SupportStatus.Unknown, null),
         ],
-        Pictures: [new EnrichmentPicture([1, 2, 3], "image/webp", "Part 1, Goblin1_No_Shield.stl, from four sides")]);
+        Pictures: [new EnrichmentPicture([1, 2, 3], "image/webp", "Part 1, Goblin1_No_Shield.stl, from four sides")])
+    { Guide = Guide };
 
     [Fact]
     public void Prompt_NamesTheKitsFactsAndNumbersTheParts()
     {
         string prompt = EnrichmentPrompt.Build(s_request);
 
-        Assert.Contains("Title: Grimy Remix Squad", prompt, StringComparison.Ordinal);
-        Assert.Contains("Creator: SculptorMike", prompt, StringComparison.Ordinal);
-        Assert.Contains("Five soldiers with pike knives.", prompt, StringComparison.Ordinal);
+        Assert.Contains("Title: Rusty Spear Squad", prompt, StringComparison.Ordinal);
+        Assert.Contains("Creator: InventedSculptor", prompt, StringComparison.Ordinal);
+        Assert.Contains("Five goblins with rusty spears.", prompt, StringComparison.Ordinal);
         Assert.Contains("1. Goblin1_No_Shield.stl (24 × 28 × 28 mm)", prompt, StringComparison.Ordinal);
         Assert.Contains("2. Backpack.stl (guessed: backpack)", prompt, StringComparison.Ordinal);
         Assert.Contains("Picture 1: Part 1, Goblin1_No_Shield.stl, from four sides", prompt, StringComparison.Ordinal);
@@ -41,10 +62,10 @@ public sealed class EnrichmentPromptTests
 
         Assert.Contains("Write the description and the parts' descriptions in German.", german, StringComparison.Ordinal);
         Assert.Contains("faction, unit_type, proxy_for and tags in English", german, StringComparison.Ordinal);
-        Assert.Contains("Fünf Line Troopers in Laufposen, wahlweise mit Blade oder Kettenschwert.", german, StringComparison.Ordinal);
+        Assert.Contains("Fünf Skelettkrieger in Laufposen, wahlweise mit Schwert oder Speer.", german, StringComparison.Ordinal);
         Assert.Contains("Write every ordinary word in German", german, StringComparison.Ordinal);
         Assert.DoesNotContain("Write the description", english, StringComparison.Ordinal);
-        Assert.DoesNotContain("Fünf Line Troopers", english, StringComparison.Ordinal);
+        Assert.DoesNotContain("Fünf Skelettkrieger", english, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -57,17 +78,27 @@ public sealed class EnrichmentPromptTests
         Assert.Contains("short noun phrase (2 to 6 words)", prompt, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Prompt_AddsTheUsersNotes_AndShipsNoGameOfItsOwn()
+    {
+        string prompt = EnrichmentPrompt.Build(s_request);
+        string withoutGuide = EnrichmentPrompt.Build(s_request with { Guide = AnswerGuide.Empty });
+
+        Assert.Contains("Goblins of the moon tribes belong to Moon Goblins (Night).", prompt, StringComparison.Ordinal);
+        Assert.DoesNotContain("Notes on the games", withoutGuide, StringComparison.Ordinal);
+        Assert.Contains("as players name it", withoutGuide, StringComparison.Ordinal);
+    }
+
     [Theory]
-    [InlineData("Hidden cult banner bearer HB banner", "Short names in this kit: HB = Hidden Brood")]
-    [InlineData("Trio of Silk Dancers", null)]
+    [InlineData("Banner bearer GW banner", "Short names in this kit: GW = Goblin Warband")]
+    [InlineData("Gwen the goblin queen", null)]
     [InlineData("what we printed", null)]
-    [InlineData("DG_Pike_Soldier", "Short names in this kit: DG = Dusk Guard")]
-    [InlineData("csm terminator", "Short names in this kit: CL = Cinder Legion")]
+    [InlineData("CL_Tin_Soldier", "Short names in this kit: CL = Clockwork Legion")]
     public void Prompt_NamesTheShortNamesTheKitUses_AndNoOthers(string title, string? expected)
     {
-        // A list of all short names made gemma call devilettes Hidden Brood; only a kit that says HB hears it.
-        // Part file names don't count: "csm_Zerk_head" says what a Berserker was cut from, not its army.
-        string prompt = EnrichmentPrompt.Build(s_request with { Title = title, Collection = "cinder", Folder = "cinder/kit", SourceDescription = null });
+        // A list of all short names made gemma see one faction everywhere; only a kit that says GW hears it. Part file
+        // names don't count: a part's name says what it was cut from, not the kit's army.
+        string prompt = EnrichmentPrompt.Build(s_request with { Title = title, Collection = "fantasy", Folder = "fantasy/kit", SourceDescription = null });
 
         if (expected is null)
         {
@@ -105,7 +136,7 @@ public sealed class EnrichmentPromptTests
     [Fact]
     public void Schema_IsValidJson()
     {
-        using var schema = System.Text.Json.JsonDocument.Parse(EnrichmentPrompt.AnswerSchema);
+        using var schema = JsonDocument.Parse(EnrichmentPrompt.AnswerSchema(Guide));
 
         Assert.Equal("object", schema.RootElement.GetProperty("type").GetString());
     }
@@ -114,9 +145,9 @@ public sealed class EnrichmentPromptTests
     public void Answer_IsReadWithItsParts()
     {
         const string Answer = """
-            {"faction":"Dusk Guard","unit_type":"Infantry","proxy_for":"Pike Goblins","description":"Five pike goblins.",
-             "tags":["nettle","pike soldier","  ","Nettle"],"nsfw":false,"confidence":0.8,
-             "parts":[{"number":1,"role":"model","description":"A kneeling soldier."},
+            {"faction":"Goblin Warband","unit_type":"Infantry","proxy_for":"Spear Goblins","description":"Five goblins.",
+             "tags":["goblin","spear","  ","Goblin"],"nsfw":false,"confidence":0.8,
+             "parts":[{"number":1,"role":"model","description":"A kneeling goblin."},
                       {"number":2,"role":"backpack","description":"A pack."},
                       {"number":9,"role":"arm","description":"No such part."},
                       {"number":1,"role":"nonsense","description":"Twice."}]}
@@ -124,12 +155,12 @@ public sealed class EnrichmentPromptTests
 
         KitEnrichment enrichment = EnrichmentPrompt.ReadAnswer(Answer, s_request);
 
-        Assert.Equal("Dusk Guard", enrichment.Faction);
-        Assert.Equal("Pike Goblins", enrichment.ProxyFor);
-        Assert.Equal(["nettle", "pike soldier"], enrichment.Tags);
+        Assert.Equal("Goblin Warband", enrichment.Faction);
+        Assert.Equal("Spear Goblins", enrichment.ProxyFor);
+        Assert.Equal(["goblin", "spear"], enrichment.Tags);
         Assert.Equal(0.8, enrichment.Confidence);
         Assert.Equal(
-            [new PartEnrichment("Goblin1_No_Shield.stl", PartRole.Model, "A kneeling soldier."), new PartEnrichment("Backpack.stl", PartRole.Backpack, "A pack.")],
+            [new PartEnrichment("Goblin1_No_Shield.stl", PartRole.Model, "A kneeling goblin."), new PartEnrichment("Backpack.stl", PartRole.Backpack, "A pack.")],
             enrichment.Parts);
     }
 
@@ -142,7 +173,7 @@ public sealed class EnrichmentPromptTests
     [InlineData(PartRole.Unknown, "arm", PartRole.Arm)]
     public void PartRole_FromAClearName_BeatsTheModel(PartRole guessed, string answered, PartRole expected)
     {
-        // "A1_LEGS" is a leg whatever the model says; "Templar blade 1" is a whole soldier, not a weapon.
+        // "LEGS_A" is a leg whatever the model says; a file named after its gun can be a whole soldier.
         EnrichmentRequest request = s_request with { Parts = [new EnrichmentPart("part.stl", guessed, SupportStatus.Unknown, null)] };
         string answer = $$"""{"faction":"","unit_type":"","proxy_for":"","description":"","tags":[],"nsfw":false,"confidence":0.5,"parts":[{"number":1,"role":"{{answered}}","description":""}]}""";
 
@@ -164,26 +195,43 @@ public sealed class EnrichmentPromptTests
     [Fact]
     public void Schema_AllowsOnlyTheListedFactionsAndUnitTypes()
     {
-        // Free text split one god's devils into "Kiln", "Cinder" and "Cinder Devils (Kiln)".
-        using var schema = System.Text.Json.JsonDocument.Parse(EnrichmentPrompt.AnswerSchema);
-        System.Text.Json.JsonElement properties = schema.RootElement.GetProperty("properties");
+        // Free text split one kind of kit into "Goblins", "Night Goblins" and "Moon Goblins (Night)".
+        using var schema = JsonDocument.Parse(EnrichmentPrompt.AnswerSchema(Guide));
+        JsonElement properties = schema.RootElement.GetProperty("properties");
 
         string?[] factions = [.. properties.GetProperty("faction").GetProperty("enum").EnumerateArray().Select(name => name.GetString())];
         string?[] unitTypes = [.. properties.GetProperty("unit_type").GetProperty("enum").EnumerateArray().Select(name => name.GetString())];
 
-        Assert.Equal(["", .. AnswerLists.Factions], factions);
-        Assert.Equal(["", .. AnswerLists.UnitTypes], unitTypes);
-        Assert.Contains("Cinder Devils (Kiln)", factions);
-        Assert.Contains("Storm Guard", factions);
-        Assert.Equal(AnswerLists.Factions.Count, AnswerLists.Factions.Distinct().Count());
+        Assert.Equal(["", .. Guide.Factions], factions);
+        Assert.Equal(["", .. Guide.UnitTypes], unitTypes);
+    }
+
+    [Fact]
+    public void Schema_WithoutAFactionList_LetsTheModelNameIt()
+    {
+        using var schema = JsonDocument.Parse(EnrichmentPrompt.AnswerSchema(AnswerGuide.Empty));
+        JsonElement faction = schema.RootElement.GetProperty("properties").GetProperty("faction");
+
+        Assert.False(faction.TryGetProperty("enum", out _));
+    }
+
+    [Fact]
+    public void Schema_TakesNamesWithQuotes()
+    {
+        // The names are the user's now; one may well hold a quote.
+        AnswerGuide guide = AnswerGuideText.Parse("[Factions]\nThe \"Brass\" Court\n");
+
+        using var schema = JsonDocument.Parse(EnrichmentPrompt.AnswerSchema(guide));
+
+        Assert.Contains("The \"Brass\" Court", schema.RootElement.GetProperty("properties").GetProperty("faction").GetProperty("enum").EnumerateArray().Select(name => name.GetString()));
     }
 
     [Theory]
-    [InlineData("Dusk Guard", "Dusk Guard")]
-    [InlineData(" dusk guard ", "Dusk Guard")]
-    [InlineData("cinder devils (nettle)", "Cinder Devils (Nettle)")]
-    [InlineData("Kiln", "")]
-    [InlineData("Nettle Devils", "")]
+    [InlineData("Goblin Warband", "Goblin Warband")]
+    [InlineData(" goblin warband ", "Goblin Warband")]
+    [InlineData("moon goblins (night)", "Moon Goblins (Night)")]
+    [InlineData("Goblins", "")]
+    [InlineData("Night Goblins", "")]
     [InlineData("", "")]
     public void Answer_KeepsOnlyAListedFaction(string answered, string expected)
     {
@@ -194,37 +242,33 @@ public sealed class EnrichmentPromptTests
     }
 
     [Theory]
-    [InlineData("Pike Goblins", "Pike Goblins")]
-    [InlineData("Cinder Legion", "")]
-    [InlineData("cinder star knight", "")]
-    [InlineData("Grimy Remix Squad", "Grimy Remix Squad")]
+    [InlineData("Spear Goblins", "Spear Goblins")]
+    [InlineData("Clockwork Legion", "")]
+    [InlineData("clockwork legion", "")]
+    [InlineData("Rusty Spear Squad", "Rusty Spear Squad")]
     public void Answer_DropsAProxyThatIsAFaction_ButKeepsTheTitle(string answered, string expected)
     {
         // Told not to in the prompt, gemma did it more often: naming the mistake primed it. A check can't prime.
-        // The title stays: Peat Walkers, Brass Behemoth and Shriekers lost their right proxy to a title check.
+        // The title stays: kits named after their unit lost their right proxy to a title check.
         string answer = $$"""{"faction":"","unit_type":"","proxy_for":"{{answered}}","description":"","tags":[],"nsfw":false,"confidence":0.5,"parts":[]}""";
 
         Assert.Equal(expected, EnrichmentPrompt.ReadAnswer(answer, s_request).ProxyFor);
     }
 
     [Theory]
-    [InlineData("Lord of Storms", "Character", "Monster")]
-    [InlineData("lord of storms", "Character", "Monster")]
-    [InlineData("Devil Prince of Nettle", "Character", "Monster")]
-    [InlineData("Hearth Golem", "Monster", "Vehicle")]
-    [InlineData("Cinder Walker", "Monster", "Vehicle")]
-    [InlineData("Melders", "Vehicle", "Infantry")]
-    [InlineData("Lord of Discord on Steel Spider", "Vehicle", "Character")]
-    [InlineData("Pike Goblins", "Vehicle", "Infantry")]
-    [InlineData("Pike Goblins", "Bits", "Bits")]
-    [InlineData("Hearth Golem", "Bits", "Bits")]
-    [InlineData("Cinder Lord", "Bits", "Character")]
-    [InlineData("Lord of Storms", "Bits", "Monster")]
-    [InlineData("Jackal Scout", "Vehicle", "Character")]
-    [InlineData("Brood Neophytes", "Character", "Infantry")]
+    [InlineData("Brass Behemoth", "Character", "Monster")]
+    [InlineData("brass behemoth", "Character", "Monster")]
+    [InlineData("Warlord of the Moon", "Monster", "Character")]
+    [InlineData("Steam Walker", "Monster", "Vehicle")]
+    [InlineData("Great Siege Engine", "Monster", "Vehicle")]
+    [InlineData("Tin Soldiers", "Vehicle", "Infantry")]
+    [InlineData("Spear Goblins", "Bits", "Bits")]
+    [InlineData("Steam Walker", "Bits", "Bits")]
+    [InlineData("Gearwright Captain", "Bits", "Character")]
+    [InlineData("Brass Behemoth", "Bits", "Monster")]
     [InlineData("Some Remix", "Bits", "Bits")]
     [InlineData("", "Infantry", "Infantry")]
-    public void AKnownDataSheet_SettlesTheUnitType(string proxy, string answered, string expected)
+    public void AUnitTheGuideNames_SettlesTheUnitType(string proxy, string answered, string expected)
     {
         // Five prompt wordings each fixed two kits and broke as many; a table of plain cases can't break others.
         // A bits kit names the unit its bits are for, troops or a vehicle: "Bits" stays; a hero is no bits kit.
@@ -247,11 +291,11 @@ public sealed class EnrichmentPromptTests
     [Fact]
     public void Prompt_LeavesTheFactionListToTheSchema_AndNamesTheKitsFolders()
     {
-        string prompt = EnrichmentPrompt.Build(s_request with { Folder = "cinder_soldier_generic/Nettle/Grimy Remix Squad" });
+        string prompt = EnrichmentPrompt.Build(s_request with { Folder = "fantasy_goblins/Moon/Rusty Spear Squad" });
 
-        // Sixty names in the text cost 300 tokens and made gemma4:12b drop the Cutthroats proxy; the enum is enough.
-        Assert.DoesNotContain("Storm Guard", prompt, StringComparison.Ordinal);
-        Assert.Contains("Folder: cinder_soldier_generic/Nettle/Grimy Remix Squad", prompt, StringComparison.Ordinal);
+        // Sixty names in the text cost 300 tokens and made gemma4:12b drop a right proxy; the enum is enough.
+        Assert.DoesNotContain("Free Cities", prompt, StringComparison.Ordinal);
+        Assert.Contains("Folder: fantasy_goblins/Moon/Rusty Spear Squad", prompt, StringComparison.Ordinal);
         Assert.Contains("Folder names often name the faction", prompt, StringComparison.Ordinal);
     }
 
@@ -259,8 +303,16 @@ public sealed class EnrichmentPromptTests
     public void AnswerInACodeFence_IsStillRead()
     {
         // Some servers ignore the schema and wrap the JSON in Markdown.
-        string answer = "```json\n{\"faction\":\"Dusk Guard\",\"unit_type\":\"\",\"proxy_for\":\"\",\"description\":\"\",\"tags\":[],\"nsfw\":false,\"confidence\":1}\n```";
+        string answer = "```json\n{\"faction\":\"Goblin Warband\",\"unit_type\":\"\",\"proxy_for\":\"\",\"description\":\"\",\"tags\":[],\"nsfw\":false,\"confidence\":1}\n```";
 
-        Assert.Equal("Dusk Guard", EnrichmentPrompt.ReadAnswer(answer, s_request).Faction);
+        Assert.Equal("Goblin Warband", EnrichmentPrompt.ReadAnswer(answer, s_request).Faction);
+    }
+
+    [Fact]
+    public void Answer_WithoutAFactionList_KeepsTheModelsFaction()
+    {
+        string answer = """{"faction":"Lizard Kings","unit_type":"","proxy_for":"","description":"","tags":[],"nsfw":false,"confidence":0.5,"parts":[]}""";
+
+        Assert.Equal("Lizard Kings", EnrichmentPrompt.ReadAnswer(answer, s_request with { Guide = AnswerGuide.Empty }).Faction);
     }
 }

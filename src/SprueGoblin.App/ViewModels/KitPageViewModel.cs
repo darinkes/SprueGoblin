@@ -38,8 +38,10 @@ public sealed partial class KitPageViewModel : ObservableObject
         IImageLoader images,
         ISystemActions system,
         Action close,
-        QueueViewModel? queue = null)
+        QueueViewModel? queue = null,
+        Func<AnswerGuide>? answerGuide = null)
     {
+        _guide = answerGuide?.Invoke() ?? AnswerGuide.Empty;
         _system = system;
         _queue = queue;
         if (queue is not null)

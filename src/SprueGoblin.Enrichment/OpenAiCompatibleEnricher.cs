@@ -179,7 +179,7 @@ public sealed class OpenAiCompatibleEnricher(HttpClient http, OpenAiCompatibleOp
             writer.WriteBoolean("stream", false);
             writer.WriteBoolean("think", false);
             writer.WritePropertyName("format");
-            writer.WriteRawValue(EnrichmentPrompt.AnswerSchema);
+            writer.WriteRawValue(EnrichmentPrompt.AnswerSchema(request.Guide));
             writer.WriteStartObject("options");
             writer.WriteNumber("temperature", 0);
             writer.WriteNumber("num_ctx", options.ContextLength);
@@ -260,7 +260,7 @@ public sealed class OpenAiCompatibleEnricher(HttpClient http, OpenAiCompatibleOp
             writer.WriteString("name", "kit");
             writer.WriteBoolean("strict", true);
             writer.WritePropertyName("schema");
-            writer.WriteRawValue(EnrichmentPrompt.AnswerSchema);
+            writer.WriteRawValue(EnrichmentPrompt.AnswerSchema(request.Guide));
             writer.WriteEndObject();
             writer.WriteEndObject();
 

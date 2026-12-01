@@ -57,7 +57,7 @@ public partial class App : Application
                     sources,
                     previewWorker,
                     covers,
-                    (kitId, close, queue) => new KitPageViewModel(services.Catalog, kitId, services.Previews, images, system, close, queue),
+                    (kitId, close, queue) => new KitPageViewModel(services.Catalog, kitId, services.Previews, images, system, close, queue, services.LoadAnswerGuide),
                     services.CreateEnrichmentRunner,
                     services.Queue,
                     system,

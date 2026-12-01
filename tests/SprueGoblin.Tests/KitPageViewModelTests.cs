@@ -319,37 +319,37 @@ public sealed class KitPageViewModelTests : IDisposable
     [Fact]
     public async Task ACorrection_ShowsAtOnce_AndOutlivesDescribingAgain()
     {
-        _library.Add("dusk_guard/Pike goblins/files/Body_1.stl", Cube());
+        _library.Add("goblins/Spear goblins/files/Body_1.stl", Cube());
         var enricher = new FakeEnricher
         {
-            Answer = _ => new KitEnrichment("Dusk Guard", "Infantry", "Pike Goblins", "Five soldiers.", ["nettle", "blade"], IsNsfw: false, 0.7, []),
+            Answer = _ => new KitEnrichment("Goblin Warband", "Infantry", "Spear Goblins", "Five goblins.", ["moon", "spear"], IsNsfw: false, 0.7, []),
         };
-        KitPageViewModel page = await Open("Pike goblins", queue: Queue(enricher));
+        KitPageViewModel page = await Open("Spear goblins", queue: Queue(enricher));
         page.DescribeCommand.Execute(null);
         await _queue!.WhenIdle();
 
         page.EditAnswerCommand.Execute(null);
         Assert.True(page.IsEditingAnswer);
-        Assert.Equal(("Dusk Guard", "Infantry", "Pike Goblins", "Five soldiers."), (page.FactionDraft, page.UnitTypeDraft?.Key, page.ProxyDraft, page.DescriptionDraft));
-        Assert.Equal([("nettle", true), ("blade", true)], page.TagDrafts.Select(tag => (tag.Name, tag.IsKept)));
-        Assert.Contains("Cinder Legion", page.FactionChoices);
+        Assert.Equal(("Goblin Warband", "Infantry", "Spear Goblins", "Five goblins."), (page.FactionDraft, page.UnitTypeDraft?.Key, page.ProxyDraft, page.DescriptionDraft));
+        Assert.Equal([("moon", true), ("spear", true)], page.TagDrafts.Select(tag => (tag.Name, tag.IsKept)));
+        Assert.Contains("Clockwork Legion", page.FactionChoices);
 
-        page.FactionDraft = "cinder star knights";
-        page.TagDrafts.Single(tag => tag.Name == "blade").IsKept = false;
+        page.FactionDraft = "clockwork legion";
+        page.TagDrafts.Single(tag => tag.Name == "spear").IsKept = false;
         page.SaveAnswerCommand.Execute(null);
 
         Assert.False(page.IsEditingAnswer);
         Assert.True(page.IsCorrected);
-        Assert.Equal("Cinder Legion · Infantry · stands in for Pike Goblins", page.AiFacts);
-        Assert.Equal(["nettle"], page.AiTags);
+        Assert.Equal("Clockwork Legion · Infantry · stands in for Spear Goblins", page.AiFacts);
+        Assert.Equal(["moon"], page.AiTags);
         AnswerEdits stored = _catalog.GetAnswerEdits(page.Kit.Id);
-        Assert.Equal(("Cinder Legion", null, null, null), (stored.Faction, stored.UnitType, stored.ProxyFor, stored.Description));
+        Assert.Equal(("Clockwork Legion", null, null, null), (stored.Faction, stored.UnitType, stored.ProxyFor, stored.Description));
 
         page.DescribeCommand.Execute(null);
         await _queue.WhenIdle();
 
-        Assert.Equal("Cinder Legion · Infantry · stands in for Pike Goblins", page.AiFacts);
-        Assert.Equal(["nettle"], page.AiTags);
+        Assert.Equal("Clockwork Legion · Infantry · stands in for Spear Goblins", page.AiFacts);
+        Assert.Equal(["moon"], page.AiTags);
     }
 
     [Fact]
@@ -432,7 +432,7 @@ public sealed class KitPageViewModelTests : IDisposable
         await new PreviewWorker(_catalog, _store, mainSize: 32, sheetCellSize: 24).RunAsync(progress: null, CancellationToken.None);
         long kitId = _catalog.Search("").Single(kit => kit.Title == title).Id;
         _queue = queue?.Invoke();
-        return new KitPageViewModel(_catalog, kitId, _store, new NoImages(), _system, close ?? (() => { }), _queue);
+        return new KitPageViewModel(_catalog, kitId, _store, new NoImages(), _system, close ?? (() => { }), _queue, () => Enrichment.EnrichmentPromptTests.Guide);
     }
 
     /// <summary>Makes the queue once the library is scanned; without an enricher there is no AI server.</summary>

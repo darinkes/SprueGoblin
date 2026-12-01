@@ -27,6 +27,9 @@ public sealed partial class AiTagDraftViewModel(string name) : ObservableObject
 /// </summary>
 public sealed partial class KitPageViewModel
 {
+    /// <summary>The user's factions and unit types, read when the page opens.</summary>
+    private readonly AnswerGuide _guide;
+
     private AnswerEdits _edits = AnswerEdits.None;
 
     /// <summary>True while the answer is shown as fields to correct.</summary>
@@ -51,14 +54,14 @@ public sealed partial class KitPageViewModel
 
     public bool HasTagDrafts => TagDrafts.Count > 0;
 
-    /// <summary>The factions the AI chooses from, for the faction box's suggestions.</summary>
-    public IReadOnlyList<string> FactionChoices => AnswerLists.Factions;
+    /// <summary>The factions the AI chooses from, for the faction box's suggestions; empty without a list.</summary>
+    public IReadOnlyList<string> FactionChoices => _guide.Factions;
 
-    /// <summary>"Not set", then the six unit types in the user's language.</summary>
-    public IReadOnlyList<UnitTypeChoice> UnitTypeChoices { get; } =
+    /// <summary>"Not set", then the guide's unit types, the usual ones in the user's language.</summary>
+    public IReadOnlyList<UnitTypeChoice> UnitTypeChoices => field ??=
     [
         new UnitTypeChoice("", KitStrings.NoUnitType),
-        .. AnswerLists.UnitTypes.Select(unitType => new UnitTypeChoice(unitType, TagViewModel.UnitTypeName(unitType))),
+        .. _guide.UnitTypes.Select(unitType => new UnitTypeChoice(unitType, TagViewModel.UnitTypeName(unitType))),
     ];
 
     /// <summary>The user changed something in the answer; the page says so and offers the AI's answer back.</summary>
@@ -102,7 +105,7 @@ public sealed partial class KitPageViewModel
     [RelayCommand]
     private void SaveAnswer()
     {
-        string faction = AnswerLists.Faction(FactionDraft) is { Length: > 0 } listed ? listed : FactionDraft.Trim();
+        string faction = _guide.Faction(FactionDraft) is { Length: > 0 } listed ? listed : FactionDraft.Trim();
         var edits = new AnswerEdits(
             Correction(faction, AiAnswer?.Faction),
             Correction(UnitTypeDraft?.Key ?? "", AiAnswer?.UnitType),
