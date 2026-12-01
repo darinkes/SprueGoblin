@@ -17,6 +17,9 @@ public sealed class NamesTests
     [InlineData("Grimy+resilient+Hauler_scale to 80", "Grimy resilient Hauler scale to 80")]
     [InlineData("  Blue Imps  of Tempest ", "Blue Imps of Tempest")]
     [InlineData("fantasy_hero_eldric", "fantasy hero eldric")]
+    [InlineData("Siege Engine Set - 9990123", "Siege Engine Set")]
+    [InlineData("Siege_Engine_Set_-_9990123", "Siege Engine Set")]
+    [InlineData("Watchtower - 2024", "Watchtower - 2024")]
     public void CleanTitle_MakesFolderNamesReadable(string name, string expected)
     {
         Assert.Equal(expected, KitNames.CleanTitle(name));

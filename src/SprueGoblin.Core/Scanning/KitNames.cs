@@ -23,6 +23,7 @@ public static partial class KitNames
         }
 
         title = StlsSuffix().Replace(title, "");
+        title = ThingNumberSuffix().Replace(title, "");
         title = ApostropheUnderscore().Replace(title, "'$1");
         bool isSlug = !title.Contains(' ') && !title.Contains('+');
         title = title.Replace('+', ' ').Replace('_', ' ');
@@ -60,6 +61,10 @@ public static partial class KitNames
 
     [GeneratedRegex(@"_stls$", RegexOptions.IgnoreCase)]
     private static partial Regex StlsSuffix();
+
+    // Thingiverse names a download "<Name> - <thing number>"; the number says nothing. Four digits may be a year.
+    [GeneratedRegex(@"[\s_+]+-[\s_+]+\d{5,}$")]
+    private static partial Regex ThingNumberSuffix();
 
     [GeneratedRegex(@"(?<=[A-Za-z])_([st])(?=[_+ ]|$)")]
     private static partial Regex ApostropheUnderscore();
