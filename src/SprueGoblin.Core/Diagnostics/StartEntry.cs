@@ -18,15 +18,28 @@ public static class StartEntry
     /// <param name="modelFolders">The folders in use, also those given for this session only.</param>
     public static string Describe(string version, bool installed, string system, VideoCard? card, AppSettings settings, bool builtInAiDownloaded, int modelFolders)
     {
-        string copy = installed ? "installed" : "portable or development build";
-        string graphicsCard = card is null ? "none found" : $"{card.Name}, {card.MemoryGigabytes} GB";
-        return $"SprueGoblin {version}, {copy}, on {system}\n"
-            + $"Graphics card: {graphicsCard}\n"
-            + $"AI: {DescribeAi(settings, builtInAiDownloaded)}\n"
+        return $"SprueGoblin {DescribeCopy(version, installed)}, on {system}\n"
+            + $"Graphics card: {DescribeCard(card)}\n"
+            + $"AI: {DescribeAi(settings, builtInAiDownloaded, withAddress: true)}\n"
             + $"Model folders: {modelFolders}";
     }
 
-    private static string DescribeAi(AppSettings settings, bool builtInAiDownloaded)
+    /// <summary>"0.1.0, installed".</summary>
+    public static string DescribeCopy(string version, bool installed)
+    {
+        return installed ? $"{version}, installed" : $"{version}, portable or development build";
+    }
+
+    public static string DescribeCard(VideoCard? card)
+    {
+        return card is null ? "none found" : $"{card.Name}, {card.MemoryGigabytes} GB";
+    }
+
+    /// <param name="withAddress">
+    /// Names an own server's address too. The log keeps it; a public issue leaves it out, since it may be a
+    /// computer in the user's network.
+    /// </param>
+    public static string DescribeAi(AppSettings settings, bool builtInAiDownloaded, bool withAddress)
     {
         if (settings.UseBuiltInAi)
         {
@@ -38,6 +51,7 @@ public static class StartEntry
             return "none set up";
         }
 
-        return $"own server {settings.AiEndpoint.Trim()}, model {settings.AiModel.Trim()}";
+        string server = withAddress ? $"own server {settings.AiEndpoint.Trim()}" : "own server";
+        return $"{server}, model {settings.AiModel.Trim()}";
     }
 }

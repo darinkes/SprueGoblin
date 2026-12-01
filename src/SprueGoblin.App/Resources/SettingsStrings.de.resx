@@ -311,4 +311,16 @@ Uhrwerkritter | UR</value>
   <data name="GuideUnsaved" xml:space="preserve">
     <value>Noch nicht gespeichert</value>
   </data>
+  <data name="ProblemHeading" xml:space="preserve">
+    <value>Problem melden</value>
+  </data>
+  <data name="ProblemNote" xml:space="preserve">
+    <value>Etwas klappt nicht, oder die KI liegt bei einem Kit daneben? Sag uns auf GitHub Bescheid (dafür brauchst du ein kostenloses Konto), Version und System sind schon eingetragen. Häng das Log an, es hilft, die Ursache zu finden. Es enthält deine Ordnernamen und Kit-Titel, schau also vorher drüber.</value>
+  </data>
+  <data name="ReportOnGitHub" xml:space="preserve">
+    <value>Auf GitHub melden</value>
+  </data>
+  <data name="ShowLog" xml:space="preserve">
+    <value>Log zeigen</value>
+  </data>
 </root>

@@ -327,6 +327,34 @@
               </Button>
             </StackPanel>
           </Border>
+
+          <!-- Report a problem: a GitHub issue with the version and system filled in, and the log to attach. -->
+          <Border Classes="card" DataContext="{Binding ProblemReport}" x:DataType="vm:ProblemReportViewModel"
+                  IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <StackPanel Spacing="10">
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <Border Classes="badge">
+                  <ic:SymbolIcon Symbol="Bug" FontSize="18" Foreground="{StaticResource GoblinGreenBrush}" />
+                </Border>
+                <TextBlock Classes="section" Text="{x:Static res:SettingsStrings.ProblemHeading}" />
+              </StackPanel>
+              <TextBlock Classes="muted" Text="{x:Static res:SettingsStrings.ProblemNote}" TextWrapping="Wrap" />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Command="{Binding ReportCommand}" AutomationProperties.Name="{x:Static res:SettingsStrings.ReportOnGitHub}">
+                  <StackPanel Classes="iconText">
+                    <ic:SymbolIcon Symbol="Open" />
+                    <TextBlock Text="{x:Static res:SettingsStrings.ReportOnGitHub}" />
+                  </StackPanel>
+                </Button>
+                <Button Command="{Binding OpenLogFolderCommand}" AutomationProperties.Name="{x:Static res:SettingsStrings.ShowLog}">
+                  <StackPanel Classes="iconText">
+                    <ic:SymbolIcon Symbol="DocumentText" />
+                    <TextBlock Text="{x:Static res:SettingsStrings.ShowLog}" />
+                  </StackPanel>
+                </Button>
+              </StackPanel>
+            </StackPanel>
+          </Border>
         </StackPanel>
 
         <!-- Tags: the user's own, each with its colour; rename in place, delete after asking. The AI's and the

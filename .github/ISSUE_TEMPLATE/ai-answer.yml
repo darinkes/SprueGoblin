@@ -1,0 +1,46 @@
+name: The AI got a kit wrong
+description: A wrong faction, unit type or stand-in, or a description that doesn't fit the kit.
+title: "AI answer: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The AI only chooses from the factions in your answer guide (Settings › AI guide). If the right faction isn't listed there, add it and describe the kit again before reporting.
+  - type: textarea
+    id: kit
+    attributes:
+      label: The kit
+      description: What is it? A link to its page on the download site helps, if it is public.
+      placeholder: A clockwork walker with two arm options, from a free download.
+    validations:
+      required: true
+  - type: textarea
+    id: answer
+    attributes:
+      label: What the AI said, and what would be right
+      placeholder: |
+        Faction: Goblin Warband, should be Clockwork Legion.
+        Unit type: right.
+    validations:
+      required: true
+  - type: textarea
+    id: guide
+    attributes:
+      label: Your answer guide
+      description: Did you use one of the ready-made faction lists, or your own? Paste the lines that matter if you like.
+  - type: input
+    id: ai
+    attributes:
+      label: AI
+      description: Built-in, or your own server with which model.
+      placeholder: built-in
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: SprueGoblin version
+      description: Shown under Settings › General › Updates.
+      placeholder: 0.1.0, installed
+    validations:
+      required: true

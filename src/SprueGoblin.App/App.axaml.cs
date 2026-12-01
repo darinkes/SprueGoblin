@@ -123,7 +123,19 @@ public partial class App : Application
                 {
                     AnswerGuide = new AnswerGuideViewModel(services.Paths.AnswerGuidePath, services.Catalog, filePicker),
                     Updates = updates,
+                    ProblemReport = new ProblemReportViewModel(NewIssueLink, log.Path, system),
                 };
+            }
+
+            Uri NewIssueLink()
+            {
+                return ProblemReport.NewIssueLink(
+                    updateService.CurrentVersion,
+                    updateService.CanUpdate,
+                    StartEntry.CurrentSystem(),
+                    services.BuiltInAi.Card,
+                    services.Settings,
+                    services.BuiltInAi.IsInstalled);
             }
 
             var viewModel = new MainWindowViewModel(services.EffectiveSources, CreateLibrary, CreateSettings, services.ApplySettings);

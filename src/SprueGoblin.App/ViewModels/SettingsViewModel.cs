@@ -60,6 +60,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>The version and the update check, for the Updates section.</summary>
     public UpdateViewModel? Updates { get; init; }
 
+    /// <summary>A new issue on GitHub and the way to the log.</summary>
+    public ProblemReportViewModel? ProblemReport { get; init; }
+
     /// <param name="defaultSlicer">Where Bambu Studio was found in its usual place; null when it was not.</param>
     /// <param name="sessionFolder">The model folder given with --folder for this session, if any.</param>
     /// <param name="systemLanguage">The system's display language; English when not given.</param>

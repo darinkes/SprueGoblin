@@ -1,0 +1,54 @@
+name: Something doesn't work
+description: A crash, an error message, or something that doesn't do what it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! In SprueGoblin, **Settings › General › Report on GitHub** opens this form with the version and your system already filled in.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead? An error message or a screenshot helps.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen?
+      description: The steps that lead to the problem, if you know them.
+      placeholder: |
+        1. Add a folder with a few kits
+        2. Open a kit and tick "Unsupported only"
+        3. …
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: |
+        **Settings › General › Show the log** shows `SprueGoblin.log`. Drag it here, or paste the lines from around the time of the problem.
+        The log holds your folder names, kit titles and the AI's answers: read it first and remove anything you don't want to share.
+  - type: input
+    id: version
+    attributes:
+      label: SprueGoblin version
+      description: Shown under Settings › General › Updates.
+      placeholder: 0.1.0, installed
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      placeholder: Windows 11, 64-bit
+  - type: input
+    id: graphics-card
+    attributes:
+      label: Graphics card
+      description: Matters for the previews and the built-in AI.
+  - type: input
+    id: ai
+    attributes:
+      label: AI
+      description: Built-in, your own server (which model), or none.

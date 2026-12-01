@@ -312,4 +312,16 @@ Clockwork Knights | CK</value>
   <data name="GuideUnsaved" xml:space="preserve">
     <value>Not saved yet</value>
   </data>
+  <data name="ProblemHeading" xml:space="preserve">
+    <value>Report a problem</value>
+  </data>
+  <data name="ProblemNote" xml:space="preserve">
+    <value>Something doesn't work, or the AI got a kit wrong? Tell us on GitHub (you need a free account there): the version and your system are filled in for you. Attach the log, it helps to find the cause. It holds your folder names and kit titles, so look it over first.</value>
+  </data>
+  <data name="ReportOnGitHub" xml:space="preserve">
+    <value>Report on GitHub</value>
+  </data>
+  <data name="ShowLog" xml:space="preserve">
+    <value>Show the log</value>
+  </data>
 </root>
