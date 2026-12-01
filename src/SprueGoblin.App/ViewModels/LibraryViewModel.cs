@@ -243,7 +243,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         // Created here on the UI thread, a Progress posts each report back to it: the open kit page may show
         // the new preview, which must happen there.
         IProgress<string> renderedOnUiThread = new Progress<string>(fingerprint => _ = CurrentKit?.ShowRenderedAsync(fingerprint));
-        await _previewWorker.RunAsync(progress, cancellationToken, coverParts, fingerprint =>
+        PreviewRunReport report = await _previewWorker.RunAsync(progress, cancellationToken, coverParts, fingerprint =>
         {
             foreach (KitCardViewModel card in cardsByCoverPart[fingerprint])
             {
@@ -252,6 +252,9 @@ public sealed partial class LibraryViewModel : ObservableObject
 
             renderedOnUiThread.Report(fingerprint);
         });
+
+        // The last progress report is posted and may arrive after the activity is finished; the report is final.
+        run.PreviewsDone = report.Rendered;
     }
 
     /// <summary>Scans one root; what could not be read goes into the activity's warnings.</summary>
