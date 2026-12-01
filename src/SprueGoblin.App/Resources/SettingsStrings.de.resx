@@ -297,10 +297,10 @@ Uhrwerkritter | UR</value>
     <value>Änderungen verwerfen</value>
   </data>
   <data name="GuideImport" xml:space="preserve">
-    <value>Importieren …</value>
+    <value>Importieren…</value>
   </data>
   <data name="GuideExport" xml:space="preserve">
-    <value>Exportieren …</value>
+    <value>Exportieren…</value>
   </data>
   <data name="GuideUnsaved" xml:space="preserve">
     <value>Noch nicht gespeichert</value>

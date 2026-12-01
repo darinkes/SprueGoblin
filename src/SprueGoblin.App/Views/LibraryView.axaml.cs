@@ -22,7 +22,7 @@ public partial class LibraryView : UserControl
     private const double HideCollectionWidth = 820;
     private const double NarrowFactionWidth = 640;
 
-    // Below this width the activity card puts its buttons under its text.
+    // Below this width the activity card and the update cards put their buttons under their text.
     private const double NarrowActivityWidth = 640;
 
     // Below this width the queue's card puts its buttons under the model's name.
@@ -42,6 +42,7 @@ public partial class LibraryView : UserControl
         Header.SizeChanged += (_, e) => Header.Classes.Set("narrow", e.NewSize.Width < NarrowHeaderWidth);
         ActivityTop.SizeChanged += (_, e) => ActivityTop.Classes.Set("narrow", e.NewSize.Width < NarrowActivityWidth);
         QueueHeader.SizeChanged += (_, e) => QueueHeader.Classes.Set("narrow", e.NewSize.Width < NarrowQueueHeaderWidth);
+        UpdateBanner.SizeChanged += (_, e) => UpdateBanner.Classes.Set("narrow", e.NewSize.Width < NarrowActivityWidth);
         KitArea.SizeChanged += (_, e) => UpdateColumnClasses(e.NewSize.Width);
         Shell.SizeChanged += (_, e) => LimitSidebar(e.NewSize.Width);
         // Only a drag that moved saves the width: a double click ends in a drag of nothing, which would save

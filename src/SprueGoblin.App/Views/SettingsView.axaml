@@ -107,6 +107,15 @@
       <Setter Property="Background" Value="{StaticResource RaisedBrush}" />
     </Style>
 
+    <!-- What the last action said: muted, or red when it went wrong. -->
+    <Style Selector="TextBlock.status">
+      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.status.problem">
+      <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+    </Style>
+
     <!-- The guide's editors: several lines each, one entry per line, scrolling inside once they grow long. -->
     <Style Selector="TextBox.guide">
       <Setter Property="AcceptsReturn" Value="True" />
@@ -270,6 +279,52 @@
                 </Button>
                 <TextBlock Classes="muted" Text="{x:Static res:SettingsStrings.LanguageRestartNote}" VerticalAlignment="Center" />
               </DockPanel>
+            </StackPanel>
+          </Border>
+
+          <!-- Updates: the version, and either the check (installed copies) or the way to the releases page
+               (portable and development copies, which can't update themselves). -->
+          <Border Classes="card" DataContext="{Binding Updates}" x:DataType="vm:UpdateViewModel"
+                  IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <StackPanel Spacing="10">
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <Border Classes="badge">
+                  <ic:SymbolIcon Symbol="ArrowSync" FontSize="18" Foreground="{StaticResource GoblinGreenBrush}" />
+                </Border>
+                <TextBlock Classes="section" Text="{x:Static res:UpdateStrings.Heading}" />
+              </StackPanel>
+              <TextBlock Text="{Binding VersionText}" />
+              <StackPanel Spacing="10" IsVisible="{Binding CanUpdate}">
+                <CheckBox Content="{x:Static res:UpdateStrings.CheckAtStartup}" IsChecked="{Binding CheckAtStartup}" />
+                <Button Content="{x:Static res:UpdateStrings.CheckNow}" Command="{Binding CheckNowCommand}" />
+                <!-- A check by hand that finds something offers it right here; the library shows the same offer. -->
+                <StackPanel Spacing="8" IsVisible="{Binding IsUpdateAvailable}">
+                  <StackPanel Classes="iconText">
+                    <ic:SymbolIcon Symbol="Gift" Foreground="{StaticResource TagGoldBrush}" />
+                    <TextBlock Text="{Binding AvailableText}" FontWeight="SemiBold" />
+                  </StackPanel>
+                  <Button Classes="accent" Command="{Binding DownloadAndRestartCommand}" HorizontalAlignment="Left"
+                          IsVisible="{Binding !DownloadAndRestartCommand.IsRunning}">
+                    <StackPanel Classes="iconText">
+                      <ic:SymbolIcon Symbol="ArrowDownload" />
+                      <TextBlock Text="{x:Static res:UpdateStrings.DownloadAndRestart}" />
+                    </StackPanel>
+                  </Button>
+                  <DockPanel IsVisible="{Binding DownloadAndRestartCommand.IsRunning}">
+                    <Button DockPanel.Dock="Right" Content="{x:Static res:ExplorerStrings.Cancel}" Margin="12,0,0,0"
+                            Command="{Binding DownloadAndRestartCancelCommand}" />
+                    <ProgressBar Classes="download" Minimum="0" Maximum="1" Value="{Binding DownloadProgress}" VerticalAlignment="Center" />
+                  </DockPanel>
+                </StackPanel>
+                <TextBlock Classes="status" Classes.problem="{Binding IsStatusAProblem}" Text="{Binding StatusText}"
+                           IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+              <Button Command="{Binding OpenReleasesPageCommand}" IsVisible="{Binding !CanUpdate}" HorizontalAlignment="Left">
+                <StackPanel Classes="iconText">
+                  <ic:SymbolIcon Symbol="Open" />
+                  <TextBlock Text="{x:Static res:UpdateStrings.ReleasesPage}" />
+                </StackPanel>
+              </Button>
             </StackPanel>
           </Border>
         </StackPanel>
@@ -573,7 +628,7 @@
                   <ic:SymbolIcon Symbol="Edit" FontSize="14" Foreground="{StaticResource TagGoldBrush}" VerticalAlignment="Center" />
                   <TextBlock Text="{x:Static res:SettingsStrings.GuideUnsaved}" Foreground="{StaticResource TagGoldBrush}" VerticalAlignment="Center" />
                 </StackPanel>
-                <TextBlock Classes="muted" Text="{Binding StatusText}"
+                <TextBlock Classes="status" Classes.problem="{Binding IsStatusAProblem}" Text="{Binding StatusText}"
                            IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
               </StackPanel>
             </Border>

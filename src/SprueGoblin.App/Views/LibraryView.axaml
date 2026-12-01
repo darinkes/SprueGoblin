@@ -633,6 +633,34 @@
       <Setter Property="Margin" Value="0,10,0,0" />
       <Setter Property="HorizontalAlignment" Value="Left" />
     </Style>
+    <!-- The update cards: the notice in muted grey, the offer with a gold gift. Their buttons sit beside the
+         text and move under it in a narrow window. -->
+    <Style Selector="Border.activityCard.updateNotice">
+      <Setter Property="BorderBrush" Value="{StaticResource MutedTextBrush}" />
+    </Style>
+    <Style Selector="Border.activityCard.updateNotice Border.activityBadge ic|SymbolIcon">
+      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+    </Style>
+    <Style Selector="Border.activityBadge.updateBadge ic|SymbolIcon">
+      <Setter Property="Foreground" Value="{StaticResource TagGoldBrush}" />
+    </Style>
+    <Style Selector="TextBlock.updateStatus">
+      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+    </Style>
+    <Style Selector="TextBlock.updateStatus.problem">
+      <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+    </Style>
+    <Style Selector="StackPanel.updateButtons">
+      <Setter Property="Grid.Column" Value="2" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="16,0,0,0" />
+    </Style>
+    <Style Selector="StackPanel.narrow StackPanel.updateButtons">
+      <Setter Property="Grid.Column" Value="1" />
+      <Setter Property="Grid.Row" Value="1" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="Margin" Value="0,12,0,0" />
+    </Style>
     <!-- A narrow card puts its buttons under the text instead of beside it. -->
     <Style Selector="StackPanel.activityButtons">
       <Setter Property="Grid.Column" Value="2" />
@@ -795,6 +823,62 @@
                   AutomationProperties.Name="{x:Static res:ExplorerStrings.SidebarWidth}" />
 
     <DockPanel Grid.Column="1">
+    <!-- Updates: the first-start notice that SprueGoblin asks GitHub, then a new version on offer. Above the
+         library and the kit page alike; nothing is downloaded until the user clicks. -->
+    <StackPanel x:Name="UpdateBanner" DockPanel.Dock="Top" Spacing="10" Margin="28,16,28,0"
+                DataContext="{Binding Updates}" x:DataType="vm:UpdateViewModel">
+      <StackPanel.IsVisible>
+        <MultiBinding Converter="{x:Static BoolConverters.Or}">
+          <Binding Path="IsCheckNoticeShown" FallbackValue="False" />
+          <Binding Path="IsUpdateAvailable" FallbackValue="False" />
+        </MultiBinding>
+      </StackPanel.IsVisible>
+
+      <Border Classes="activityCard updateNotice" IsVisible="{Binding IsCheckNoticeShown}">
+        <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
+          <Border Classes="activityBadge" VerticalAlignment="Top" Margin="0,0,14,0">
+            <ic:SymbolIcon Symbol="Info" />
+          </Border>
+          <TextBlock Grid.Column="1" Text="{x:Static res:UpdateStrings.CheckNotice}" TextWrapping="Wrap" VerticalAlignment="Center" />
+          <StackPanel Classes="updateButtons" Orientation="Horizontal" Spacing="8">
+            <Button Classes="accent" Content="{x:Static res:UpdateStrings.KeepChecking}" Command="{Binding KeepCheckingCommand}" />
+            <Button Classes="subtle" Content="{x:Static res:UpdateStrings.TurnOffChecks}" Command="{Binding TurnOffChecksCommand}" />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <Border Classes="activityCard" IsVisible="{Binding IsUpdateAvailable}">
+        <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
+          <Border Classes="activityBadge updateBadge" VerticalAlignment="Top" Margin="0,0,14,0">
+            <ic:SymbolIcon Symbol="Gift" />
+          </Border>
+          <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
+            <TextBlock Classes="activityTitle" Text="{Binding AvailableText}" />
+            <!-- Read when the offer shows: the restart stops the AI queue, which then waits for "Resume". -->
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" IsVisible="{Binding RestartHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <ic:SymbolIcon Symbol="Warning" FontSize="14" Foreground="{StaticResource TagGoldBrush}" VerticalAlignment="Top" Margin="0,2,0,0" />
+              <TextBlock Grid.Column="1" Classes="muted" Text="{Binding RestartHint}" TextWrapping="Wrap" />
+            </Grid>
+            <ProgressBar Classes="activity" Minimum="0" Maximum="1" Value="{Binding DownloadProgress}"
+                         IsVisible="{Binding DownloadAndRestartCommand.IsRunning}" />
+            <TextBlock Classes="updateStatus" Classes.problem="{Binding IsStatusAProblem}" Text="{Binding StatusText}" TextWrapping="Wrap"
+                       IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+          <StackPanel Classes="updateButtons" Orientation="Horizontal" Spacing="8">
+            <Button Classes="accent" Command="{Binding DownloadAndRestartCommand}" IsVisible="{Binding !DownloadAndRestartCommand.IsRunning}">
+              <StackPanel Classes="iconText">
+                <ic:SymbolIcon Symbol="ArrowDownload" />
+                <TextBlock Text="{x:Static res:UpdateStrings.DownloadAndRestart}" />
+              </StackPanel>
+            </Button>
+            <Button Content="{x:Static res:ExplorerStrings.Cancel}" Command="{Binding DownloadAndRestartCancelCommand}"
+                    IsVisible="{Binding DownloadAndRestartCommand.IsRunning}" />
+            <Button Classes="subtle" Content="{x:Static res:UpdateStrings.Later}" Command="{Binding LaterCommand}" />
+          </StackPanel>
+        </Grid>
+      </Border>
+    </StackPanel>
+
     <!-- Status line and, while the queue runs, a strip on its top edge: in every view. A run takes up to
          hours, so the strip sweeps until the first kit is done and then fills. -->
     <StackPanel DockPanel.Dock="Bottom">
