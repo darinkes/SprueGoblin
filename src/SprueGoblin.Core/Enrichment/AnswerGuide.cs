@@ -33,7 +33,7 @@ public sealed class AnswerGuide
 
     public IReadOnlyList<string> Factions => [.. FactionEntries.Select(entry => entry.Name)];
 
-    /// <summary>Free text was "Kiln", "Cinder" and "Cinder Devils (Kiln)" for one kind of kit; a list keeps a filter to one value.</summary>
+    /// <summary>Free text gave "Goblins", "Night Goblins" and "Goblin Warband" for one kind of kit; a list keeps a filter to one value.</summary>
     public bool HasFactionList => FactionEntries.Count > 0;
 
     public IReadOnlyList<string> UnitTypes { get; }

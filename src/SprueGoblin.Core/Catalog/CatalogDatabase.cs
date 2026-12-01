@@ -853,6 +853,31 @@ public sealed partial class CatalogDatabase : IDisposable
     /// Replaces the user's corrections of the answer about a kit's content, for every copy of the kit; the search
     /// index takes them in at once. A kit without parts has no content to hang them on, so nothing is saved.
     /// </summary>
+    /// <summary>
+    /// Corrects the faction of every kit that shows <paramref name="from"/> (in any case) to <paramref name="to"/>,
+    /// keeping their other corrections: "Goblins" and "Goblin Warband" become one filter. Returns how many
+    /// kits changed.
+    /// </summary>
+    public int MergeFaction(string from, string to)
+    {
+        lock (_lock)
+        {
+            using SqliteTransaction transaction = _connection.BeginTransaction();
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = """
+                INSERT INTO kit_answer_edits (content_key, faction)
+                SELECT content_key, $to FROM kit_answers WHERE faction = $from COLLATE NOCASE
+                ON CONFLICT (content_key) DO UPDATE SET faction = excluded.faction
+                """;
+            command.Parameters.AddWithValue("$from", from.Trim());
+            command.Parameters.AddWithValue("$to", to.Trim());
+            int merged = command.ExecuteNonQuery();
+            IndexKits("k.content_key IN (SELECT content_key FROM kit_answer_edits WHERE faction = $to)", ("$to", to.Trim()));
+            transaction.Commit();
+            return merged;
+        }
+    }
+
     public void SaveAnswerEdits(long kitId, AnswerEdits edits)
     {
         lock (_lock)
