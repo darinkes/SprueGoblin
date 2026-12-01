@@ -1,3 +1,4 @@
+using SprueGoblin.Core.Diagnostics;
 using SprueGoblin.Core.Enrichment;
 using SprueGoblin.Core.Platform;
 using SprueGoblin.Enrichment.BuiltIn;
@@ -19,17 +20,20 @@ public sealed class BuiltInAiService : IAsyncDisposable
 
     private readonly BuiltInAiInstaller _installer;
     private readonly HttpClient _http;
+    private readonly IAppLog _log;
     private readonly SynchronizationContext? _context = SynchronizationContext.Current;
     private CancellationTokenSource? _installing;
     private LlamaServerHost? _host;
 
     /// <param name="installer">Null where no build is pinned for this system or card.</param>
-    public BuiltInAiService(BuiltInAiInstaller? installer, VideoCard? card, HttpClient http)
+    /// <param name="log">Gets how each download ended.</param>
+    public BuiltInAiService(BuiltInAiInstaller? installer, VideoCard? card, HttpClient http, IAppLog? log = null)
     {
         _installer = installer ?? new BuiltInAiInstaller(new FileDownloader(http), "", [], []);
         IsAvailable = installer is not null;
         Card = card;
         _http = http;
+        _log = log ?? NullAppLog.Instance;
     }
 
     /// <summary>Something below changed: installing went on, ended, failed, or the AI was removed.</summary>
@@ -53,14 +57,14 @@ public sealed class BuiltInAiService : IAsyncDisposable
     public string? Problem { get; private set; }
 
     /// <summary>Made for the files on disk; the built-in AI app-wide.</summary>
-    public static BuiltInAiService Create(string directory, HttpClient http)
+    public static BuiltInAiService Create(string directory, HttpClient http, IAppLog? log = null)
     {
         VideoCard? card = VideoCards.Best(VideoCards.Find());
         IReadOnlyList<DownloadFile> server = BuiltInDownloads.ServerFor(card?.Vendor ?? GpuVendor.Other, OperatingSystem.IsWindows());
         BuiltInAiInstaller? installer = server.Count == 0
             ? null
             : new BuiltInAiInstaller(new FileDownloader(http), directory, server, BuiltInDownloads.Model);
-        return new BuiltInAiService(installer, card, http);
+        return new BuiltInAiService(installer, card, http, log);
     }
 
     /// <summary>Starts the download in the background, unless it runs or is done.</summary>
@@ -119,17 +123,21 @@ public sealed class BuiltInAiService : IAsyncDisposable
             Progress = report;
             Notify();
         });
+        _log.Info("AI", $"Built-in AI: download started ({DownloadSize / (1024 * 1024)} MB in all)");
         try
         {
             await Task.Run(() => _installer.InstallAsync(progress, cancellationToken), cancellationToken);
+            _log.Info("AI", "Built-in AI: download finished");
         }
         catch (OperationCanceledException)
         {
             // Stopped by the user; what arrived stays for the next try.
+            _log.Info("AI", "Built-in AI: download stopped");
         }
         catch (Exception e) when (e is EnrichmentException or IOException or UnauthorizedAccessException or InvalidDataException)
         {
             Problem = e.Message;
+            _log.Warning("AI", "Built-in AI: download failed", e);
         }
         finally
         {

@@ -524,6 +524,11 @@ learns only what the issue says. Three parts, in this order:
   asked again exactly. This needs its own change to the catalog's
   schema.
 
+State on 2026-12-01: the app log is done. A crash in the AOT build
+leaves its stack trace in the log, method names included, and a missing
+"Exit" entry after a "Start" shows that a session ended in a crash, a
+hang or the task manager. Entries are in English in every language.
+
 The log and the AI's questions hold folder names, kit titles and the
 answer guide. So nothing is sent by itself, the issue templates and the
 Copy button ask users to look the text over before posting it, and the

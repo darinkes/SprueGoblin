@@ -7,6 +7,7 @@ using SprueGoblin.App.Services;
 using SprueGoblin.App.ViewModels;
 using SprueGoblin.App.Views;
 using SprueGoblin.Core;
+using SprueGoblin.Core.Diagnostics;
 using SprueGoblin.Core.Platform;
 using SprueGoblin.Core.Updates;
 using SprueGoblin.Meshes;
@@ -31,16 +32,27 @@ public partial class App : Application
             string[] args = desktop.Args ?? [];
             string? dataDirectory = GetArgument(args, "--data");
             AppPaths paths = dataDirectory is null ? AppPaths.Default : new AppPaths(dataDirectory);
+            var log = new FileAppLog(paths.DataDirectory);
+            CrashLog.Install(log);
 
             // Every view model and view reads its texts when it is created, so the language is set before any
             // of them exists; the settings file is read once just for it.
             string? savedLanguage = SettingsStore.Load(paths.SettingsPath).Language;
             UiLanguage.Apply(UiLanguage.Resolve(savedLanguage, UiLanguage.SystemLanguage));
 
-            var services = new AppServices(paths)
+            var services = new AppServices(paths, log)
             {
                 SessionLibraryFolder = GetArgument(args, "--folder"),
             };
+            var updateService = new VelopackUpdateService(() => services.Settings.CheckForUpdates);
+            log.Info("Start", StartEntry.Describe(
+                updateService.CurrentVersion,
+                updateService.CanUpdate,
+                StartEntry.CurrentSystem(),
+                services.BuiltInAi.Card,
+                services.Settings,
+                services.BuiltInAi.IsInstalled,
+                services.EffectiveSources.Count));
 
             var window = new MainWindow();
             var placement = new WindowPlacementKeeper(window);
@@ -54,7 +66,7 @@ public partial class App : Application
 
             // Only a copy installed with Setup asks GitHub, and only once the user has seen the notice about it.
             var updates = new UpdateViewModel(
-                new VelopackUpdateService(() => services.Settings.CheckForUpdates),
+                updateService,
                 services.Settings,
                 services.SaveSettings,
                 system.OpenWebPage,
@@ -78,6 +90,7 @@ public partial class App : Application
                 {
                     AnswerGuide = services.LoadAnswerGuide,
                     Updates = updates,
+                    Log = log,
                 };
             }
 
@@ -156,6 +169,9 @@ public partial class App : Application
                 services.Settings.MainWindow = placement.Current;
                 services.SaveSettings();
                 services.Dispose();
+
+                // A start without this line after it ended in a crash, a hang or the task manager.
+                log.Info("Exit", restartRequested ? "Closed to restart" : "Closed");
                 if (restartRequested && Environment.ProcessPath is { } executable)
                 {
                     Process.Start(new ProcessStartInfo(executable, args) { UseShellExecute = false });

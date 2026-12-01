@@ -3,6 +3,7 @@ using SprueGoblin.App.Resources;
 using SprueGoblin.App.Services;
 using SprueGoblin.App.ViewModels;
 using SprueGoblin.Core.Catalog;
+using SprueGoblin.Core.Diagnostics;
 using SprueGoblin.Core.Enrichment;
 using SprueGoblin.Core.Scanning;
 using SprueGoblin.Meshes;
@@ -76,6 +77,32 @@ public sealed class LibraryViewModelTests : IDisposable
         Assert.Contains(viewModel.Activity.Results, result => result.Kind == ActivityResultKind.Warning && result.Text.Contains("can't be read", StringComparison.Ordinal));
         Assert.True(viewModel.Activity.HasWarnings);
         Assert.Equal(LibraryStringsNoKits, viewModel.EmptyText);
+    }
+
+    [Fact]
+    public async Task Refresh_LogsWhatTheScanFound()
+    {
+        var log = new RecordingLog();
+        LibraryViewModel viewModel = Create(log: log);
+
+        await viewModel.RefreshCommand.ExecuteAsync(null);
+
+        RecordingLog.Entry entry = Assert.Single(log.Entries);
+        Assert.Equal((LogLevel.Info, "Scan"), (entry.Level, entry.Area));
+        Assert.StartsWith($"{_library.Root}: 3 kits, ", entry.Message, StringComparison.Ordinal);
+        Assert.Matches(@"0 unreadable files, 0 unreadable folders, in \d+\.\d s$", entry.Message);
+    }
+
+    [Fact]
+    public async Task Refresh_OfAMissingFolder_LogsAWarning()
+    {
+        var log = new RecordingLog();
+        string unplugged = _data.Combine("unplugged drive");
+        LibraryViewModel viewModel = Create(unplugged, log: log);
+
+        await viewModel.RefreshCommand.ExecuteAsync(null);
+
+        Assert.Contains(log.Entries, entry => entry is { Level: LogLevel.Warning, Area: "Scan" } && entry.Message == $"{unplugged}: not found");
     }
 
     [Fact]
@@ -612,7 +639,8 @@ public sealed class LibraryViewModelTests : IDisposable
         ISystemActions? system = null,
         Core.AppSettings? settings = null,
         IReadOnlyList<string>? sources = null,
-        Action<IReadOnlyList<string>>? saveSources = null)
+        Action<IReadOnlyList<string>>? saveSources = null,
+        IAppLog? log = null)
     {
         var worker = new PreviewWorker(_catalog, _store, mainSize: 32, sheetCellSize: 24);
         EnrichmentRunner? CreateRunner()
@@ -630,7 +658,10 @@ public sealed class LibraryViewModelTests : IDisposable
             createEnrichmentRunner: CreateRunner,
             system: system,
             settings: settings,
-            saveSources: saveSources);
+            saveSources: saveSources)
+        {
+            Log = log ?? NullAppLog.Instance,
+        };
     }
 
     private sealed class RecordingSystem : ISystemActions

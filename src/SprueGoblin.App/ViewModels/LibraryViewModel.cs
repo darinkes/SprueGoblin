@@ -1,10 +1,12 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SprueGoblin.App.Resources;
 using SprueGoblin.App.Services;
 using SprueGoblin.Core;
 using SprueGoblin.Core.Catalog;
+using SprueGoblin.Core.Diagnostics;
 using SprueGoblin.Core.Enrichment;
 using SprueGoblin.Core.Scanning;
 using SprueGoblin.Meshes;
@@ -73,6 +75,9 @@ public sealed partial class LibraryViewModel : ObservableObject
     }
 
     public ObservableCollection<KitCardViewModel> Kits { get; } = [];
+
+    /// <summary>Gets a summary of every scan and the folders that could not be read.</summary>
+    public IAppLog Log { get; init; } = NullAppLog.Instance;
 
     /// <summary>The kit page shown over the grid; null while the grid is shown. The grid keeps its place meanwhile.</summary>
     [ObservableProperty]
@@ -210,6 +215,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         {
             // A disconnected drive or a moved folder: the catalog keeps what it had.
             run.Warnings.Add(Texts.Format(LibraryStrings.FolderUnavailable, missing));
+            Log.Warning("Scan", $"{missing}: not found");
         }
 
         string[] sources = [.. _sources];
@@ -284,9 +290,11 @@ public sealed partial class LibraryViewModel : ObservableObject
         try
         {
             ScanReport report = await _scanner.ScanAsync(root, progress, cancellationToken);
+            Log.Info("Scan", ScanSummary(root, report));
             if (report.LibraryLooksEmpty)
             {
                 run.Warnings.Add(Texts.Format(LibraryStrings.LibraryLooksEmpty, root.Directory));
+                Log.Warning("Scan", $"{root.Directory}: no kits found where the catalog has some; the catalog keeps them");
             }
 
             if (report.UnreadableFolders > 0)
@@ -303,7 +311,17 @@ public sealed partial class LibraryViewModel : ObservableObject
         {
             // A disconnected drive or a folder without permission: the catalog keeps what it had.
             run.Warnings.Add(Texts.Format(LibraryStrings.FolderUnavailable, root.Directory));
+            Log.Warning("Scan", $"{root.Directory}: can't be read", e);
         }
+    }
+
+    private static string ScanSummary(ScanRoot root, ScanReport report)
+    {
+        string seconds = report.Elapsed.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture);
+        return $"{root.Directory}: {report.Kits} kits, {report.Meshes} meshes, {report.Pictures} pictures, "
+            + $"{report.Attachments} other files, {report.JunkFiles} junk files, {report.DuplicateGroups} sets of copies, "
+            + $"{report.FilesRead} files read, {report.OfflineFiles} offline files, "
+            + $"{report.UnreadableFiles} unreadable files, {report.UnreadableFolders} unreadable folders, in {seconds} s";
     }
 
     private KitCardViewModel CardFor(KitSummary summary)

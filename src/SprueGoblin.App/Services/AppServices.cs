@@ -2,6 +2,7 @@ using System.Globalization;
 using SprueGoblin.App.ViewModels;
 using SprueGoblin.Core;
 using SprueGoblin.Core.Catalog;
+using SprueGoblin.Core.Diagnostics;
 using SprueGoblin.Core.Enrichment;
 using SprueGoblin.Core.Scanning;
 using SprueGoblin.Enrichment;
@@ -23,17 +24,21 @@ public sealed class AppServices : IDisposable
     // One client for every request to the AI server, made only once AI is used.
     private readonly Lazy<HttpClient> _http = new(OpenAiCompatibleEnricher.CreateHttpClient);
 
-    public AppServices(AppPaths paths)
+    /// <param name="log">The app's log; tests leave it out.</param>
+    public AppServices(AppPaths paths, IAppLog? log = null)
     {
         Paths = paths;
+        Log = log ?? NullAppLog.Instance;
         Settings = SettingsStore.Load(paths.SettingsPath);
         Catalog = new CatalogDatabase(paths.DatabasePath);
         Previews = new PreviewStore(paths.ThumbnailDirectory);
-        BuiltInAi = BuiltInAiService.Create(Path.Combine(paths.DataDirectory, "ai"), _http.Value);
+        BuiltInAi = BuiltInAiService.Create(Path.Combine(paths.DataDirectory, "ai"), _http.Value, Log);
         Queue = new EnrichmentQueue(Catalog, CreateEnrichmentRunner);
     }
 
     public AppPaths Paths { get; }
+
+    public IAppLog Log { get; }
 
     public AppSettings Settings { get; }
 
@@ -94,7 +99,7 @@ public sealed class AppServices : IDisposable
         if (Settings.UseBuiltInAi)
         {
             return BuiltInAi.CreateEnricher() is { } builtIn
-                ? new EnrichmentRunner(Catalog, builtIn, BuiltInProvider, BuildEnrichmentRequest)
+                ? new EnrichmentRunner(Catalog, builtIn, BuiltInProvider, BuildEnrichmentRequest, Log)
                 : null;
         }
 
@@ -104,7 +109,7 @@ public sealed class AppServices : IDisposable
         }
 
         var enricher = new OpenAiCompatibleEnricher(_http.Value, new OpenAiCompatibleOptions(endpoint, Settings.AiModel.Trim(), ApiKey: null));
-        return new EnrichmentRunner(Catalog, enricher, OpenAiCompatibleProvider, BuildEnrichmentRequest);
+        return new EnrichmentRunner(Catalog, enricher, OpenAiCompatibleProvider, BuildEnrichmentRequest, Log);
     }
 
     /// <summary>

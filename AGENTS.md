@@ -120,6 +120,8 @@ src/
                          AI answers stored by kit content
     Enrichment/          What a model is asked and how its answer is read
                          (prompt, schema), request builder, runner
+    Diagnostics/         The app log (logs/SprueGoblin.log in the data
+                         folder) and its start entry
   SprueGoblin.Meshes/    No UI. STL/OBJ/3MF readers, software renderer,
                          WebP via SkiaSharp, preview store and worker
   SprueGoblin.Enrichment/ No UI. Providers: OpenAI-compatible servers
@@ -208,6 +210,9 @@ the details, the German style guide and the glossary.
   and `*Strings.de.resx` and use `{x:Static res:CommonStrings.Key}` in AXAML
   or `CommonStrings.Key` in code; `Texts.Format` and `Texts.ForCount` fill in
   values and counts.
+- The log is the exception: its entries are English in every language,
+  with invariant numbers, so a report from any user reads the same. Write
+  them through `IAppLog` with a one-word area ("Scan", "AI", "Crash").
 - Write the German, don't translate it: "du", short, natural for German
   hobbyists, keeping the English words they use (Kit, Slicer, Supports,
   Tags). `TranslationTests` catch a missing German text, other
