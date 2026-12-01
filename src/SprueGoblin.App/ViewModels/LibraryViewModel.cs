@@ -95,6 +95,20 @@ public sealed partial class LibraryViewModel : ObservableObject
         if (_openKit is not null)
         {
             CurrentKit = _openKit(kitId, CloseKit, Queue);
+            CurrentKit.PartTurned += ReloadCoversOf;
+        }
+    }
+
+    /// <summary>
+    /// Loads the cover of every card that shows a part anew, after the part was turned and drawn again: a card keeps
+    /// the picture it loaded, and copies of the part may be the cover of other kits too.
+    /// </summary>
+    public void ReloadCoversOf(string fingerprint)
+    {
+        foreach (KitCardViewModel card in _cards.Values.Where(card => card.Summary.CoverFingerprint == fingerprint))
+        {
+            card.Cover = null;
+            _covers.LoadOne(card);
         }
     }
 

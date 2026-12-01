@@ -436,8 +436,12 @@ public sealed class KitPageViewModelTests : IDisposable
         KitPageViewModel page = await Open("Kit");
         PartViewModel part = Assert.Single(page.Parts);
         Assert.Equal(Texts.Format(KitStrings.PartSize, 10f, 20f, 30f), part.SizeText);
+        List<string> turned = [];
+        page.PartTurned += turned.Add;
 
         await page.TurnPartCommand.ExecuteAsync(part);
+
+        Assert.Equal([part.File.Fingerprint], turned);
 
         Assert.Equal(1, part.QuarterTurns);
         Assert.False(part.IsTurning);

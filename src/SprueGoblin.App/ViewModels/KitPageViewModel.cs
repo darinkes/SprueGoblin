@@ -277,6 +277,9 @@ public sealed partial class KitPageViewModel : ObservableObject
 
     private List<PartViewModel> SelectedParts => [.. Parts.Where(part => part.IsSelected)];
 
+    /// <summary>A part was turned and drawn again, by fingerprint: library cards that show it need their cover anew.</summary>
+    public event Action<string>? PartTurned;
+
     /// <summary>
     /// Turns a part, and every copy of it, a quarter about its X axis and draws it again: a mesh exported with Y up
     /// lies on its back, and nothing in the file says so. The turn is kept for the next scan and for the AI's pictures;
@@ -312,6 +315,7 @@ public sealed partial class KitPageViewModel : ObservableObject
             }
 
             await ShowRenderedAsync(fingerprint);
+            PartTurned?.Invoke(fingerprint);
         }
         catch (OperationCanceledException) when (_loading.IsCancellationRequested)
         {

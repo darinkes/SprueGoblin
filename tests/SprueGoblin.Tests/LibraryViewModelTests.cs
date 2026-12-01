@@ -93,6 +93,28 @@ public sealed class LibraryViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task ATurnedPart_ReloadsTheCoversThatShowIt()
+    {
+        // A card keeps the cover it loaded; after a part was turned and drawn again, that cover is the old picture.
+        LibraryViewModel viewModel = Create();
+        await viewModel.RefreshCommand.ExecuteAsync(null);
+        KitCardViewModel card = viewModel.Kits.Single(kit => kit.Title == "Pike goblins");
+        lock (_covers.Single)
+        {
+            _covers.Single.Clear();
+        }
+
+        viewModel.ReloadCoversOf(card.Summary.CoverFingerprint!);
+
+        // The body of the Brass Behemoth is the same cube, so its cover shows the same mesh and comes again too.
+        Assert.Equal(
+            ["Brass Behemoth", "Pike goblins"],
+            _covers.Single.Select(reloaded => reloaded.Title).Order(StringComparer.Ordinal));
+        Assert.All(_covers.Single, reloaded => Assert.Equal(card.Summary.CoverFingerprint, reloaded.Summary.CoverFingerprint));
+        Assert.Null(card.Cover);
+    }
+
+    [Fact]
     public async Task Search_FiltersTheKits()
     {
         LibraryViewModel viewModel = Create();
