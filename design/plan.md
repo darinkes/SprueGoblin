@@ -497,6 +497,46 @@ Turntable preview (8 to 16 pre-rendered angles to scrub through), browsing
 inside ZIPs, a duplicate report, favourites, a "printed" log, German
 texts, an installer with auto-update (Velopack).
 
+## Step 6 — Reporting problems (in progress)
+
+Users report problems as GitHub issues, and an app without telemetry
+learns only what the issue says. Three parts, in this order:
+
+- **App log:** `logs/SprueGoblin.log` in the data folder; after 1 MB a
+  new file starts and one older file is kept. Each start writes the
+  version, the system, the graphics card and the chosen AI. After that it
+  records:
+  - crashes with their stack trace (Native AOT keeps the method names);
+  - a summary of every scan;
+  - failures of the built-in AI's server, with the server's last lines;
+  - one line for each kit the AI describes: how long it took, and
+    whether it worked or what went wrong.
+
+  The log stays on the computer and is never sent.
+- **Report a problem:** a button in the settings opens a new GitHub
+  issue with the version, system, graphics card and AI provider filled
+  in. Another button opens the log folder. Issue templates for bugs and
+  for wrong AI answers.
+- **The AI's question and answer per kit:** the catalog keeps the last
+  question (its text, plus the pictures' names and sizes) and the raw
+  answer, with model and prompt version, next to the kit's answer. The
+  kit page shows them with a Copy button, so the same question can be
+  asked again exactly. This needs its own change to the catalog's
+  schema.
+
+The log and the AI's questions hold folder names, kit titles and the
+answer guide. So nothing is sent by itself, the issue templates and the
+Copy button ask users to look the text over before posting it, and the
+privacy page says what the log holds. A hang leaves nothing in the log.
+A watchdog that notes when the window stopped responding is a later
+option.
+
+Done when:
+- a crash, a scan and a failed start of the AI server each leave a
+  readable entry in the log;
+- the report button opens a filled-in issue;
+- a kit's question and answer can be copied from its page.
+
 ## Open questions for the maintainer
 
 - **Model and budget** for step 4: Opus 5.5 is the default above. Haiku

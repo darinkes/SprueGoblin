@@ -48,6 +48,7 @@ update the status here and there when a step is finished.
 | 3 | UI: library grid, filters, kit page; open parts in the slicer | done |
 | 4 | AI enrichment: local model through an OpenAI-compatible API, then Claude; dry run, sample, full run | next |
 | 5 | Extras: turntable preview, ZIP browsing, duplicate report, favourites, print log | open |
+| 6 | Reporting problems: app log, "Report a problem", the AI's question and answer per kit | in progress |
 
 What a real library looks like (measured on the maintainer's, 54 GB):
 
