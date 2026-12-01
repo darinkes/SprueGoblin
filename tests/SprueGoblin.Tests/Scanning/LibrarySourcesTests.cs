@@ -26,6 +26,32 @@ public sealed class LibrarySourcesTests : IDisposable
     }
 
     [Fact]
+    public void AFolderOfCollections_IsALibrary_EvenWithALooseModelOnTop()
+    {
+        // A loose model made the folder look like a kit, because none of the collections is a kit itself.
+        _library
+            .Mesh("library/Fortress Terrain/Watchtower/tower.stl")
+            .Mesh("library/Fortress Terrain/Curtain Wall/wall.stl")
+            .Mesh("library/Village Scenery/Timber House/house.stl")
+            .Mesh("library/Village Scenery/Harbour Dock/dock.stl")
+            .Mesh("library/Lone Banner.stl");
+
+        Assert.Equal(SourceShape.Library, LibrarySources.Detect(_library.FullPath("library")));
+    }
+
+    [Fact]
+    public void AKitWithLooseModelsAndVariantFolders_StaysAKit()
+    {
+        // Variant folders hold kit-like folders of their own, but they sort one kit's parts.
+        _library
+            .Mesh("Gear Walker/hull.stl")
+            .Mesh("Gear Walker/Variants/Short legs/legs.stl")
+            .Mesh("Gear Walker/Variants/Long legs/legs.stl");
+
+        Assert.Equal(SourceShape.Kit, LibrarySources.Detect(_library.FullPath("Gear Walker")));
+    }
+
+    [Fact]
     public void AFolderOfKits_IsACollection_EvenWithLooseModels()
     {
         _library

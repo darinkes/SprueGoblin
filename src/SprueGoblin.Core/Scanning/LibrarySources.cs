@@ -176,7 +176,9 @@ public static partial class LibrarySources
         bool hasReadme = files.Any(file => Path.GetFileName(file).StartsWith("README", StringComparison.OrdinalIgnoreCase));
         if (hasModels || hasKitFolders || hasReadme)
         {
-            return !others.Any(other => IsKit(other, MaximumWrapperDepth));
+            // A subfolder that is a kit, or holds kits like a collection, makes this folder a collection or a
+            // library with a few loose models. A kit's variant folders count as part folders, not as kits.
+            return !others.Any(other => IsKit(other, MaximumWrapperDepth) || OtherFolders(other).Any(inner => IsKit(inner, MaximumWrapperDepth)));
         }
 
         return depth < MaximumWrapperDepth && others.Length == 1 && IsKit(others[0], depth + 1);
