@@ -1,6 +1,6 @@
 # Warhammer Age of Sigmar factions for SprueGoblin's AI guide: import it in Settings > AI guide > Import..., then save.
 # An unofficial list. SprueGoblin is not affiliated with or endorsed by Games Workshop; the names are theirs.
-# Lines starting with # are comments. Add short names after a bar if you like: Space Marines | SM
+# Lines starting with # are comments. Add short names after a bar if you like: Stormcast Eternals | SCE
 
 [Factions]
 Beasts of Chaos
