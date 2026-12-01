@@ -5,6 +5,9 @@
     <RootNamespace>SprueGoblin.App</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <!-- Native AOT: the window after a fraction of a second, a third of the size, no .NET runtime to unpack.
+         In the project file, not only in the publish script, so the analyzers check every build. -->
+    <PublishAot>true</PublishAot>
     <!-- The texts in Resources/*Strings.resx are English; other languages come as satellite assemblies. -->
     <NeutralLanguage>en</NeutralLanguage>
   </PropertyGroup>

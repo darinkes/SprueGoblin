@@ -24,9 +24,11 @@ dotnet test
 ./tools/publish.ps1             # published app in publish/<rid>/
 ```
 
-The publish script makes one self-contained executable that runs without
-an installed .NET. It needs only the SDK and can publish for another
-system, e.g. `./tools/publish.ps1 -Runtime linux-x64`.
+The publish script builds the app with Native AOT: one native executable
+and a few native libraries, no installed .NET needed. Native AOT needs
+the system's own toolchain, so each system publishes for itself: on
+Windows Visual Studio with "Desktop development with C++", on Linux clang
+and the zlib headers, on macOS the Xcode command line tools.
 
 Run: `dotnet run --project src/SprueGoblin.App`
 

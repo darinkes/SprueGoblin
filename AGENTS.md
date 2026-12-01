@@ -8,9 +8,8 @@ SprueGoblin is a desktop catalog for 3D-printable miniatures. It scans a
 folder full of downloaded model files (STL, OBJ, 3MF), groups them into
 kits, renders previews, makes everything searchable and opens the chosen
 parts in the slicer (Bambu Studio first). It is a .NET 10 Avalonia app
-using MVVM, published as a self-contained single executable, deliberately
-**without Native AOT**, because the official Anthropic SDK does not work
-under it and the maintainer wants that SDK.
+using MVVM, published with Native AOT: one native executable next to the
+native libraries it loads, installed and updated by Velopack.
 
 - **Platforms:** developed on Windows; must also run on Linux and macOS.
   Nothing may be Windows-only without an `OperatingSystem` guard and an
@@ -75,13 +74,16 @@ What a real library looks like (measured on the maintainer's, 54 GB):
 - **SkiaSharp** (already shipped with Avalonia) to encode thumbnails, from
   step 2; the renderer itself is a software rasterizer, so previews need no
   GPU and look the same on every system
-- **Anthropic** (the official NuGet package) for the Claude enrichment,
-  from step 4, in a project of its own
+- **Claude** for the enrichment is parked (no API key yet). When it comes,
+  it talks to the Messages API through `HttpClient` and source-generated
+  JSON, like the OpenAI-compatible provider: the official `Anthropic`
+  package does not work under Native AOT (see Gotchas)
 - **xUnit v3** on the Microsoft Testing Platform (see `global.json`)
-- **Publish:** self-contained, single-file and ReadyToRun, not trimmed;
-  warnings fail the build. Measured on Windows at the end of step 0b:
-  one 140 MB executable, window after 0.5 s (0.9 s without ReadyToRun at
-  97 MB; 0.7 s with single-file compression at 61 MB)
+- **Publish:** Native AOT (`PublishAot` in the App project,
+  `IsAotCompatible` on the libraries through `Directory.Build.targets`);
+  warnings fail the build. Measured on Windows: 51 MB in all, 31 MB of it
+  the executable, window after 0.38 s (the single-file ReadyToRun build
+  before it: 140 MB, 0.68 s)
 
 ## Layout
 
@@ -120,8 +122,7 @@ design/                  plan.md: the plan, step by step; i18n.md: languages
 ```
 
 App references everything, Meshes and Enrichment reference Core, and only
-App references Avalonia. Enrichment will be the only project that
-references the Anthropic package.
+App references Avalonia.
 
 Renders are compared with the pictures in `tests/.../Meshes/Expected`. To
 renew them after a deliberate change to the renderer, set
@@ -205,17 +206,16 @@ the details, the German style guide and the glossary.
 
 ### Reflection, AOT and trimming
 
-- The app is not published with Native AOT and not trimmed. **Never add
-  `PublishAot` or `PublishTrimmed`:** either one breaks the Anthropic SDK
-  (see Gotchas), and `PublishAot` in the project file breaks it even in a
-  debug run.
-- Reflection in packages is therefore fine. In our own code the cheap
-  habits stay, because they are faster and catch mistakes at build time:
-  compiled bindings only (no `{ReflectionBinding}`), source-generated
-  JSON for our own types, `[GeneratedRegex]`, `LibraryImport` for P/Invoke.
+- The app is published with Native AOT, so nothing may need reflection:
+  compiled bindings only (no `{ReflectionBinding}`), source-generated JSON
+  for every type that is serialised, `[GeneratedRegex]`, `LibraryImport`
+  for P/Invoke. The analyzers run on every build and their warnings are
+  errors, so a reflection-based call fails the build where it is written.
+- A package is fine only if it is AOT-compatible: check with an AOT
+  publish (0 warnings) before adding one.
 - After UI changes, smoke-test the published app (`./tools/publish.ps1`),
-  not just `dotnet run`: single-file apps differ in file paths and in how
-  native libraries are loaded.
+  not just `dotnet run`: the native build differs in how native libraries
+  are loaded and fails where reflection slipped through.
 
 ### Cross-platform rules
 
@@ -249,9 +249,10 @@ Match the maintainer's style:
   file causes the same crash in `dotnet run`, because it switches
   reflection-based JSON off. Without it, a request with an image and a
   JSON schema reached the API (answered with 401 for a made-up key; no
-  request with a real key has been made yet). This is why the project
-  dropped AOT. Should the SDK ever declare `IsAotCompatible`, AOT can come
-  back: our own code stays free of reflection.
+  request with a real key has been made yet). This is why step 0b dropped
+  AOT; it came back once Claude was parked and no package needed
+  reflection. Until the SDK declares `IsAotCompatible`, a Claude provider
+  uses `HttpClient` and source-generated JSON.
 - **"Could not read" is not "deleted".** The scanner keeps catalog
   entries below folders it can't list and for files it can't open, and
   doesn't save a library that suddenly shows no kits. Keep it that way

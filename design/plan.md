@@ -53,6 +53,14 @@ What this costs: a larger download and a slower start than Native AOT
 published for Linux and macOS from Windows, since only Native AOT needs
 the target system's toolchain.
 
+**Reversed on 2026-12-01:** with Claude parked for lack of an API key, no
+package needs reflection any more, and an AOT publish of the app reports
+0 warnings. The app is published with Native AOT again: 51 MB instead of
+140 MB, the window after 0.38 s instead of 0.68 s. The price is the one
+above: each system publishes for itself, so the release builds run on
+Windows, Linux and macOS runners. A Claude provider will call the API
+through `HttpClient` with source-generated JSON.
+
 ## Architecture
 
 ```
@@ -92,7 +100,7 @@ guessing harder.
 Repository, build settings, Core with app data paths and settings, the
 Avalonia shell, the publish script, CI on three systems, the agent guide.
 
-## Step 0b — Take Native AOT out of the build (done)
+## Step 0b — Take Native AOT out of the build (done, later reversed)
 
 The plan changed after step 0, so the build files still carry AOT
 settings. Remove them before anything else, in one or two small commits:

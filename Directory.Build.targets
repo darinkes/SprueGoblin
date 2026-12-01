@@ -1,0 +1,8 @@
+<Project>
+  <!-- The app is published with Native AOT. Marking the libraries AOT-compatible runs the trim and AOT analyzers
+       on every build, so reflection shows up as a build error at the line that uses it, not as a crash in the
+       published app. In .targets rather than .props, so IsTestProject is already known. -->
+  <PropertyGroup Condition="'$(IsTestProject)' != 'true'">
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+</Project>

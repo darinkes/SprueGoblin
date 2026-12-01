@@ -21,17 +21,18 @@ Load the matching dotnet-agent-kit skill before working in its area:
 - `modern-csharp` — C# 14 idioms (within the conventions above)
 - `testing` / `tdd` — xUnit v3 tests; parsers, the scanner and kit
   grouping are written test-first
-- `native-aot` — only its "Single-File Without AOT" part, for the publish
-  script. The app is not published with Native AOT (see AGENTS.md).
+- `native-aot` — the app is published with Native AOT; source-generated
+  JSON, `[GeneratedRegex]`, `LibraryImport`, and no reflection.
 - `resilience` — retries and timeouts for the calls to the Claude API
 - `verify` — before committing a feature: build, tests, vulnerable
   packages, format, diff review
 - `build-fix` — when the build or the tests are broken
 - `ci-cd` — GitHub Actions workflows
 
-For the Claude enrichment (step 4) also load the `claude-api` skill and
-follow its C# reference: the official `Anthropic` package, structured
-output, the Batch API, models and prices.
+For the Claude enrichment (step 4, parked) also load the `claude-api`
+skill for models, structured output, the Batch API and prices, but call
+the API through `HttpClient` with source-generated JSON: the official
+`Anthropic` package does not work under Native AOT (see AGENTS.md).
 
 ### Workflow
 
