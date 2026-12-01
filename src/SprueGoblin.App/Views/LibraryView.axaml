@@ -217,6 +217,13 @@
     <!-- Kit cards: no default list highlight; they lift a little under the mouse and glow when chosen.
          The same border width in every state, so choosing a card doesn't shift the layout. Selectors
          name their control types: generic ones make Avalonia watch every element of every card. -->
+    <!-- Screen readers name a list's items after what they show, not after the view model's type. -->
+    <Style Selector="ListBox#CollectionList > ListBoxItem" x:DataType="vm:CollectionViewModel">
+      <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
+    </Style>
+    <Style Selector="ListBox#KitList > ListBoxItem, ListBox#KitDetails > ListBoxItem" x:DataType="vm:KitCardViewModel">
+      <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+    </Style>
     <Style Selector="ListBox#KitList > ListBoxItem">
       <Setter Property="Padding" Value="0" />
       <Setter Property="Margin" Value="7" />
