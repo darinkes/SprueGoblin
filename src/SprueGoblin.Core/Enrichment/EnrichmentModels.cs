@@ -52,7 +52,14 @@ public sealed record KitEnrichment(
     IReadOnlyList<string> Tags,
     bool IsNsfw,
     double Confidence,
-    IReadOnlyList<PartEnrichment> Parts);
+    IReadOnlyList<PartEnrichment> Parts)
+{
+    /// <summary>
+    /// The model's answer as it came, before it was read, for a problem report; null where none was kept, as for
+    /// answers from before SprueGoblin 0.3.
+    /// </summary>
+    public string? AnswerText { get; init; }
+}
 
 /// <summary>Turns kits into answers: a local model or Claude.</summary>
 public interface IKitEnricher

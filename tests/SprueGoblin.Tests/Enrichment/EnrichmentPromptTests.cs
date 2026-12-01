@@ -42,6 +42,15 @@ public sealed class EnrichmentPromptTests
     { Guide = Guide };
 
     [Fact]
+    public void Describe_IsThePrompt_WithThePicturesByCaptionAndSize()
+    {
+        string described = EnrichmentPrompt.Describe(s_request);
+
+        Assert.StartsWith(EnrichmentPrompt.Build(s_request).TrimEnd(), described, StringComparison.Ordinal);
+        Assert.EndsWith("\n\nPictures:\n- Part 1, Goblin1_No_Shield.stl, from four sides (image/webp, 3 bytes)", described, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Prompt_NamesTheKitsFactsAndNumbersTheParts()
     {
         string prompt = EnrichmentPrompt.Build(s_request);

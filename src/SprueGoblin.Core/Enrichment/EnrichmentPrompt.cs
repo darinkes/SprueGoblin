@@ -72,6 +72,21 @@ public static class EnrichmentPrompt
         """;
     }
 
+    /// <summary>
+    /// The question as text for a person to read: the prompt, then the pictures by caption and size, since their
+    /// data is no use in a log or a problem report.
+    /// </summary>
+    public static string Describe(EnrichmentRequest request)
+    {
+        StringBuilder described = new StringBuilder(Build(request).TrimEnd()).Append("\n\nPictures:");
+        foreach (EnrichmentPicture picture in request.Pictures)
+        {
+            described.Append(CultureInfo.InvariantCulture, $"\n- {picture.Caption} ({picture.MediaType}, {picture.Content.Length} bytes)");
+        }
+
+        return described.ToString();
+    }
+
     public static string Build(EnrichmentRequest request)
     {
         AnswerGuide guide = request.Guide;

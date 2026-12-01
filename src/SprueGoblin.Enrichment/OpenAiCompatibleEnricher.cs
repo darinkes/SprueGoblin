@@ -84,11 +84,17 @@ public sealed class OpenAiCompatibleEnricher(HttpClient http, OpenAiCompatibleOp
         if (await IsOllamaAsync(cancellationToken))
         {
             string ollamaAnswer = await PostAsync(new Uri(ServerRoot, "api/chat"), OllamaRequestBody(request), request, cancellationToken);
-            return EnrichmentPrompt.ReadAnswer(ReadOllamaContent(ollamaAnswer), request);
+            return Read(ReadOllamaContent(ollamaAnswer), request);
         }
 
         string body = await PostAsync(new Uri(options.Endpoint, "chat/completions"), RequestBody(request), request, cancellationToken);
-        return EnrichmentPrompt.ReadAnswer(ReadContent(body), request);
+        return Read(ReadContent(body), request);
+    }
+
+    /// <summary>The answer, with its text as it came kept for a problem report.</summary>
+    private static KitEnrichment Read(string answer, EnrichmentRequest request)
+    {
+        return EnrichmentPrompt.ReadAnswer(answer, request) with { AnswerText = answer };
     }
 
     private static string KitName(EnrichmentRequest request)
@@ -96,19 +102,12 @@ public sealed class OpenAiCompatibleEnricher(HttpClient http, OpenAiCompatibleOp
         return $"Kit {request.KitId} \"{request.Title}\"";
     }
 
-    /// <summary>What the model is asked, as text: the pictures by caption and size, since their data is no use in a log.</summary>
+    /// <summary>What the model is asked, as text, with the schema its answer is held to.</summary>
     private void LogQuestion(Uri url, EnrichmentRequest request)
     {
-        var question = new StringBuilder();
-        question.Append(CultureInfo.InvariantCulture, $"{KitName(request)}: question to {options.Model} at {url}\n");
-        question.Append(EnrichmentPrompt.Build(request).TrimEnd()).Append("\n\nPictures:\n");
-        foreach (EnrichmentPicture picture in request.Pictures)
-        {
-            question.Append(CultureInfo.InvariantCulture, $"- {picture.Caption} ({picture.MediaType}, {picture.Content.Length} bytes)\n");
-        }
-
-        question.Append("\nAnswer schema:\n").Append(Indented(EnrichmentPrompt.AnswerSchema(request.Guide)));
-        _log.Debug("AI", question.ToString());
+        _log.Debug("AI", $"{KitName(request)}: question to {options.Model} at {url}\n"
+            + $"{EnrichmentPrompt.Describe(request)}\n\n"
+            + $"Answer schema:\n{Indented(EnrichmentPrompt.AnswerSchema(request.Guide))}");
     }
 
     /// <summary>The model's answer laid out to read, then the server's whole reply with its token counts and times.</summary>

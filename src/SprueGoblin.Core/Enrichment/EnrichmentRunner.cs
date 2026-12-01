@@ -45,7 +45,7 @@ public sealed class EnrichmentRunner(
             throw;
         }
 
-        catalog.SaveEnrichment(kitId, provider, enricher.ModelName, answer, DateTimeOffset.UtcNow);
+        catalog.SaveEnrichment(kitId, provider, enricher.ModelName, answer, DateTimeOffset.UtcNow, question: EnrichmentPrompt.Describe(request));
         _log.Info("AI", $"{KitName(request)}: answered by {enricher.ModelName} in {Seconds(asked.Elapsed)}, {Pictures(request.Pictures.Count)}");
     }
 

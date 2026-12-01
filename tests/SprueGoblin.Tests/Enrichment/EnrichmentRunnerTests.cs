@@ -38,6 +38,18 @@ public sealed class EnrichmentRunnerTests : IDisposable
     }
 
     [Fact]
+    public async Task EnrichOne_KeepsTheQuestion_WithTheAnswer()
+    {
+        long kitId = SaveKit("Brass Behemoth");
+
+        await Runner(new FakeEnricher()).EnrichOneAsync(kitId, TestContext.Current.CancellationToken);
+
+        string question = _catalog.GetEnrichment(kitId)!.Question!;
+        Assert.Equal(EnrichmentPrompt.Describe(EnrichmentRequestBuilder.Build(_catalog, kitId, _ => null, _ => null)), question);
+        Assert.Contains("Title: Brass Behemoth", question, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task EnrichOne_ReportsAFailure_AndSavesNothing()
     {
         long kitId = SaveKit("Brass Behemoth");

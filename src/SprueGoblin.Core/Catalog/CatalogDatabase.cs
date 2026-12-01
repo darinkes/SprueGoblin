@@ -16,7 +16,7 @@ namespace SprueGoblin.Core.Catalog;
 /// </summary>
 public sealed partial class CatalogDatabase : IDisposable
 {
-    private const int SchemaVersion = 8;
+    private const int SchemaVersion = 9;
     private const string DateFormat = "yyyy-MM-dd";
     private const string MeshKinds = "('BinaryStl', 'AsciiStl', 'Obj', 'ThreeMf')";
 
@@ -719,13 +719,15 @@ public sealed partial class CatalogDatabase : IDisposable
     /// was renamed share it, and it is gone once the kit's parts change. The search index takes it in at once.
     /// </summary>
     /// <param name="promptVersion">The <see cref="EnrichmentPrompt.Version"/> the model was asked with.</param>
+    /// <param name="question">What the model was asked, kept with <see cref="KitEnrichment.AnswerText"/> for a problem report.</param>
     public void SaveEnrichment(
         long kitId,
         string provider,
         string model,
         KitEnrichment enrichment,
         DateTimeOffset createdAt,
-        int promptVersion = EnrichmentPrompt.Version)
+        int promptVersion = EnrichmentPrompt.Version,
+        string? question = null)
     {
         lock (_lock)
         {
@@ -734,13 +736,15 @@ public sealed partial class CatalogDatabase : IDisposable
             command.CommandText = """
                 INSERT OR REPLACE INTO kit_enrichments
                     (content_key, provider, model, faction, unit_type, proxy_for, description, tags, nsfw, confidence, parts, created_at,
-                     prompt_version)
+                     prompt_version, question, answer_text)
                 SELECT content_key, $provider, $model, $faction, $unitType, $proxyFor, $description, $tags, $nsfw, $confidence, $parts, $createdAt,
-                       $promptVersion
+                       $promptVersion, $question, $answerText
                 FROM kits WHERE id = $kit AND content_key IS NOT NULL
                 """;
             command.Parameters.AddWithValue("$kit", kitId);
             command.Parameters.AddWithValue("$promptVersion", promptVersion);
+            command.Parameters.AddWithValue("$question", (object?)question ?? DBNull.Value);
+            command.Parameters.AddWithValue("$answerText", (object?)enrichment.AnswerText ?? DBNull.Value);
             command.Parameters.AddWithValue("$provider", provider);
             command.Parameters.AddWithValue("$model", model);
             command.Parameters.AddWithValue("$faction", enrichment.Faction);
@@ -788,7 +792,7 @@ public sealed partial class CatalogDatabase : IDisposable
             using SqliteCommand command = _connection.CreateCommand();
             command.CommandText = """
                 SELECT e.provider, e.model, e.faction, e.unit_type, e.proxy_for, e.description, e.tags, e.nsfw, e.confidence,
-                       e.parts, e.created_at, e.prompt_version
+                       e.parts, e.created_at, e.prompt_version, e.question, e.answer_text
                 FROM kits k JOIN kit_enrichments e ON e.content_key = k.content_key
                 WHERE k.id = $kit
                 """;
@@ -809,9 +813,13 @@ public sealed partial class CatalogDatabase : IDisposable
                 Tags: tags.Length == 0 ? [] : tags.Split('\n'),
                 IsNsfw: reader.GetInt64(7) != 0,
                 Confidence: reader.GetDouble(8),
-                Parts: JsonSerializer.Deserialize(reader.GetString(9), CatalogJsonContext.Default.ListPartEnrichment) ?? []);
+                Parts: JsonSerializer.Deserialize(reader.GetString(9), CatalogJsonContext.Default.ListPartEnrichment) ?? [])
+            {
+                AnswerText = reader.IsDBNull(13) ? null : reader.GetString(13),
+            };
+            string? question = reader.IsDBNull(12) ? null : reader.GetString(12);
             return new StoredEnrichment(
-                reader.GetString(0), reader.GetString(1), new DateTimeOffset(reader.GetInt64(10), TimeSpan.Zero), enrichment, reader.GetInt32(11));
+                reader.GetString(0), reader.GetString(1), new DateTimeOffset(reader.GetInt64(10), TimeSpan.Zero), enrichment, reader.GetInt32(11), question);
         }
     }
 
@@ -1703,6 +1711,16 @@ public sealed partial class CatalogDatabase : IDisposable
                     fingerprint   TEXT    PRIMARY KEY,
                     quarter_turns INTEGER NOT NULL
                 ) WITHOUT ROWID;
+                """);
+        }
+
+        if (version < 9)
+        {
+            // What the model was asked and its answer as it came, so a wrong answer can be reported and asked again
+            // exactly; null for the answers from before.
+            MigrateTo(9, """
+                ALTER TABLE kit_enrichments ADD COLUMN question TEXT;
+                ALTER TABLE kit_enrichments ADD COLUMN answer_text TEXT;
                 """);
         }
     }

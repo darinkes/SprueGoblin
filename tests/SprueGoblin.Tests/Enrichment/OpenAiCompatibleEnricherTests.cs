@@ -107,6 +107,7 @@ public sealed class OpenAiCompatibleEnricherTests
 
         Assert.Equal("Dusk Guard", enrichment.Faction);
         Assert.Equal(PartRole.Model, Assert.Single(enrichment.Parts).Role);
+        Assert.Equal(GoodContent, enrichment.AnswerText);
     }
 
     [Fact]

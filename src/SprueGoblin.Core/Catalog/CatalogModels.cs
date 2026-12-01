@@ -104,12 +104,17 @@ public sealed record CatalogFile(
 /// <summary>A model's answer as stored: who gave it and when.</summary>
 /// <param name="Provider">"ollama", "openai", "claude": the kind of service that answered.</param>
 /// <param name="PromptVersion">The <see cref="EnrichmentPrompt.Version"/> the answer was given to; 0 from before.</param>
+/// <param name="Question">
+/// What the model was asked, see <see cref="EnrichmentPrompt.Describe"/>; null where none was kept, as for answers
+/// from before SprueGoblin 0.3.
+/// </param>
 public sealed record StoredEnrichment(
     string Provider,
     string Model,
     DateTimeOffset CreatedAt,
     KitEnrichment Enrichment,
-    int PromptVersion = EnrichmentPrompt.Version)
+    int PromptVersion = EnrichmentPrompt.Version,
+    string? Question = null)
 {
     /// <summary>The question has been improved since; describing the kit again gives a better answer.</summary>
     public bool IsFromOlderPrompt => PromptVersion < EnrichmentPrompt.Version;
