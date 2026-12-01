@@ -236,7 +236,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         {
             run.PreviewsDone = preview.Done;
             run.PreviewsTotal = preview.Total;
-            Activity.ShowRendering(preview.Done, preview.Total);
+            Activity.ShowRendering(preview);
             Status = Texts.ForCountOf(preview.Total, LibraryStrings.RenderingPreviewsOne, LibraryStrings.RenderingPreviews, preview.Done, preview.Total);
         });
 

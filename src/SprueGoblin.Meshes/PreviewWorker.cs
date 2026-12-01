@@ -6,7 +6,27 @@ namespace SprueGoblin.Meshes;
 
 /// <param name="Done">Meshes handled so far in this run, rendered or failed.</param>
 /// <param name="Total">Meshes this run has to handle.</param>
-public sealed record PreviewProgress(int Done, int Total);
+/// <param name="WorkDone">The work of the meshes handled, in <see cref="PreviewWorker.WorkOf"/>'s units.</param>
+/// <param name="WorkTotal">The work of all meshes this run has to handle.</param>
+public sealed record PreviewProgress(int Done, int Total, long WorkDone = 0, long WorkTotal = 0)
+{
+    /// <summary>
+    /// How far the run got, by work rather than by count: the biggest meshes come first, so the first tenth of
+    /// the meshes can be half the time.
+    /// </summary>
+    public double Fraction
+    {
+        get
+        {
+            if (WorkTotal > 0)
+            {
+                return (double)WorkDone / WorkTotal;
+            }
+
+            return Total > 0 ? (double)Done / Total : 1;
+        }
+    }
+}
 
 /// <param name="Rendered">Meshes measured, with pictures unless they had no triangles.</param>
 /// <param name="Failed">Meshes that could not be read; they are recorded and not tried again.</param>
@@ -30,6 +50,10 @@ public sealed class PreviewWorker(
     // its list of vertices.
     private const long MemoryPerRender = 150L * 1024 * 1024;
 
+    // Each mesh costs about 0.2 s whatever its size (canvases, outlines, encoding), as much as drawing 24 MB of
+    // STL; measured on 126 meshes of the maintainer's library.
+    private const long FixedWorkPerMesh = 24L * 1024 * 1024;
+
     private readonly int _parallelism = parallelism ?? DefaultParallelism(Environment.ProcessorCount, GC.GetGCMemoryInfo().TotalAvailableMemoryBytes);
 
     /// <summary>
@@ -43,6 +67,22 @@ public sealed class PreviewWorker(
         return (int)Math.Max(1, Math.Min(processorCount - 1, fitting));
     }
 
+    /// <summary>A mesh's share of a run's time, for the estimate: its file size plus what any mesh costs.</summary>
+    public static long WorkOf(PreviewCandidate candidate)
+    {
+        return candidate.Size + FixedWorkPerMesh;
+    }
+
+    /// <summary>
+    /// The work done, with the meshes being rendered counted as half done: at the start every thread holds one of
+    /// the biggest meshes, and leaving them out made the first estimates far too long.
+    /// </summary>
+    private static long WorkSoFar(ref long done, ref long started)
+    {
+        long finished = Interlocked.Read(ref done);
+        return finished + ((Interlocked.Read(ref started) - finished) / 2);
+    }
+
     /// <param name="first">Fingerprints to render before the rest, such as the parts shown as kit covers.</param>
     /// <param name="rendered">Called on a worker thread with each fingerprint whose preview was just saved.</param>
     public async Task<PreviewRunReport> RunAsync(
@@ -54,24 +94,29 @@ public sealed class PreviewWorker(
         cancellationToken.ThrowIfCancellationRequested();
         var stopwatch = Stopwatch.StartNew();
         HashSet<string> firstSet = [.. first ?? []];
+
         // The biggest first, so the end of a run doesn't wait on one huge file while the other threads idle.
         PreviewCandidate[] pending = [.. catalog.GetPreviewCandidates()
             .Where(NeedsRendering)
             .OrderBy(candidate => firstSet.Contains(candidate.Fingerprint) ? 0 : 1)
             .ThenByDescending(candidate => candidate.Size)];
+        long workTotal = pending.Sum(WorkOf);
         if (pending.Length > 0)
         {
-            progress?.Report(new PreviewProgress(0, pending.Length));
+            progress?.Report(new PreviewProgress(0, pending.Length, 0, workTotal));
         }
 
         int done = 0;
         int renderedCount = 0;
         int failed = 0;
         long triangles = 0;
+        long workDone = 0;
+        long workStarted = 0;
 
         var options = new ParallelOptions { MaxDegreeOfParallelism = _parallelism, CancellationToken = cancellationToken };
         await Parallel.ForEachAsync(pending, options, (candidate, token) =>
         {
+            Interlocked.Add(ref workStarted, WorkOf(candidate));
             if (TryRender(candidate, token) is { } facts)
             {
                 Interlocked.Increment(ref renderedCount);
@@ -83,11 +128,12 @@ public sealed class PreviewWorker(
                 Interlocked.Increment(ref failed);
             }
 
+            Interlocked.Add(ref workDone, WorkOf(candidate));
             int finished = Interlocked.Increment(ref done);
             // The first ones one by one: big meshes come first, and ten of them took half a minute.
             if (finished <= ProgressInterval || finished % ProgressInterval == 0 || finished == pending.Length)
             {
-                progress?.Report(new PreviewProgress(finished, pending.Length));
+                progress?.Report(new PreviewProgress(finished, pending.Length, WorkSoFar(ref workDone, ref workStarted), workTotal));
             }
 
             return ValueTask.CompletedTask;

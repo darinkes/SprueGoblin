@@ -422,18 +422,35 @@ public sealed class LibraryViewModelTests : IDisposable
         var activity = new ActivityViewModel(() => { }, () => { }, time);
         activity.Begin(ActivityKind.Update, "Updating");
 
-        activity.ShowRendering(0, 100);
+        activity.ShowRendering(new PreviewProgress(0, 100));
         time.Advance(TimeSpan.FromSeconds(2));
-        activity.ShowRendering(2, 100);
+        activity.ShowRendering(new PreviewProgress(2, 100));
         Assert.Null(activity.RemainingText);
 
         time.Advance(TimeSpan.FromSeconds(28));
-        activity.ShowRendering(10, 100);
+        activity.ShowRendering(new PreviewProgress(10, 100));
 
         Assert.Equal("About 5 min left", activity.RemainingText);
         Assert.Equal(0.1, activity.Progress, 3);
         Assert.Equal("Step 2 of 2 · Rendering previews", activity.StepText);
         Assert.Equal("10 of 100 previews", activity.Detail);
+    }
+
+    [Fact]
+    public void Activity_JudgesTheTimeLeftByTheWork_NotTheCount()
+    {
+        // The biggest meshes come first: ten of a hundred previews can be half the work.
+        var time = new SteppedTime();
+        var activity = new ActivityViewModel(() => { }, () => { }, time);
+        activity.Begin(ActivityKind.Update, "Updating");
+        activity.ShowRendering(new PreviewProgress(0, 100, WorkDone: 0, WorkTotal: 1000));
+
+        time.Advance(TimeSpan.FromMinutes(2));
+        activity.ShowRendering(new PreviewProgress(10, 100, WorkDone: 500, WorkTotal: 1000));
+
+        Assert.Equal(0.5, activity.Progress, 3);
+        Assert.Equal("10 of 100 previews", activity.Detail);
+        Assert.Equal("About 2 min left", activity.RemainingText);
     }
 
     [Fact]

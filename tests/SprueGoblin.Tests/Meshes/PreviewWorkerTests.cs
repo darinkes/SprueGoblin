@@ -141,7 +141,9 @@ public sealed class PreviewWorkerTests : IDisposable
 
         await _worker.RunAsync(new SynchronousProgress<PreviewProgress>(reports.Add), CancellationToken.None);
 
-        Assert.Equal(new PreviewProgress(2, 2), reports.MaxBy(report => report.Done));
+        PreviewProgress last = reports.MaxBy(report => report.Done)!;
+        Assert.Equal((2, 2), (last.Done, last.Total));
+        Assert.Equal(1, last.Fraction);
     }
 
     [Fact]

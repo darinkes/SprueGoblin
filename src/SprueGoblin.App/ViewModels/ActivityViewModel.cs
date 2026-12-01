@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SprueGoblin.App.Resources;
+using SprueGoblin.Meshes;
 
 namespace SprueGoblin.App.ViewModels;
 
@@ -141,7 +142,7 @@ public sealed partial class ActivityViewModel(Action stop, Action showAdded, Tim
     }
 
     /// <summary>Step 2: rendering the previews that are missing, with the time left once it can be told.</summary>
-    public void ShowRendering(int done, int total)
+    public void ShowRendering(PreviewProgress preview)
     {
         if (StepText != ActivityStrings.StepPreviews)
         {
@@ -150,11 +151,13 @@ public sealed partial class ActivityViewModel(Action stop, Action showAdded, Tim
         }
 
         IsIndeterminate = false;
-        Progress = total == 0 ? 1 : (double)done / total;
-        Detail = Texts.ForCountOf(total, ActivityStrings.PreviewsOfOne, ActivityStrings.PreviewsOf, done, total);
+        // The bar and the estimate follow the work, the text the count people can check.
+        double fraction = preview.Fraction;
+        Progress = fraction;
+        Detail = Texts.ForCountOf(preview.Total, ActivityStrings.PreviewsOfOne, ActivityStrings.PreviewsOf, preview.Done, preview.Total);
         TimeSpan elapsed = _time.GetElapsedTime(_stepStarted);
-        RemainingText = done >= PreviewsBeforeEstimate && elapsed >= s_timeBeforeEstimate && done < total
-            ? RemainingFor(elapsed / done * (total - done))
+        RemainingText = preview.Done >= PreviewsBeforeEstimate && elapsed >= s_timeBeforeEstimate && fraction is > 0 and < 1
+            ? RemainingFor(elapsed / fraction * (1 - fraction))
             : null;
     }
 
