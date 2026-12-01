@@ -83,3 +83,10 @@ jobs:
           --outputDir releases
           --tag v${{ steps.version.outputs.value }}
           --releaseName "SprueGoblin ${{ steps.version.outputs.value }}"
+
+      # The ready-made faction lists for the AI guide go on the release page only, never into the installer.
+      - name: Attach faction lists
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload v${{ steps.version.outputs.value }} (Get-ChildItem guides/*.txt).FullName --clobber --repo ${{ github.repository }}
