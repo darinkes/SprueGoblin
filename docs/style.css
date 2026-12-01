@@ -431,3 +431,9 @@ section h2 {
     scroll-behavior: auto;
   }
 }
+
+/* The credit under the screenshot keeps clear of the mascot badge in its lower left corner. */
+.hero-shot figcaption {
+  margin-top: 14px;
+  text-align: right;
+}
