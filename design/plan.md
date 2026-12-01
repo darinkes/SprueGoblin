@@ -528,6 +528,11 @@ State on 2026-12-01: the app log is done. A crash in the AOT build
 leaves its stack trace in the log, method names included, and a missing
 "Exit" entry after a "Start" shows that a session ended in a crash, a
 hang or the task manager. Entries are in English in every language.
+The report button is done too: Settings › General › Report a problem
+opens the bug form (`.github/ISSUE_TEMPLATE/bug.yml`) with version,
+system, graphics card and AI filled in from the link's query. An own
+server is named by its model only, since its address may be a computer
+in the user's network. Next: the AI's question and answer per kit.
 
 The log and the AI's questions hold folder names, kit titles and the
 answer guide. So nothing is sent by itself, the issue templates and the
