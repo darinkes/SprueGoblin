@@ -333,7 +333,14 @@ Match the maintainer's style:
   which lay the user's corrections over them. Prompt runs are
   deterministic, but every change flips a few kits: compare commits on
   the 30-kit sample and keep a change only when it fixes a whole kind
-  of mistake.
+  of mistake. With the built-in AI, runs vary a little between tries
+  (the draft heads on the graphics card), so count totals rather than
+  single kits.
+- **The answer schema is a grammar, not a hint:** llama.cpp turns an
+  `enum` into a grammar the model never reads. Without the names in
+  the prompt, the model starts the name it has in mind and the grammar
+  bends it to the first listed name that begins the same way. So every
+  list the schema holds is also written into the prompt.
 - **The built-in AI's server (llama.cpp):**
   - It rejects WebP pictures ("Failed to load image"), so the AI gets
     JPEG; Ollama had converted WebP silently.

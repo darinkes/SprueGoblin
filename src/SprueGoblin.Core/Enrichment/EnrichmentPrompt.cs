@@ -16,8 +16,9 @@ public static class EnrichmentPrompt
     /// <summary>
     /// Stored with every answer. Raise it when a change to the question makes earlier answers worth redoing; the
     /// library then marks those kits, so the user can describe them again. 1: factions and unit types from lists.
+    /// 2: the factions named in the question too, not only in the schema; the closest unit as the proxy.
     /// </summary>
-    public const int Version = 1;
+    public const int Version = 2;
 
     /// <summary>A kit with hundreds of parts would drown the question; the first ones show what kind of kit it is.</summary>
     public const int MaximumListedParts = 80;
@@ -83,8 +84,8 @@ public static class EnrichmentPrompt
             """);
         prompt.AppendLine(guide.HasFactionList
             ? """
-            - faction: the most specific faction of the list that fits; empty if unclear or none fits.
-              Folder names often name the faction: trust them when the pictures agree.
+            - faction: the most specific faction of the list below that fits, spelled as listed; empty if unclear or
+              none fits. Folder names often name the faction: trust them when the pictures agree.
             """
             : """
             - faction: the most specific faction or army the kit belongs to, as players name it; empty if unclear.
@@ -97,7 +98,8 @@ public static class EnrichmentPrompt
         }
 
         prompt.AppendLine("""
-            - proxy_for: the official unit of that same faction this kit can stand in for; empty if none fits.
+            - proxy_for: the closest official unit of that same faction this kit can stand in for; empty only if none
+              comes close.
             - description: one short sentence (10 to 20 words), the way an experienced hobbyist would describe the
               kit to a friend: concrete and plain. Start with what the kit is, not with "A set of" or "A collection
               of". Name what is in it; no filler words such as "various", "different", "diverse", "numerous", "a
@@ -139,6 +141,14 @@ public static class EnrichmentPrompt
         {
             prompt.AppendLine("Notes on the games in this library:");
             prompt.AppendLine(guide.Notes);
+        }
+
+        // The schema's list turns into a grammar the model never reads, so the names go into the question too. Without
+        // them, gemma began "Moss…" and the grammar made it "Molten Kin". With them, it left half the proxies empty
+        // until the proxy's line asked for the closest unit.
+        if (guide.HasFactionList)
+        {
+            prompt.AppendLine(CultureInfo.InvariantCulture, $"Factions: {string.Join("; ", guide.Factions)}.");
         }
 
         prompt.AppendLine("Facts:");

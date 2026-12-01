@@ -207,6 +207,18 @@ public sealed class EnrichmentPromptTests
     }
 
     [Fact]
+    public void Prompt_ListsTheFactionsToChooseFrom()
+    {
+        // The schema's list becomes a grammar the model never reads: it wrote "Moss…" and the grammar made that
+        // "Molten Kin", the only listed name that starts the same way.
+        string prompt = EnrichmentPrompt.Build(s_request);
+        string withoutList = EnrichmentPrompt.Build(s_request with { Guide = AnswerGuide.Empty });
+
+        Assert.Contains("Factions: Goblin Warband; Clockwork Legion; Free Cities; Moon Goblins (Night).", prompt);
+        Assert.DoesNotContain("Factions:", withoutList);
+    }
+
+    [Fact]
     public void Schema_WithoutAFactionList_LetsTheModelNameIt()
     {
         using var schema = JsonDocument.Parse(EnrichmentPrompt.AnswerSchema(AnswerGuide.Empty));
@@ -289,12 +301,10 @@ public sealed class EnrichmentPromptTests
     }
 
     [Fact]
-    public void Prompt_LeavesTheFactionListToTheSchema_AndNamesTheKitsFolders()
+    public void Prompt_NamesTheKitsFolders()
     {
         string prompt = EnrichmentPrompt.Build(s_request with { Folder = "fantasy_goblins/Moon/Rusty Spear Squad" });
 
-        // Sixty names in the text cost 300 tokens and made gemma4:12b drop a right proxy; the enum is enough.
-        Assert.DoesNotContain("Free Cities", prompt, StringComparison.Ordinal);
         Assert.Contains("Folder: fantasy_goblins/Moon/Rusty Spear Squad", prompt, StringComparison.Ordinal);
         Assert.Contains("Folder names often name the faction", prompt, StringComparison.Ordinal);
     }
