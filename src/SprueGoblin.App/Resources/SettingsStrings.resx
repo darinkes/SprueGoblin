@@ -251,7 +251,7 @@
     <value>One faction per line; short names players use go after a bar. With a list, the AI picks from it, so one kind of kit always gets the same name.</value>
   </data>
   <data name="GuideFactionsPlaceholder" xml:space="preserve">
-    <value>Goblin Warband | GW, Gobbos
+    <value>Goblin Warband | GOB, Gobbos
 Clockwork Knights | CK</value>
   </data>
   <data name="GuideSuggestions" xml:space="preserve">

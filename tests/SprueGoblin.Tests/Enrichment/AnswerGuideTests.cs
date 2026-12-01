@@ -7,7 +7,7 @@ public sealed class AnswerGuideTests
     private const string GuideText = """
         # Lines starting with # are comments.
         [Factions]
-        Goblin Warband | GW, Gobbos
+        Goblin Warband | GOB, Gobbos
         Clockwork Legion
         Free Cities | FC
 
@@ -33,7 +33,7 @@ public sealed class AnswerGuideTests
         AnswerGuide guide = AnswerGuideText.Parse(GuideText);
 
         Assert.Equal(["Goblin Warband", "Clockwork Legion", "Free Cities"], guide.Factions);
-        Assert.Equal(["GW", "Gobbos"], guide.FactionEntries[0].ShortNames);
+        Assert.Equal(["GOB", "Gobbos"], guide.FactionEntries[0].ShortNames);
         Assert.Equal(["Infantry", "Monster", "Vehicle", "Bits"], guide.UnitTypes);
         Assert.Equal("Monster", guide.ProxyUnitTypes["Brass Behemoth"]);
         Assert.Equal("Goblins of the moon tribes belong to the Goblin Warband.\n# Kept: inside the notes a hash is text.", guide.Notes);
@@ -59,7 +59,7 @@ public sealed class AnswerGuideTests
         // The settings page edits one section at a time; the user's comments stay where they wrote them.
         AnswerGuideSections sections = AnswerGuideText.Split(GuideText);
 
-        Assert.Equal("Goblin Warband | GW, Gobbos\nClockwork Legion\nFree Cities | FC", sections.Factions);
+        Assert.Equal("Goblin Warband | GOB, Gobbos\nClockwork Legion\nFree Cities | FC", sections.Factions);
         Assert.Equal("Infantry\nMonster\nVehicle\nBits", sections.UnitTypes);
         Assert.Equal("Brass Behemoth = Monster\n*Walker = Vehicle\nMire Hag* = Monster", sections.Units);
         Assert.StartsWith("Goblins of the moon tribes", sections.Notes, StringComparison.Ordinal);

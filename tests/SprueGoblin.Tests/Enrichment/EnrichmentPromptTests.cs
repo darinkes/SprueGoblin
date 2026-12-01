@@ -9,7 +9,7 @@ public sealed class EnrichmentPromptTests
     /// <summary>An invented game, as a user would write it into their answer guide.</summary>
     internal static AnswerGuide Guide { get; } = AnswerGuideText.Parse("""
         [Factions]
-        Goblin Warband | GW
+        Goblin Warband | GOB
         Clockwork Legion | CL
         Free Cities
         Moon Goblins (Night)
@@ -90,13 +90,13 @@ public sealed class EnrichmentPromptTests
     }
 
     [Theory]
-    [InlineData("Banner bearer GW banner", "Short names in this kit: GW = Goblin Warband")]
+    [InlineData("Banner bearer GOB banner", "Short names in this kit: GOB = Goblin Warband")]
     [InlineData("Gwen the goblin queen", null)]
     [InlineData("what we printed", null)]
     [InlineData("CL_Tin_Soldier", "Short names in this kit: CL = Clockwork Legion")]
     public void Prompt_NamesTheShortNamesTheKitUses_AndNoOthers(string title, string? expected)
     {
-        // A list of all short names made gemma see one faction everywhere; only a kit that says GW hears it. Part file
+        // A list of all short names made gemma see one faction everywhere; only a kit that says GOB hears it. Part file
         // names don't count: a part's name says what it was cut from, not the kit's army.
         string prompt = EnrichmentPrompt.Build(s_request with { Title = title, Collection = "fantasy", Folder = "fantasy/kit", SourceDescription = null });
 

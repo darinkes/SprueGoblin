@@ -1,6 +1,6 @@
 namespace SprueGoblin.Core.Enrichment;
 
-/// <summary>A faction as the user lists it, with the short names players write for it ("GW" for "Goblin Warband").</summary>
+/// <summary>A faction as the user lists it, with the short names players write for it ("GOB" for "Goblin Warband").</summary>
 public sealed record FactionEntry(string Name, IReadOnlyList<string> ShortNames);
 
 /// <summary>
@@ -96,7 +96,7 @@ public sealed class AnswerGuide
     }
 
     /// <summary>
-    /// The factions' short names a kit's names use, as whole words: "GW" in "GW_Archers". Named in the question for
+    /// The factions' short names a kit's names use, as whole words: "GOB" in "GOB_Archers". Named in the question for
     /// that kit only; a list of all of them made models see one faction everywhere. Two letters are matched in
     /// capitals only, since they are also ordinary words and bits of file names.
     /// </summary>
@@ -143,7 +143,7 @@ public sealed class AnswerGuide
         return new AnswerGuide(entries, UnitTypes, units, Notes);
     }
 
-    // Everything but letters splits words: "GW_Archer01.stl" holds "GW".
+    // Everything but letters splits words: "GOB_Archer01.stl" holds "GOB".
     private static char[] WordSeparators { get; } = [.. Enumerable.Range(0, 128).Select(code => (char)code).Where(character => !char.IsAsciiLetter(character))];
 
     private static bool IsShortName(string word, string shortName)

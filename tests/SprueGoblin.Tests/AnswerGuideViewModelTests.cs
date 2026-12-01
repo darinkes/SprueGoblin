@@ -61,7 +61,7 @@ public sealed class AnswerGuideViewModelTests : IDisposable
     {
         var page = new AnswerGuideViewModel(_path, _catalog)
         {
-            FactionsText = "# Fantasy\nGoblin Warband | GW",
+            FactionsText = "# Fantasy\nGoblin Warband | GOB",
             NotesText = "Goblins with wolves belong to the Goblin Warband.",
         };
         page.SaveCommand.Execute(null);
@@ -72,7 +72,7 @@ public sealed class AnswerGuideViewModelTests : IDisposable
         Assert.Null(page.StatusText);
         page.RevertCommand.Execute(null);
 
-        Assert.Equal("# Fantasy\nGoblin Warband | GW", page.FactionsText);
+        Assert.Equal("# Fantasy\nGoblin Warband | GOB", page.FactionsText);
         Assert.Contains("# Fantasy", File.ReadAllText(_path), StringComparison.Ordinal);
         Assert.Equal("Goblins with wolves belong to the Goblin Warband.", AnswerGuideText.Load(_path).Notes);
     }

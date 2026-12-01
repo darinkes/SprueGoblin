@@ -9,7 +9,7 @@ public sealed record AnswerGuideSections(string Factions, string UnitTypes, stri
 /// The answer guide as a plain text file, easy to edit, keep and share:
 /// <code>
 /// [Factions]
-/// Goblin Warband | GW, Gobbos
+/// Goblin Warband | GOB, Gobbos
 /// [Unit types]
 /// Infantry
 /// [Stands in for]
@@ -29,7 +29,7 @@ public static class AnswerGuideText
 
     private const string Header = """
         # What SprueGoblin's AI chooses from and knows about your games. Lines starting with # are comments.
-        # Factions: one per line, short names players write for it after a bar: Goblin Warband | GW, Gobbos
+        # Factions: one per line, short names players write for it after a bar: Goblin Warband | GOB, Gobbos
         # Stands in for: a unit and its unit type; * stands for any text: *Walker = Vehicle
         """;
 

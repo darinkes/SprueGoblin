@@ -52,7 +52,7 @@ public sealed partial class AnswerGuideViewModel : ObservableObject
         RefreshSuggestions();
     }
 
-    /// <summary>One faction per line; short names after a bar: "Goblin Warband | GW".</summary>
+    /// <summary>One faction per line; short names after a bar: "Goblin Warband | GOB".</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsChanged))]
     public partial string FactionsText { get; set; } = "";
