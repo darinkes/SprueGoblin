@@ -140,7 +140,8 @@ public sealed class RealLibraryTests(ITestOutputHelper output)
     /// <summary>
     /// Asks a model about ten varied kits and writes the answers to
     /// SPRUEGOBLIN_RENDER_OUTPUT/enrichment-sample-&lt;model&gt;.md.
-    /// SPRUEGOBLIN_DATA is an app data folder whose previews are rendered; the answers are saved in its catalog.
+    /// SPRUEGOBLIN_DATA is an app data folder whose previews are rendered; the answers are saved in its catalog, and
+    /// its answer guide is used as the app uses it.
     /// SPRUEGOBLIN_ANSWER_LANGUAGE (e.g. "German") is the language of descriptions and tags, English by default.
     /// SPRUEGOBLIN_API_KEY is sent as a bearer token, for a llama-server started as the app starts it.
     /// SPRUEGOBLIN_ENDPOINT and SPRUEGOBLIN_MODEL choose the OpenAI-compatible server, by default Ollama through a
@@ -167,6 +168,10 @@ public sealed class RealLibraryTests(ITestOutputHelper output)
         using var catalog = new CatalogDatabase(paths.DatabasePath);
         await new LibraryScanner(catalog).ScanAsync(LibraryFolder, progress: null, CancellationToken.None);
         var store = new PreviewStore(paths.ThumbnailDirectory);
+
+        // The data folder's answer guide, as the app reads it.
+        Core.Enrichment.AnswerGuide guide = Core.Enrichment.AnswerGuideText.Load(paths.AnswerGuidePath)
+            .WithCorrections(catalog.GetCorrectedFactions(), catalog.GetCorrectedProxyUnitTypes());
         using HttpClient http = SprueGoblin.Enrichment.OpenAiCompatibleEnricher.CreateHttpClient();
         var enricher = new SprueGoblin.Enrichment.OpenAiCompatibleEnricher(http, new SprueGoblin.Enrichment.OpenAiCompatibleOptions(endpoint, model, ApiKey: Environment.GetEnvironmentVariable("SPRUEGOBLIN_API_KEY")));
 
@@ -175,12 +180,13 @@ public sealed class RealLibraryTests(ITestOutputHelper output)
         foreach (string title in only is null ? titles : only.Split('|'))
         {
             Core.Catalog.KitSummary kit = catalog.Search("").Single(summary => summary.Title == title);
-            Core.Enrichment.EnrichmentRequest request = Core.Enrichment.EnrichmentRequestBuilder.Build(
+            Core.Enrichment.EnrichmentRequest built = Core.Enrichment.EnrichmentRequestBuilder.Build(
                 catalog,
                 kit.Id,
                 fingerprint => File.Exists(store.SheetPath(fingerprint)) ? ImageCodec.ToJpeg(File.ReadAllBytes(store.SheetPath(fingerprint))) : null,
                 path => ImageCodec.ShrinkToJpeg(path, 1024),
                 language);
+            Core.Enrichment.EnrichmentRequest request = built with { Guide = guide };
             var stopwatch = System.Diagnostics.Stopwatch.StartNew();
             try
             {
