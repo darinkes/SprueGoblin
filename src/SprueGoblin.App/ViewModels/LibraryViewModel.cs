@@ -57,6 +57,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         _folderPicker = folderPicker;
         _filePicker = filePicker;
         CardWidth = settings?.CardWidth ?? DefaultCardWidth;
+        SidebarWidth = settings?.SidebarWidth ?? DefaultSidebarWidth;
         Layout = settings?.LibraryShowsDetails == true ? KitLayout.Details : KitLayout.Cards;
         _settings = settings;
         Queue = new QueueViewModel(queue ?? new EnrichmentQueue(catalog, createEnrichmentRunner ?? (() => null)), catalog, CardFor, covers, OpenKit);

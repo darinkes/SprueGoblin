@@ -36,6 +36,11 @@ public sealed partial class LibraryViewModel
     public const double MaxCardWidth = 360;
     public const double DefaultCardWidth = 220;
 
+    // The sidebar is wide enough for the wordmark and the counts at its narrowest.
+    public const double MinSidebarWidth = 200;
+    public const double MaxSidebarWidth = 420;
+    public const double DefaultSidebarWidth = 248;
+
     // The sort order behind each column; the ones that start with the biggest show ▼ the right way round.
     private static readonly Dictionary<KitColumn, KitSort> s_columnSorts = new()
     {
@@ -80,6 +85,33 @@ public sealed partial class LibraryViewModel
             }
         }
     } = DefaultCardWidth;
+
+    /// <summary>
+    /// The width the user dragged the sidebar to, from <see cref="MinSidebarWidth"/> to
+    /// <see cref="MaxSidebarWidth"/>; long folder names and the user's own tags need more room than the default.
+    /// </summary>
+    public double SidebarWidth
+    {
+        get;
+        set
+        {
+            double clamped = Math.Clamp(Math.Round(value), MinSidebarWidth, MaxSidebarWidth);
+            if (SetProperty(ref field, clamped) && _settings is not null)
+            {
+                _settings.SidebarWidth = clamped;
+            }
+        }
+    } = DefaultSidebarWidth;
+
+    /// <summary>Goes back to the default width, and forgets the dragged one, so a later default applies too.</summary>
+    public void ResetSidebarWidth()
+    {
+        SidebarWidth = DefaultSidebarWidth;
+        if (_settings is not null)
+        {
+            _settings.SidebarWidth = null;
+        }
+    }
 
     public string TitleSortGlyph => SortGlyph(KitColumn.Title);
 

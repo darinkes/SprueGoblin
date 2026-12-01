@@ -33,6 +33,9 @@ public sealed class AppSettings
     /// <summary>The width the library's cards aim for; null for the default.</summary>
     public double? CardWidth { get; set; }
 
+    /// <summary>The width the user dragged the library's sidebar to; null for the default.</summary>
+    public double? SidebarWidth { get; set; }
+
     /// <summary>The library shows the details list instead of the grid of cards.</summary>
     public bool LibraryShowsDetails { get; set; }
 

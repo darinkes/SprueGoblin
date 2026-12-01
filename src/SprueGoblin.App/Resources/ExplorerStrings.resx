@@ -258,4 +258,10 @@
   <data name="ClearAddedFilter" xml:space="preserve">
     <value>Show all kits again</value>
   </data>
+  <data name="SidebarWidth" xml:space="preserve">
+    <value>Sidebar width</value>
+  </data>
+  <data name="SidebarWidthTooltip" xml:space="preserve">
+    <value>Drag to change the sidebar's width. Double-click for the original width.</value>
+  </data>
 </root>

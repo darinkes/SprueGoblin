@@ -28,7 +28,11 @@ public partial class LibraryView : UserControl
     // Below this width the queue's card puts its buttons under the model's name.
     private const double NarrowQueueHeaderWidth = 860;
 
+    // However wide the user dragged the sidebar, the kits keep at least this much room in a small window.
+    private const double MinContentWidth = 540;
+
     private LibraryViewModel? _viewModel;
+    private bool _sidebarDragged;
 
     public LibraryView()
     {
@@ -39,6 +43,27 @@ public partial class LibraryView : UserControl
         ActivityTop.SizeChanged += (_, e) => ActivityTop.Classes.Set("narrow", e.NewSize.Width < NarrowActivityWidth);
         QueueHeader.SizeChanged += (_, e) => QueueHeader.Classes.Set("narrow", e.NewSize.Width < NarrowQueueHeaderWidth);
         KitArea.SizeChanged += (_, e) => UpdateColumnClasses(e.NewSize.Width);
+        Shell.SizeChanged += (_, e) => LimitSidebar(e.NewSize.Width);
+        // Only a drag that moved saves the width: a double click ends in a drag of nothing, which would save
+        // the old width over the reset before the layout catches up.
+        SidebarGrip.DragStarted += (_, _) => _sidebarDragged = false;
+        SidebarGrip.DragDelta += (_, _) => _sidebarDragged = true;
+        SidebarGrip.DragCompleted += (_, _) =>
+        {
+            if (_sidebarDragged)
+            {
+                KeepSidebarWidth();
+            }
+        };
+        SidebarGrip.KeyUp += (_, e) =>
+        {
+            if (e.Key is Key.Left or Key.Right)
+            {
+                KeepSidebarWidth();
+            }
+        };
+        // The grip handles the presses itself, so its double click has to be heard among handled events.
+        SidebarGrip.AddHandler(DoubleTappedEvent, (_, _) => _viewModel?.ResetSidebarWidth(), handledEventsToo: true);
         AddHandler(DragDrop.DragEnterEvent, OnDragOver);
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
         AddHandler(DragDrop.DragLeaveEvent, OnDragLeave);
@@ -111,6 +136,7 @@ public partial class LibraryView : UserControl
         if (_viewModel is not null)
         {
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+            ApplySidebarWidth();
         }
     }
 
@@ -119,6 +145,39 @@ public partial class LibraryView : UserControl
         if (e.PropertyName == nameof(LibraryViewModel.CardWidth))
         {
             FitCards(KitList.Bounds.Width);
+        }
+        else if (e.PropertyName == nameof(LibraryViewModel.SidebarWidth))
+        {
+            ApplySidebarWidth();
+        }
+    }
+
+    private ColumnDefinition SidebarColumn => Shell.ColumnDefinitions[0];
+
+    private void ApplySidebarWidth()
+    {
+        if (_viewModel is not null)
+        {
+            SidebarColumn.Width = new GridLength(_viewModel.SidebarWidth);
+        }
+    }
+
+    /// <summary>
+    /// A small window narrows the sidebar for as long as it stays small; the width the user chose is kept, so
+    /// the sidebar grows back with the window.
+    /// </summary>
+    private void LimitSidebar(double width)
+    {
+        SidebarColumn.MinWidth = LibraryViewModel.MinSidebarWidth;
+        SidebarColumn.MaxWidth = Math.Clamp(width - MinContentWidth, LibraryViewModel.MinSidebarWidth, LibraryViewModel.MaxSidebarWidth);
+    }
+
+    /// <summary>Hands the width the user dragged (or moved with the arrow keys) to the view model, which saves it.</summary>
+    private void KeepSidebarWidth()
+    {
+        if (_viewModel is not null && SidebarColumn.ActualWidth > 0)
+        {
+            _viewModel.SidebarWidth = SidebarColumn.ActualWidth;
         }
     }
 

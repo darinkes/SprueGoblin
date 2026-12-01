@@ -267,6 +267,25 @@ public sealed class LibraryViewModelTests : IDisposable
         Assert.False(settings.LibraryShowsDetails);
     }
 
+    [Fact]
+    public void SidebarWidth_IsKeptInTheSettings_AndStaysWithinItsLimits()
+    {
+        var settings = new Core.AppSettings { SidebarWidth = 320 };
+        LibraryViewModel viewModel = Create(settings: settings);
+        Assert.Equal(320, viewModel.SidebarWidth);
+
+        viewModel.SidebarWidth = 1000;
+        Assert.Equal(LibraryViewModel.MaxSidebarWidth, viewModel.SidebarWidth);
+        Assert.Equal(LibraryViewModel.MaxSidebarWidth, settings.SidebarWidth);
+
+        viewModel.SidebarWidth = 20;
+        Assert.Equal(LibraryViewModel.MinSidebarWidth, viewModel.SidebarWidth);
+
+        viewModel.ResetSidebarWidth();
+        Assert.Equal(LibraryViewModel.DefaultSidebarWidth, viewModel.SidebarWidth);
+        Assert.Null(settings.SidebarWidth);
+    }
+
     [Theory]
     [InlineData("en", "Infantry", "Infantry")]
     [InlineData("de", "Infantry", "Infanterie")]

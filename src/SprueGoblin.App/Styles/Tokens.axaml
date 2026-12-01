@@ -70,7 +70,4 @@
   <CornerRadius x:Key="FloatingCornerRadius">16</CornerRadius>
   <!-- Fully round ends for tag chips, which are never taller than 28. -->
   <CornerRadius x:Key="PillCornerRadius">14</CornerRadius>
-
-  <!-- Layout. -->
-  <x:Double x:Key="SidebarWidth">248</x:Double>
 </ResourceDictionary>

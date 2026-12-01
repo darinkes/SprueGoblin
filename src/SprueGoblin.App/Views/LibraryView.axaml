@@ -150,6 +150,34 @@
     <Style Selector="Button.sidebarItem.active TextBlock.name">
       <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
+    <!-- The sidebar's edge: invisible until the pointer finds it, then a thin green line. -->
+    <Style Selector="GridSplitter.sidebarGrip">
+      <Setter Property="Width" Value="6" />
+      <Setter Property="MinWidth" Value="6" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="{TemplateBinding Background}">
+            <Border x:Name="PART_Line" Width="2" HorizontalAlignment="Left" Background="{StaticResource GoblinGreenBrush}" Opacity="0">
+              <Border.Transitions>
+                <Transitions>
+                  <DoubleTransition Property="Opacity" Duration="0:0:0.12" />
+                </Transitions>
+              </Border.Transitions>
+            </Border>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="GridSplitter.sidebarGrip:pointerover /template/ Border#PART_Line">
+      <Setter Property="Opacity" Value="0.6" />
+    </Style>
+    <Style Selector="GridSplitter.sidebarGrip:pressed /template/ Border#PART_Line">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="GridSplitter.sidebarGrip:focus-visible /template/ Border#PART_Line">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
     <Style Selector="Ellipse.tagDot">
       <Setter Property="Width" Value="10" />
       <Setter Property="Height" Value="10" />
@@ -614,9 +642,10 @@
 
   <!-- Folders and model files can be dropped anywhere in the window; the overlay on top says what will happen. -->
   <Panel>
-  <DockPanel>
+  <!-- The sidebar's width is set from code: the user's dragged width, at most what leaves the content enough room. -->
+  <Grid x:Name="Shell" ColumnDefinitions="248,*">
     <!-- Sidebar: the folders, the AI queue and the tags; settings stay at the bottom. -->
-    <Border DockPanel.Dock="Left" Width="{StaticResource SidebarWidth}" Background="{StaticResource PanelBrush}">
+    <Border Background="{StaticResource PanelBrush}">
       <DockPanel>
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10" Margin="20,18,20,14">
           <Image Source="avares://SprueGoblin/Assets/icon-512.png" Width="34" Height="34" />
@@ -742,6 +771,14 @@
       </DockPanel>
     </Border>
 
+    <!-- The sidebar's edge: dragging it changes the width, a double click goes back to the default. It lies just
+         outside the sidebar, so it never covers the sidebar's scroll bar. -->
+    <GridSplitter x:Name="SidebarGrip" Classes="sidebarGrip" HorizontalAlignment="Right" Margin="0,0,-6,0" ZIndex="1"
+                  ResizeDirection="Columns" ResizeBehavior="CurrentAndNext"
+                  ToolTip.Tip="{x:Static res:ExplorerStrings.SidebarWidthTooltip}" ToolTip.ShowDelay="800"
+                  AutomationProperties.Name="{x:Static res:ExplorerStrings.SidebarWidth}" />
+
+    <DockPanel Grid.Column="1">
     <!-- Status line and, while the queue runs, a strip on its top edge: in every view. A run takes up to
          hours, so the strip sweeps until the first kit is done and then fills. -->
     <StackPanel DockPanel.Dock="Bottom">
@@ -1344,7 +1381,8 @@
         <views:KitPageView DataContext="{Binding CurrentKit}" />
       </Panel>
     </Panel>
-  </DockPanel>
+    </DockPanel>
+  </Grid>
 
   <Panel x:Name="DropOverlay">
     <Rectangle />

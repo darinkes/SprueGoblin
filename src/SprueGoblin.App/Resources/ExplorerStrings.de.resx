@@ -258,4 +258,10 @@
   <data name="ClearAddedFilter" xml:space="preserve">
     <value>Wieder alle Kits zeigen</value>
   </data>
+  <data name="SidebarWidth" xml:space="preserve">
+    <value>Breite der Seitenleiste</value>
+  </data>
+  <data name="SidebarWidthTooltip" xml:space="preserve">
+    <value>Ziehen ändert die Breite der Seitenleiste, Doppelklick setzt sie zurück.</value>
+  </data>
 </root>
