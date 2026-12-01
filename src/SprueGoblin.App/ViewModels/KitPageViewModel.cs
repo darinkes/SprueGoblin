@@ -30,6 +30,9 @@ public sealed partial class KitPageViewModel : ObservableObject
     private readonly string _kitFolder;
     private readonly QueueViewModel? _queue;
 
+    /// <summary>Draws a turned part again at once; null where nothing renders (some tests).</summary>
+    private readonly PreviewWorker? _previewWorker;
+
     /// <param name="queue">The AI's queue, which describes the kit; null where there is none (some tests).</param>
     public KitPageViewModel(
         CatalogDatabase catalog,
@@ -39,9 +42,11 @@ public sealed partial class KitPageViewModel : ObservableObject
         ISystemActions system,
         Action close,
         QueueViewModel? queue = null,
-        Func<AnswerGuide>? answerGuide = null)
+        Func<AnswerGuide>? answerGuide = null,
+        PreviewWorker? previewWorker = null)
     {
         _guide = answerGuide?.Invoke() ?? AnswerGuide.Empty;
+        _previewWorker = previewWorker;
         _system = system;
         _queue = queue;
         if (queue is not null)
@@ -65,6 +70,12 @@ public sealed partial class KitPageViewModel : ObservableObject
             .Where(file => file.Kind.IsMesh())
             .Select(file => new PartViewModel(file, FullPath(file), PathInKit(file), facts.GetValueOrDefault(file.Fingerprint), OnSelectionChanged))
             .OrderBy(part => part.IsSupported)];
+        IReadOnlyDictionary<string, int> turns = catalog.GetMeshTurns();
+        foreach (PartViewModel part in Parts)
+        {
+            part.QuarterTurns = turns.GetValueOrDefault(part.File.Fingerprint);
+        }
+
         _previews = previews;
         _images = images;
         Pictures = [.. files
@@ -265,6 +276,48 @@ public sealed partial class KitPageViewModel : ObservableObject
     public partial string? Message { get; set; }
 
     private List<PartViewModel> SelectedParts => [.. Parts.Where(part => part.IsSelected)];
+
+    /// <summary>
+    /// Turns a part, and every copy of it, a quarter about its X axis and draws it again: a mesh exported with Y up
+    /// lies on its back, and nothing in the file says so. The turn is kept for the next scan and for the AI's pictures;
+    /// the file itself is not changed.
+    /// </summary>
+    [RelayCommand]
+    private async Task TurnPartAsync(PartViewModel part)
+    {
+        if (_previewWorker is not { } worker || part.IsTurning)
+        {
+            return;
+        }
+
+        int turns = (part.QuarterTurns + 1) % 4;
+        string fingerprint = part.File.Fingerprint;
+        _catalog.SetMeshTurns(fingerprint, turns);
+        PartViewModel[] copies = [.. Parts.Where(other => other.File.Fingerprint == fingerprint)];
+        foreach (PartViewModel copy in copies)
+        {
+            copy.QuarterTurns = turns;
+            copy.IsTurning = true;
+            copy.Preview = null;
+        }
+
+        var candidate = new PreviewCandidate(fingerprint, part.FullPath, part.File.Kind, RendererVersion: null, HasFailed: false, part.File.Size, turns);
+        try
+        {
+            MeshFacts? facts = await Task.Run(() => worker.RenderOne(candidate, _loading.Token), _loading.Token);
+            foreach (PartViewModel copy in copies)
+            {
+                copy.Facts = facts;
+                copy.IsTurning = false;
+            }
+
+            await ShowRenderedAsync(fingerprint);
+        }
+        catch (OperationCanceledException) when (_loading.IsCancellationRequested)
+        {
+            // The page was closed; the next preview run draws the part.
+        }
+    }
 
     /// <summary>Shows a preview rendered while the page is open; call on the UI thread.</summary>
     public async Task ShowRenderedAsync(string fingerprint)

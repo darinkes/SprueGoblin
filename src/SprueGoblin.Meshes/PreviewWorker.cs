@@ -163,6 +163,15 @@ public sealed class PreviewWorker(
     }
 
     /// <summary>Renders and saves one mesh; returns null after recording why it could not be read.</summary>
+    /// <summary>
+    /// Renders and saves one mesh now, outside a run: the kit page turns a part and shows it again at once. Null when
+    /// the mesh could not be read; the reason is recorded as in a run.
+    /// </summary>
+    public MeshFacts? RenderOne(PreviewCandidate candidate, CancellationToken cancellationToken)
+    {
+        return TryRender(candidate, cancellationToken);
+    }
+
     private MeshFacts? TryRender(PreviewCandidate candidate, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -186,7 +195,8 @@ public sealed class PreviewWorker(
     {
         try
         {
-            Preview preview = PreviewRenderer.Render(MeshFile.Open(candidate.Path, candidate.Kind), mainSize, sheetCellSize, cancellationToken);
+            ITriangleSource mesh = TurnedMesh.Turn(MeshFile.Open(candidate.Path, candidate.Kind), candidate.QuarterTurns);
+            Preview preview = PreviewRenderer.Render(mesh, mainSize, sheetCellSize, cancellationToken);
             if (preview.Main is { } main && preview.Sheet is { } sheet)
             {
                 store.Save(candidate.Fingerprint, ImageCodec.EncodeWebP(main), ImageCodec.EncodeWebP(sheet));

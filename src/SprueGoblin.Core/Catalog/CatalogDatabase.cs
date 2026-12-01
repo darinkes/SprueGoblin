@@ -16,7 +16,7 @@ namespace SprueGoblin.Core.Catalog;
 /// </summary>
 public sealed partial class CatalogDatabase : IDisposable
 {
-    private const int SchemaVersion = 7;
+    private const int SchemaVersion = 8;
     private const string DateFormat = "yyyy-MM-dd";
     private const string MeshKinds = "('BinaryStl', 'AsciiStl', 'Obj', 'ThreeMf')";
 
@@ -550,10 +550,11 @@ public sealed partial class CatalogDatabase : IDisposable
         {
             using SqliteCommand command = _connection.CreateCommand();
             command.CommandText = $"""
-                SELECT f.fingerprint, r.path, f.path, f.kind, p.renderer_version, p.error IS NOT NULL, f.size
+                SELECT f.fingerprint, r.path, f.path, f.kind, p.renderer_version, p.error IS NOT NULL, f.size, coalesce(t.quarter_turns, 0)
                 FROM files f
                 JOIN roots r ON r.id = f.root_id
                 LEFT JOIN mesh_previews p ON p.fingerprint = f.fingerprint
+                LEFT JOIN mesh_turns t ON t.fingerprint = f.fingerprint
                 WHERE f.kind IN {MeshKinds}
                   AND f.id = (SELECT min(other.id) FROM files other WHERE other.fingerprint = f.fingerprint AND other.kind IN {MeshKinds})
                 ORDER BY f.kit_id, f.path
@@ -569,10 +570,51 @@ public sealed partial class CatalogDatabase : IDisposable
                     Kind: Enum.Parse<FileKind>(reader.GetString(3)),
                     RendererVersion: reader.IsDBNull(4) ? null : reader.GetInt32(4),
                     HasFailed: reader.GetInt64(5) != 0,
-                    Size: reader.GetInt64(6)));
+                    Size: reader.GetInt64(6),
+                    QuarterTurns: reader.GetInt32(7)));
             }
 
             return candidates;
+        }
+    }
+
+    /// <summary>The quarter turns of every mesh the user turned, by fingerprint.</summary>
+    public IReadOnlyDictionary<string, int> GetMeshTurns()
+    {
+        lock (_lock)
+        {
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = "SELECT fingerprint, quarter_turns FROM mesh_turns";
+            using SqliteDataReader reader = command.ExecuteReader();
+            Dictionary<string, int> turns = new(StringComparer.Ordinal);
+            while (reader.Read())
+            {
+                turns[reader.GetString(0)] = reader.GetInt32(1);
+            }
+
+            return turns;
+        }
+    }
+
+    /// <summary>
+    /// Turns a mesh, and every copy of it, a number of quarter turns about its X axis from how the file has it: one
+    /// turn stands up a mesh exported with Y up. Forgets its preview, so it is drawn again turned.
+    /// </summary>
+    public void SetMeshTurns(string fingerprint, int quarterTurns)
+    {
+        int turns = ((quarterTurns % 4) + 4) % 4;
+        lock (_lock)
+        {
+            using SqliteTransaction transaction = _connection.BeginTransaction();
+            using SqliteCommand command = _connection.CreateCommand();
+            command.CommandText = turns == 0
+                ? "DELETE FROM mesh_turns WHERE fingerprint = $fingerprint;"
+                : "INSERT OR REPLACE INTO mesh_turns (fingerprint, quarter_turns) VALUES ($fingerprint, $turns);";
+            command.CommandText += " DELETE FROM mesh_previews WHERE fingerprint = $fingerprint;";
+            command.Parameters.AddWithValue("$fingerprint", fingerprint);
+            command.Parameters.AddWithValue("$turns", turns);
+            command.ExecuteNonQuery();
+            transaction.Commit();
         }
     }
 
@@ -1651,6 +1693,17 @@ public sealed partial class CatalogDatabase : IDisposable
         {
             // Which version of the question an answer was given to; answers from before count as the oldest.
             MigrateTo(7, "ALTER TABLE kit_enrichments ADD COLUMN prompt_version INTEGER NOT NULL DEFAULT 0;");
+        }
+
+        if (version < 8)
+        {
+            // OBJ files have no agreed up axis; the user turns a part that lies on its back.
+            MigrateTo(8, """
+                CREATE TABLE mesh_turns (
+                    fingerprint   TEXT    PRIMARY KEY,
+                    quarter_turns INTEGER NOT NULL
+                ) WITHOUT ROWID;
+                """);
         }
     }
 

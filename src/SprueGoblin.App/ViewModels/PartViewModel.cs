@@ -44,15 +44,28 @@ public sealed partial class PartViewModel(CatalogFile file, string fullPath, str
         }
     }
 
+    /// <summary>What the renderer measured; null until it has, and anew after the part was turned.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SizeText), nameof(TrianglesText))]
+    public partial MeshFacts? Facts { get; set; } = facts;
+
     /// <summary>"32 × 28 × 49 mm", once the part has been measured.</summary>
-    public string? SizeText => facts is null
+    public string? SizeText => Facts is null
         ? null
-        : Texts.Format(KitStrings.PartSize, facts.Size.X, facts.Size.Y, facts.Size.Z);
+        : Texts.Format(KitStrings.PartSize, Facts.Size.X, Facts.Size.Y, Facts.Size.Z);
 
     /// <summary>"931,574 triangles", once the part has been measured.</summary>
-    public string? TrianglesText => facts is null
+    public string? TrianglesText => Facts is null
         ? null
-        : Texts.ForCountOf(facts.TriangleCount, KitStrings.PartTriangle, KitStrings.PartTriangles, facts.TriangleCount);
+        : Texts.ForCountOf(Facts.TriangleCount, KitStrings.PartTriangle, KitStrings.PartTriangles, Facts.TriangleCount);
+
+    /// <summary>Quarter turns about the X axis the user gave the part, 0 to 3; one stands up a mesh exported with Y up.</summary>
+    [ObservableProperty]
+    public partial int QuarterTurns { get; set; }
+
+    /// <summary>The turned part is being drawn again.</summary>
+    [ObservableProperty]
+    public partial bool IsTurning { get; set; }
 
     [ObservableProperty]
     public partial bool IsSelected { get; set; }

@@ -1,3 +1,4 @@
+using System.Numerics;
 using SprueGoblin.Core.Catalog;
 using SprueGoblin.Core.Scanning;
 using SprueGoblin.Meshes;
@@ -73,6 +74,50 @@ public sealed class PreviewWorkerTests : IDisposable
         PreviewRunReport report = await _worker.RunAsync(progress: null, CancellationToken.None);
 
         Assert.Equal(0, report.Rendered);
+    }
+
+    [Fact]
+    public async Task ATurnedMesh_IsRenderedAgain_AndMeasuredTurned()
+    {
+        // OBJ files have no agreed up axis: one exported Y-up lies on its back until the user turns it.
+        _library.Add("wild/Kit/plank.stl", MeshFiles.BinaryStl(Plank()));
+        await Scan();
+        await _worker.RunAsync(progress: null, CancellationToken.None);
+        string plank = FingerprintOf("wild/Kit/plank.stl");
+
+        _catalog.SetMeshTurns(plank, 1);
+        PreviewRunReport report = await _worker.RunAsync(progress: null, CancellationToken.None);
+
+        Assert.Equal(1, report.Rendered);
+        Assert.Equal(new Vector3(10, 30, 20), _catalog.GetMeshFacts(plank)!.Size);
+        Assert.Equal(1, _catalog.GetMeshTurns()[plank]);
+    }
+
+    [Fact]
+    public async Task FourQuarterTurns_AreNoTurn()
+    {
+        _library.Add("wild/Kit/plank.stl", MeshFiles.BinaryStl(Plank()));
+        await Scan();
+        string plank = FingerprintOf("wild/Kit/plank.stl");
+
+        _catalog.SetMeshTurns(plank, 1);
+        _catalog.SetMeshTurns(plank, 4);
+
+        Assert.False(_catalog.GetMeshTurns().ContainsKey(plank));
+    }
+
+    [Fact]
+    public async Task RenderOne_DrawsAMeshAtOnce()
+    {
+        // The kit page turns a part and shows it again without waiting for a whole run.
+        _library.Add("wild/Kit/plank.stl", MeshFiles.BinaryStl(Plank()));
+        await Scan();
+        PreviewCandidate candidate = _catalog.GetPreviewCandidates().Single() with { QuarterTurns = 3 };
+
+        MeshFacts? facts = _worker.RenderOne(candidate, CancellationToken.None);
+
+        Assert.Equal(new Vector3(10, 30, 20), facts?.Size);
+        Assert.True(_store.Has(candidate.Fingerprint));
     }
 
     [Fact]
@@ -198,6 +243,13 @@ public sealed class PreviewWorkerTests : IDisposable
 
         Assert.True(_store.Has("abc123"));
         Assert.Empty(Directory.EnumerateFiles(_data.Combine("thumbnails"), "*.tmp", SearchOption.AllDirectories));
+    }
+
+    /// <summary>A box of 10 by 20 by 30 mm, so a turn shows in its measurements.</summary>
+    private static Triangle[] Plank()
+    {
+        var scale = new Vector3(10, 20, 30);
+        return [.. Shapes.Cube(1).Triangles().Select(triangle => new Triangle(triangle.A * scale, triangle.B * scale, triangle.C * scale))];
     }
 
     private async Task Scan()

@@ -50,7 +50,7 @@ public sealed class PromptVersionTests : IDisposable
         {
             connection.Open();
             using SqliteCommand command = connection.CreateCommand();
-            command.CommandText = "ALTER TABLE kit_enrichments DROP COLUMN prompt_version; PRAGMA user_version = 6;";
+            command.CommandText = "ALTER TABLE kit_enrichments DROP COLUMN prompt_version; DROP TABLE mesh_turns; PRAGMA user_version = 6;";
             command.ExecuteNonQuery();
         }
 

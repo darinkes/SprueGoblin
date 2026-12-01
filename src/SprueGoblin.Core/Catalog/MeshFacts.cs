@@ -13,4 +13,5 @@ public sealed record MeshFacts(long TriangleCount, Vector3 Minimum, Vector3 Maxi
 /// <param name="RendererVersion">The renderer version of the stored preview or error; null if there is none.</param>
 /// <param name="HasFailed">True when that renderer version could not read the mesh.</param>
 /// <param name="Size">The file's size in bytes; the biggest are rendered first.</param>
-public sealed record PreviewCandidate(string Fingerprint, string Path, Scanning.FileKind Kind, int? RendererVersion, bool HasFailed, long Size);
+/// <param name="QuarterTurns">How often the user turned the mesh a quarter about its X axis; see CatalogDatabase.SetMeshTurns.</param>
+public sealed record PreviewCandidate(string Fingerprint, string Path, Scanning.FileKind Kind, int? RendererVersion, bool HasFailed, long Size, int QuarterTurns = 0);

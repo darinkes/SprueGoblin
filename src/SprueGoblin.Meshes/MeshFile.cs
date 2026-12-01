@@ -36,3 +36,35 @@ public static class MeshFile
         }
     }
 }
+
+/// <summary>A mesh turned a number of quarter turns about its X axis, as the user stood it up.</summary>
+public static class TurnedMesh
+{
+    /// <summary>One turn makes a mesh exported with Y up stand with Z up, as the renderer and slicers expect.</summary>
+    public static ITriangleSource Turn(ITriangleSource mesh, int quarterTurns)
+    {
+        int turns = ((quarterTurns % 4) + 4) % 4;
+        return turns == 0 ? mesh : new Turned(mesh, turns);
+    }
+
+    private sealed class Turned(ITriangleSource mesh, int turns) : ITriangleSource
+    {
+        public IEnumerable<Triangle> Triangles()
+        {
+            foreach (Triangle triangle in mesh.Triangles())
+            {
+                yield return new Triangle(Turn(triangle.A), Turn(triangle.B), Turn(triangle.C));
+            }
+        }
+
+        private Vector3 Turn(Vector3 point)
+        {
+            for (int turn = 0; turn < turns; turn++)
+            {
+                point = new Vector3(point.X, -point.Z, point.Y);
+            }
+
+            return point;
+        }
+    }
+}

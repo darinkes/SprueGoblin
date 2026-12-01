@@ -137,7 +137,7 @@ public sealed class AnswerEditTests : IDisposable
             command.CommandText = """
                 DROP VIEW kit_answers; DROP VIEW kit_answer_tags; DROP TABLE kit_answer_edits; DROP TABLE kit_hidden_ai_tags;
                 ALTER TABLE kit_enrichments DROP COLUMN prompt_version;
-                PRAGMA user_version = 5;
+                DROP TABLE mesh_turns; PRAGMA user_version = 5;
                 """;
             command.ExecuteNonQuery();
         }

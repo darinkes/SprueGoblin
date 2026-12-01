@@ -426,13 +426,37 @@ public sealed class KitPageViewModelTests : IDisposable
         return MeshFiles.BinaryStl([.. Shapes.Cube(size).Triangles()]);
     }
 
+    [Fact]
+    public async Task TurningAPart_DrawsItAgainTurned_AndRemembersIt()
+    {
+        // A mesh exported with Y up lies on its back; a quarter turn about X stands it up.
+        var scale = new System.Numerics.Vector3(10, 20, 30);
+        Triangle[] plank = [.. Shapes.Cube(1).Triangles().Select(triangle => new Triangle(triangle.A * scale, triangle.B * scale, triangle.C * scale))];
+        _library.Add("wild/Kit/plank.stl", MeshFiles.BinaryStl(plank));
+        KitPageViewModel page = await Open("Kit");
+        PartViewModel part = Assert.Single(page.Parts);
+        Assert.Equal(Texts.Format(KitStrings.PartSize, 10f, 20f, 30f), part.SizeText);
+
+        await page.TurnPartCommand.ExecuteAsync(part);
+
+        Assert.Equal(1, part.QuarterTurns);
+        Assert.False(part.IsTurning);
+        Assert.Equal(Texts.Format(KitStrings.PartSize, 10f, 30f, 20f), part.SizeText);
+        Assert.Equal(1, _catalog.GetMeshTurns()[part.File.Fingerprint]);
+        Assert.True(_store.Has(part.File.Fingerprint));
+
+        KitPageViewModel again = await Open("Kit");
+        Assert.Equal(1, Assert.Single(again.Parts).QuarterTurns);
+    }
+
     private async Task<KitPageViewModel> Open(string title, Action? close = null, Func<QueueViewModel>? queue = null)
     {
         await new LibraryScanner(_catalog).ScanAsync(_library.Root, progress: null, CancellationToken.None);
-        await new PreviewWorker(_catalog, _store, mainSize: 32, sheetCellSize: 24).RunAsync(progress: null, CancellationToken.None);
+        var worker = new PreviewWorker(_catalog, _store, mainSize: 32, sheetCellSize: 24);
+        await worker.RunAsync(progress: null, CancellationToken.None);
         long kitId = _catalog.Search("").Single(kit => kit.Title == title).Id;
         _queue = queue?.Invoke();
-        return new KitPageViewModel(_catalog, kitId, _store, new NoImages(), _system, close ?? (() => { }), _queue, () => Enrichment.EnrichmentPromptTests.Guide);
+        return new KitPageViewModel(_catalog, kitId, _store, new NoImages(), _system, close ?? (() => { }), _queue, () => Enrichment.EnrichmentPromptTests.Guide, worker);
     }
 
     /// <summary>Makes the queue once the library is scanned; without an enricher there is no AI server.</summary>
