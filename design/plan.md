@@ -256,6 +256,14 @@ of it parsing text twice). Twenty real parts were checked by eye in a
 gallery (`RealLibraryTests.Render_Samples`) and look right, including
 both 3MF flavours.
 
+Later (2026-12-01), measured with `SPRUEGOBLIN_RENDER_PARALLELISM`: the
+CPU is the limit, not the disk (a warm file cache changed nothing). One
+render per thread but one, biggest files first, took the library from
+5:05 to 1:37 on a 24-thread Ryzen; a tighter box around each triangle
+(it visited fourteen samples per triangle drawn, mostly outside) and no
+divisions per sample brought it to 1:02. The pictures stayed the same
+but for rounding along a few edges.
+
 Where it differs from the plan above:
 
 - The embedded 3MF thumbnails are readable (`ThreeMfThumbnail`) but not

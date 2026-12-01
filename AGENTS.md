@@ -56,7 +56,8 @@ What a real library looks like (measured on the maintainer's, 54 GB):
   Read them as streams; never load a library into memory.
 - Fewer than half the kits ship a picture, so previews must be rendered.
   The whole library is about 930 million triangles (1,365 distinct
-  meshes); rendering it takes about 5 minutes.
+  meshes); rendering it takes about a minute on a 24-thread CPU, and
+  the CPU is the limit, not the disk.
 - Three download layouts occur (Thingiverse `files\` + `images\` +
   README/LICENSE, Cults `<slug><date>-<hash>\<creator>\<slug>\`, and plain
   folders), plus loose files next to the kit folders.

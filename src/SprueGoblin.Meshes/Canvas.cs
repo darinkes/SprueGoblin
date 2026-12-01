@@ -22,10 +22,13 @@ internal sealed class Canvas
     private readonly Camera _camera;
     private readonly float[] _depth;
     private readonly Vector3[] _colour;
-    private readonly float _scale;
-    private readonly Vector3 _centre;
-    private readonly float _nearest;
-    private readonly float _depthRange;
+
+    // Screen x, y and depth as a dot product with the point plus an offset: the view, the fitting and the
+    // depth range folded into one step, worked out once per view.
+    private readonly Vector3 _toScreenX;
+    private readonly Vector3 _toScreenY;
+    private readonly Vector3 _toDepth;
+    private readonly Vector3 _screenOffset;
 
     // Depth steps larger than this between neighbouring samples are drawn as a crease line: 2 % of the
     // model's size, in the 0-to-1 depth the canvas stores.
@@ -41,11 +44,15 @@ internal sealed class Canvas
 
         Vector3 span = extent.Maximum - extent.Minimum;
         float largestSide = MathF.Max(MathF.Max(span.X, span.Y), 1e-6f);
-        _scale = size * (1 - (2 * Margin)) / largestSide;
-        _centre = (extent.Minimum + extent.Maximum) / 2;
-        _nearest = extent.Maximum.Z;
-        _depthRange = MathF.Max(span.Z, 1e-6f);
-        _creaseThreshold = MathF.Max(modelSize, 1e-6f) * 0.02f / _depthRange;
+        float scale = size * (1 - (2 * Margin)) / largestSide;
+        Vector3 centre = (extent.Minimum + extent.Maximum) / 2;
+        float nearest = extent.Maximum.Z;
+        float depthRange = MathF.Max(span.Z, 1e-6f);
+        _toScreenX = camera.Right * scale;
+        _toScreenY = -camera.Up * scale;
+        _toDepth = camera.Toward / depthRange;
+        _screenOffset = new Vector3((size / 2f) - (centre.X * scale), (size / 2f) + (centre.Y * scale), 1 - (nearest / depthRange));
+        _creaseThreshold = MathF.Max(modelSize, 1e-6f) * 0.02f / depthRange;
     }
 
     /// <param name="unitNormal">The triangle's normal, worked out once for all views; zero for a degenerate one.</param>
@@ -54,37 +61,54 @@ internal sealed class Canvas
         Vector3 a = ToScreen(triangle.A);
         Vector3 b = ToScreen(triangle.B);
         Vector3 c = ToScreen(triangle.C);
+
+        // Only samples whose centre (x + 0.5) lies within the triangle's extent: most triangles of a detailed mesh
+        // are smaller than a sample, and a box rounded outward visited fourteen samples for each one drawn.
+        int minimumX = Math.Max(0, (int)MathF.Ceiling(MathF.Min(a.X, MathF.Min(b.X, c.X)) - 0.5f));
+        int maximumX = Math.Min(_size - 1, (int)MathF.Floor(MathF.Max(a.X, MathF.Max(b.X, c.X)) - 0.5f));
+        int minimumY = Math.Max(0, (int)MathF.Ceiling(MathF.Min(a.Y, MathF.Min(b.Y, c.Y)) - 0.5f));
+        int maximumY = Math.Min(_size - 1, (int)MathF.Floor(MathF.Max(a.Y, MathF.Max(b.Y, c.Y)) - 0.5f));
+        if (minimumX > maximumX || minimumY > maximumY)
+        {
+            return;
+        }
+
         float area = Edge(a, b, c);
         if (MathF.Abs(area) < 1e-9f)
         {
             return;
         }
 
-        Vector3 colour = Shade(unitNormal);
-        int minimumX = Math.Max(0, (int)MathF.Floor(MathF.Min(a.X, MathF.Min(b.X, c.X))));
-        int maximumX = Math.Min(_size - 1, (int)MathF.Ceiling(MathF.Max(a.X, MathF.Max(b.X, c.X))));
-        int minimumY = Math.Max(0, (int)MathF.Floor(MathF.Min(a.Y, MathF.Min(b.Y, c.Y))));
-        int maximumY = Math.Min(_size - 1, (int)MathF.Ceiling(MathF.Max(a.Y, MathF.Max(b.Y, c.Y))));
+        // The weights change by a fixed step from one sample to the next, so a row needs one full calculation and
+        // then additions only. Each row starts afresh, which keeps rounding from adding up.
+        float inverseArea = 1 / area;
+        float stepA = (b.Y - c.Y) * inverseArea;
+        float stepB = (c.Y - a.Y) * inverseArea;
+        float stepC = (a.Y - b.Y) * inverseArea;
 
+        // Most triangles of a detailed mesh cover no sample at all, or only hidden ones: shading waits for the first
+        // sample the triangle wins.
+        Vector3? colour = null;
         for (int y = minimumY; y <= maximumY; y++)
         {
-            for (int x = minimumX; x <= maximumX; x++)
+            var start = new Vector3(minimumX + 0.5f, y + 0.5f, 0);
+            float weightA = Edge(b, c, start) * inverseArea;
+            float weightB = Edge(c, a, start) * inverseArea;
+            float weightC = Edge(a, b, start) * inverseArea;
+            int index = (y * _size) + minimumX;
+            for (int x = minimumX; x <= maximumX; x++, index++, weightA += stepA, weightB += stepB, weightC += stepC)
             {
-                var sample = new Vector3(x + 0.5f, y + 0.5f, 0);
-                float weightA = Edge(b, c, sample) / area;
-                float weightB = Edge(c, a, sample) / area;
-                float weightC = Edge(a, b, sample) / area;
                 if (weightA < 0 || weightB < 0 || weightC < 0)
                 {
                     continue;
                 }
 
                 float depth = (weightA * a.Z) + (weightB * b.Z) + (weightC * c.Z);
-                int index = (y * _size) + x;
                 if (depth > _depth[index])
                 {
                     _depth[index] = depth;
-                    _colour[index] = colour;
+                    colour ??= Shade(unitNormal);
+                    _colour[index] = colour.Value;
                 }
             }
         }
@@ -143,11 +167,7 @@ internal sealed class Canvas
     /// <summary>Screen x and y in samples (y down), and the depth 0 (farthest) to 1 (nearest) as z.</summary>
     private Vector3 ToScreen(Vector3 point)
     {
-        Vector3 view = _camera.ToView(point);
-        float x = ((view.X - _centre.X) * _scale) + (_size / 2f);
-        float y = (_size / 2f) - ((view.Y - _centre.Y) * _scale);
-        float depth = 1 - ((_nearest - view.Z) / _depthRange);
-        return new Vector3(x, y, depth);
+        return new Vector3(Vector3.Dot(point, _toScreenX), Vector3.Dot(point, _toScreenY), Vector3.Dot(point, _toDepth)) + _screenOffset;
     }
 
     /// <summary>
