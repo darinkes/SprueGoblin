@@ -22,8 +22,9 @@ public sealed class BuiltInAiSettingsTests : IDisposable
     }
 
     [Fact]
-    public async Task Download_MakesTheBuiltInZedeady_AndRemoveTakesItAway()
+    public async Task Download_MakesTheBuiltInAiReady_AndRemoveTakesItAway()
     {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "The built-in AI downloads a server for Windows only so far.");
         await using BuiltInAiService service = Service(s_card);
         using var viewModel = new BuiltInAiViewModel(service, new Always(true));
         Assert.Equal("NVIDIA GeForce RTX 2080 Ti · 11 GB", viewModel.CardText);

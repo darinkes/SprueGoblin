@@ -19,6 +19,7 @@ public sealed class BuiltInAiInstallerTests : IDisposable
     [Fact]
     public async Task Install_UnpacksTheServer_AndPlacesTheModel()
     {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "The built-in AI downloads a server for Windows only so far.");
         BuiltInAiInstaller installer = Installer();
         Assert.Null(installer.InstalledFiles());
         List<BuiltInAiProgress> progress = [];
