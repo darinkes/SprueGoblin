@@ -207,4 +207,16 @@
   <data name="TurnPartTooltip" xml:space="preserve">
     <value>Turn upright: for a part that lies on its back. Each click turns it a quarter; the file stays as it is.</value>
   </data>
+  <data name="AiExchangeHeading" xml:space="preserve">
+    <value>What the AI was asked</value>
+  </data>
+  <data name="AiExchangeNote" xml:space="preserve">
+    <value>The question and the answer as they were. If the AI got this kit wrong, copy them into a report. They contain folder and file names, so look them over first.</value>
+  </data>
+  <data name="CopyAiExchange" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="AiExchangeCopied" xml:space="preserve">
+    <value>Copied</value>
+  </data>
 </root>

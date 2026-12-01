@@ -681,6 +681,11 @@ public sealed class LibraryViewModelTests : IDisposable
         public void OpenWebPage(string url)
         {
         }
+
+        public Task CopyTextAsync(string text)
+        {
+            return Task.CompletedTask;
+        }
     }
 
     /// <summary>Remembers what it was asked to load instead of decoding pictures, which needs a UI platform.</summary>

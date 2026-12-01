@@ -207,4 +207,16 @@
   <data name="TurnPartTooltip" xml:space="preserve">
     <value>Aufrichten: für ein Teil, das auf dem Rücken liegt. Jeder Klick dreht es um eine Vierteldrehung, die Datei bleibt, wie sie ist.</value>
   </data>
+  <data name="AiExchangeHeading" xml:space="preserve">
+    <value>Was die KI gefragt wurde</value>
+  </data>
+  <data name="AiExchangeNote" xml:space="preserve">
+    <value>Frage und Antwort, wie sie waren. Liegt die KI bei diesem Kit daneben, kopier sie in eine Meldung. Beide enthalten Ordner- und Dateinamen, schau also vorher drüber.</value>
+  </data>
+  <data name="CopyAiExchange" xml:space="preserve">
+    <value>Kopieren</value>
+  </data>
+  <data name="AiExchangeCopied" xml:space="preserve">
+    <value>Kopiert</value>
+  </data>
 </root>

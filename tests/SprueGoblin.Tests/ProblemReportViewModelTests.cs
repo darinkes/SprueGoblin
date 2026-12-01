@@ -75,5 +75,10 @@ public sealed class ProblemReportViewModelTests
         {
             Opened.Add(url);
         }
+
+        public Task CopyTextAsync(string text)
+        {
+            return Task.CompletedTask;
+        }
     }
 }

@@ -497,7 +497,7 @@ Turntable preview (8 to 16 pre-rendered angles to scrub through), browsing
 inside ZIPs, a duplicate report, favourites, a "printed" log, German
 texts, an installer with auto-update (Velopack).
 
-## Step 6 — Reporting problems (in progress)
+## Step 6 — Reporting problems (done)
 
 Users report problems as GitHub issues, and an app without telemetry
 learns only what the issue says. Three parts, in this order:
@@ -538,8 +538,15 @@ while loading, each question to the model (the pictures by caption and
 size), and its reply with the answer laid out and the token counts and
 times. The file may then grow to 8 MB. This covers much of the third
 part for whoever reproduces a problem. The catalog copy is still worth
-having for a wrong answer that is noticed only later. Next: the AI's
-question and answer per kit.
+having for a wrong answer that is noticed only later.
+
+Done on 2026-12-01 with the third part: the catalog (schema 9) keeps
+each answer's question and the model's answer as it came, by the kit's
+content like the answer itself. The kit page shows them folded away
+under "What the AI was asked", with a Copy button that hands the text
+over for good, so it survives SprueGoblin closing. The issue form for
+wrong answers asks for that text. Answers from before have no question
+and show no such section.
 
 The log and the AI's questions hold folder names, kit titles and the
 answer guide. So nothing is sent by itself, the issue templates and the

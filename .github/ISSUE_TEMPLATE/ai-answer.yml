@@ -24,6 +24,14 @@ body:
     validations:
       required: true
   - type: textarea
+    id: exchange
+    attributes:
+      label: What the AI was asked
+      description: |
+        On the kit's page, open **What the AI was asked** under the AI description and click **Copy**, then paste it here. It lets us ask the same question again.
+        It contains the kit's folder and file names: look it over and remove anything you don't want to share.
+      render: text
+  - type: textarea
     id: guide
     attributes:
       label: Your answer guide

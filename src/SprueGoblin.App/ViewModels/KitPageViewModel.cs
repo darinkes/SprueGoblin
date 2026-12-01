@@ -187,7 +187,27 @@ public sealed partial class KitPageViewModel : ObservableObject
     /// <summary>What the AI said about the kit; null until it has been described.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasEnrichment), nameof(ShowsAi), nameof(AiFacts), nameof(AiDescription), nameof(AiTags), nameof(HasAiTags), nameof(AiNote), nameof(DescribeText), nameof(IsAnswerOutdated))]
+    [NotifyPropertyChangedFor(nameof(AiExchangeText), nameof(HasAiExchange))]
     public partial StoredEnrichment? Enrichment { get; set; }
+
+    /// <summary>What the AI was asked and what it answered, for a problem report; null for answers from before.</summary>
+    public string? AiExchangeText => Enrichment is { } stored ? AiExchange.ReportText(stored) : null;
+
+    public bool HasAiExchange => AiExchangeText is not null;
+
+    /// <summary>The exchange went onto the clipboard; the button says so until the answer changes.</summary>
+    [ObservableProperty]
+    public partial bool IsAiExchangeCopied { get; set; }
+
+    [RelayCommand]
+    private async Task CopyAiExchangeAsync()
+    {
+        if (AiExchangeText is { } text)
+        {
+            await _system.CopyTextAsync(text);
+            IsAiExchangeCopied = true;
+        }
+    }
 
     public bool HasEnrichment => Enrichment is not null;
 
@@ -500,6 +520,7 @@ public sealed partial class KitPageViewModel : ObservableObject
 
     partial void OnEnrichmentChanged(StoredEnrichment? value)
     {
+        IsAiExchangeCopied = false;
         IReadOnlyList<PartEnrichment> answered = value?.Enrichment.Parts ?? [];
         foreach (PartViewModel part in Parts)
         {

@@ -353,6 +353,42 @@ public sealed class KitPageViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task WhatTheAiWasAsked_IsShown_AndCanBeCopied()
+    {
+        _library.Add("cinder/Kit/a.stl", Cube());
+        KitPageViewModel page = await Open("Kit", queue: Queue(new FakeEnricher()));
+        Assert.False(page.HasAiExchange);
+
+        page.DescribeCommand.Execute(null);
+        await _queue!.WhenIdle();
+
+        Assert.True(page.HasAiExchange);
+        Assert.Contains("Question:\n", page.AiExchangeText, StringComparison.Ordinal);
+        Assert.Contains("Title: Kit", page.AiExchangeText, StringComparison.Ordinal);
+        Assert.False(page.IsAiExchangeCopied);
+
+        await page.CopyAiExchangeCommand.ExecuteAsync(null);
+
+        Assert.Equal(page.AiExchangeText, _system.Copied);
+        Assert.True(page.IsAiExchangeCopied);
+    }
+
+    [Fact]
+    public async Task AnAnswerFromBeforeTheQuestionsWereKept_ShowsNoQuestion()
+    {
+        _library.Add("cinder/Kit/a.stl", Cube());
+        KitPageViewModel page = await Open("Kit", queue: Queue(new FakeEnricher()));
+        var old = new KitEnrichment("Kiln", "Monster", "", "", [], IsNsfw: false, 0.5, []);
+        _catalog.SaveEnrichment(page.Kit.Id, "test", "old-model", old, DateTimeOffset.UnixEpoch);
+
+        page = new KitPageViewModel(_catalog, page.Kit.Id, _store, new NoImages(), _system, () => { }, _queue);
+
+        Assert.True(page.HasEnrichment);
+        Assert.False(page.HasAiExchange);
+        Assert.Null(page.AiExchangeText);
+    }
+
+    [Fact]
     public async Task AnAnswerToAnOlderQuestion_IsPointedOut_UntilDescribedAgain()
     {
         _library.Add("cinder/Kit/a.stl", Cube());
@@ -519,6 +555,14 @@ public sealed class KitPageViewModelTests : IDisposable
 
         public void OpenWebPage(string url)
         {
+        }
+
+        public string? Copied { get; private set; }
+
+        public Task CopyTextAsync(string text)
+        {
+            Copied = text;
+            return Task.CompletedTask;
         }
     }
 }

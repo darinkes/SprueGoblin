@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Input.Platform;
 using SprueGoblin.Core.Platform;
 
 namespace SprueGoblin.App.Services;
@@ -12,6 +13,9 @@ public interface ISystemActions
     void Reveal(string path);
 
     void OpenWebPage(string url);
+
+    /// <summary>Puts the text on the clipboard, to paste into a problem report.</summary>
+    Task CopyTextAsync(string text);
 }
 
 public sealed class SystemActions(AppServices services, Func<TopLevel?> topLevel) : ISystemActions
@@ -35,6 +39,19 @@ public sealed class SystemActions(AppServices services, Func<TopLevel?> topLevel
         if (topLevel() is { } top && Uri.TryCreate(url, UriKind.Absolute, out Uri? uri))
         {
             _ = top.Launcher.LaunchUriAsync(uri);
+        }
+    }
+
+    /// <summary>
+    /// The clipboard is the window's, through Avalonia, so it works the same on every system. Flushed, because on
+    /// Windows the text was gone once SprueGoblin closed, and a report is often written after that.
+    /// </summary>
+    public async Task CopyTextAsync(string text)
+    {
+        if (topLevel()?.Clipboard is { } clipboard)
+        {
+            await clipboard.SetTextAsync(text);
+            await clipboard.FlushAsync();
         }
     }
 }

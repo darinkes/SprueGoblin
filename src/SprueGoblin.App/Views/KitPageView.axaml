@@ -587,6 +587,29 @@
                     </StackPanel>
                   </Button>
                 </StackPanel>
+                <!-- The question and the answer as they were, folded away: only a problem report needs them. -->
+                <Expander Header="{x:Static res:KitStrings.AiExchangeHeading}" IsVisible="{Binding HasAiExchange}"
+                          HorizontalAlignment="Stretch" AutomationProperties.Name="{x:Static res:KitStrings.AiExchangeHeading}">
+                  <StackPanel Spacing="8">
+                    <TextBlock Classes="muted" Text="{x:Static res:KitStrings.AiExchangeNote}" TextWrapping="Wrap"
+                               FontSize="{StaticResource CaptionFontSize}" />
+                    <TextBox Text="{Binding AiExchangeText, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="320"
+                             FontFamily="{StaticResource MonoFontFamily}" FontSize="{StaticResource CaptionFontSize}"
+                             AutomationProperties.Name="{x:Static res:KitStrings.AiExchangeHeading}" />
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                      <Button Command="{Binding CopyAiExchangeCommand}" AutomationProperties.Name="{x:Static res:KitStrings.CopyAiExchange}">
+                        <StackPanel Classes="iconText">
+                          <ic:SymbolIcon Symbol="Copy" />
+                          <TextBlock Text="{x:Static res:KitStrings.CopyAiExchange}" />
+                        </StackPanel>
+                      </Button>
+                      <StackPanel Classes="iconText" IsVisible="{Binding IsAiExchangeCopied}" VerticalAlignment="Center">
+                        <ic:SymbolIcon Symbol="Checkmark" Foreground="{StaticResource GoblinGreenBrush}" />
+                        <TextBlock Classes="muted" Text="{x:Static res:KitStrings.AiExchangeCopied}" />
+                      </StackPanel>
+                    </StackPanel>
+                  </StackPanel>
+                </Expander>
                 <!-- Where the kit stands in the queue: a pill like the card's badge, and what it means. -->
                 <DockPanel IsVisible="{Binding IsInQueue}">
                   <Panel DockPanel.Dock="Left" Margin="0,0,8,0" VerticalAlignment="Top">
