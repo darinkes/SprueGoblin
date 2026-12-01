@@ -39,6 +39,12 @@ public sealed class AppSettings
     /// <summary>The library shows the details list instead of the grid of cards.</summary>
     public bool LibraryShowsDetails { get; set; }
 
+    /// <summary>Ask GitHub for a new version at every start. Copies not installed with Setup never ask.</summary>
+    public bool CheckForUpdates { get; set; } = true;
+
+    /// <summary>The user has seen the first-start notice about the update check, or changed the setting.</summary>
+    public bool UpdateCheckNoticeSeen { get; set; }
+
     /// <summary>Where the main window was when SprueGoblin closed. Null until the first exit: then it opens centred.</summary>
     public WindowPlacement? MainWindow { get; set; }
 }

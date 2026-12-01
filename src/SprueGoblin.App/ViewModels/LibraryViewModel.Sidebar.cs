@@ -24,6 +24,9 @@ public sealed partial class LibraryViewModel
 
     /// <summary>The user's answer guide, for the factions a faction can be merged into; null in tests that need none.</summary>
     public Func<AnswerGuide>? AnswerGuide { get; init; }
+
+    /// <summary>New versions: the first-start notice and the offer at the top of the library.</summary>
+    public UpdateViewModel? Updates { get; init; }
     private readonly HashSet<TagKind> _kindsShowingAll = [];
     private string _kitsSubtitle = "";
 

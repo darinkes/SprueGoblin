@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Available" xml:space="preserve">
+    <value>SprueGoblin {0} is available.</value>
+  </data>
+  <data name="DownloadAndRestart" xml:space="preserve">
+    <value>Download and restart</value>
+  </data>
+  <data name="Later" xml:space="preserve">
+    <value>Later</value>
+  </data>
+  <data name="RestartHint" xml:space="preserve">
+    <value>The AI is describing kits. After the restart its queue waits until you resume it.</value>
+  </data>
+  <data name="Checking" xml:space="preserve">
+    <value>Checking for updates…</value>
+  </data>
+  <data name="UpToDate" xml:space="preserve">
+    <value>You have the latest version.</value>
+  </data>
+  <data name="CheckFailed" xml:space="preserve">
+    <value>Couldn&apos;t check for updates: {0}</value>
+  </data>
+  <data name="DownloadFailed" xml:space="preserve">
+    <value>The download failed: {0}</value>
+  </data>
+  <data name="InstallFailed" xml:space="preserve">
+    <value>The update couldn&apos;t be installed: {0}</value>
+  </data>
+  <data name="CheckNotice" xml:space="preserve">
+    <value>SprueGoblin asks GitHub for new versions when it starts. Nothing about you or your library is sent, and you can turn this off any time in the settings.</value>
+  </data>
+  <data name="KeepChecking" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="TurnOffChecks" xml:space="preserve">
+    <value>Turn off</value>
+  </data>
+  <data name="Version" xml:space="preserve">
+    <value>SprueGoblin {0}</value>
+  </data>
+  <data name="Heading" xml:space="preserve">
+    <value>Updates</value>
+  </data>
+  <data name="CheckAtStartup" xml:space="preserve">
+    <value>Check for new versions at startup</value>
+  </data>
+  <data name="CheckNow" xml:space="preserve">
+    <value>Check now</value>
+  </data>
+  <data name="ReleasesPage" xml:space="preserve">
+    <value>New versions on GitHub</value>
+  </data>
+</root>

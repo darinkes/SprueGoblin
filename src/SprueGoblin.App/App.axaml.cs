@@ -8,6 +8,7 @@ using SprueGoblin.App.ViewModels;
 using SprueGoblin.App.Views;
 using SprueGoblin.Core;
 using SprueGoblin.Core.Platform;
+using SprueGoblin.Core.Updates;
 using SprueGoblin.Meshes;
 
 namespace SprueGoblin.App;
@@ -50,6 +51,15 @@ public partial class App : Application
             var system = new SystemActions(services, () => window);
             var folderPicker = new FolderPicker(() => window);
             var filePicker = new FilePicker(() => window);
+
+            // Only a copy installed with Setup asks GitHub, and only once the user has seen the notice about it.
+            var updates = new UpdateViewModel(
+                new VelopackUpdateService(() => services.Settings.CheckForUpdates),
+                services.Settings,
+                services.SaveSettings,
+                system.OpenWebPage,
+                () => services.Queue.IsRunning,
+                () => window.Close());
             LibraryViewModel CreateLibrary(IReadOnlyList<string> sources)
             {
                 return new LibraryViewModel(
@@ -67,6 +77,7 @@ public partial class App : Application
                     filePicker)
                 {
                     AnswerGuide = services.LoadAnswerGuide,
+                    Updates = updates,
                 };
             }
 
@@ -98,6 +109,7 @@ public partial class App : Application
                     services.BuiltInAi)
                 {
                     AnswerGuide = new AnswerGuideViewModel(services.Paths.AnswerGuidePath, services.Catalog, filePicker),
+                    Updates = updates,
                 };
             }
 
@@ -114,7 +126,11 @@ public partial class App : Application
             };
 
             // Scanning starts once the window shows, so the kits the catalog already knows appear at once.
-            window.Opened += (_, _) => viewModel.Library?.RefreshCommand.Execute(null);
+            window.Opened += (_, _) =>
+            {
+                viewModel.Library?.RefreshCommand.Execute(null);
+                _ = updates.CheckAtStartupAsync();
+            };
             window.Closing += async (_, e) =>
             {
                 // A scan, render or AI run still going would use the catalog after it is closed: stop them, wait

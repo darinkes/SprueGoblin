@@ -14,6 +14,9 @@ public sealed partial class TranslationTests
     /// <summary>Words both languages use alike; a German text equal to its English one must be one of these.</summary>
     private static readonly HashSet<string> s_sharedWords =
     [
+        "OK",
+        "SprueGoblin {0}",
+        "Updates",
         "Arm",
         "Base",
         "Bits",

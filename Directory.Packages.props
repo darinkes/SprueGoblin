@@ -12,6 +12,8 @@
     <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.15" />
     <!-- The version Avalonia ships; a different one would put two SkiaSharp builds in the app. -->
     <PackageVersion Include="SkiaSharp" Version="3.119.4" />
+    <!-- Installer and updates; vpk in tools/pack.ps1 and the release workflow must be the same version. -->
+    <PackageVersion Include="Velopack" Version="1.2.161" />
     <PackageVersion Include="xunit.v3" Version="4.0.3" />
   </ItemGroup>
 </Project>
