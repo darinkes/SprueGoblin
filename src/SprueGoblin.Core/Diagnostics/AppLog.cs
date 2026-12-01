@@ -2,6 +2,8 @@ namespace SprueGoblin.Core.Diagnostics;
 
 public enum LogLevel
 {
+    /// <summary>Only in a detailed log: what was exchanged with the AI and other bulky details.</summary>
+    Debug,
     Info,
     Warning,
     Error,
@@ -13,12 +15,23 @@ public enum LogLevel
 /// </summary>
 public interface IAppLog
 {
+    /// <summary>
+    /// The user turned on the detailed log: <see cref="LogLevel.Debug"/> entries are kept. Ask before building a
+    /// large debug entry, so a normal log costs nothing.
+    /// </summary>
+    bool IsDetailed { get; }
+
     /// <param name="area">What the entry is about, one word to search for: "Start", "Scan", "AI", "Crash".</param>
     void Write(LogLevel level, string area, string message, Exception? exception = null);
 }
 
 public static class AppLogExtensions
 {
+    public static void Debug(this IAppLog log, string area, string message)
+    {
+        log.Write(LogLevel.Debug, area, message);
+    }
+
     public static void Info(this IAppLog log, string area, string message)
     {
         log.Write(LogLevel.Info, area, message);
@@ -43,6 +56,8 @@ public sealed class NullAppLog : IAppLog
     private NullAppLog()
     {
     }
+
+    public bool IsDetailed => false;
 
     public void Write(LogLevel level, string area, string message, Exception? exception = null)
     {

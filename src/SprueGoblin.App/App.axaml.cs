@@ -45,6 +45,7 @@ public partial class App : Application
                 SessionLibraryFolder = GetArgument(args, "--folder"),
             };
             var updateService = new VelopackUpdateService(() => services.Settings.CheckForUpdates);
+            log.Detailed = services.Settings.DetailedLog;
             log.Info("Start", StartEntry.Describe(
                 updateService.CurrentVersion,
                 updateService.CanUpdate,
@@ -53,6 +54,18 @@ public partial class App : Application
                 services.Settings,
                 services.BuiltInAi.IsInstalled,
                 services.EffectiveSources.Count));
+            if (log.Detailed)
+            {
+                log.Info("Log", "Detailed: the AI's questions and replies are logged too");
+            }
+
+            void SetDetailedLog(bool detailed)
+            {
+                services.Settings.DetailedLog = detailed;
+                services.SaveSettings();
+                log.Detailed = detailed;
+                log.Info("Log", detailed ? "Detailed log switched on" : "Detailed log switched off");
+            }
 
             var window = new MainWindow();
             var placement = new WindowPlacementKeeper(window);
@@ -123,7 +136,7 @@ public partial class App : Application
                 {
                     AnswerGuide = new AnswerGuideViewModel(services.Paths.AnswerGuidePath, services.Catalog, filePicker),
                     Updates = updates,
-                    ProblemReport = new ProblemReportViewModel(NewIssueLink, log.Path, system),
+                    ProblemReport = new ProblemReportViewModel(NewIssueLink, log.Path, system, log.Detailed, SetDetailedLog),
                 };
             }
 

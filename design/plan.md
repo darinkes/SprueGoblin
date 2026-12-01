@@ -532,7 +532,14 @@ The report button is done too: Settings › General › Report a problem
 opens the bug form (`.github/ISSUE_TEMPLATE/bug.yml`) with version,
 system, graphics card and AI filled in from the link's query. An own
 server is named by its model only, since its address may be a computer
-in the user's network. Next: the AI's question and answer per kit.
+in the user's network. A "Detailed log" switch on the same card adds
+DEBUG entries: the built-in server's start command and its last lines
+while loading, each question to the model (the pictures by caption and
+size), and its reply with the answer laid out and the token counts and
+times. The file may then grow to 8 MB. This covers much of the third
+part for whoever reproduces a problem. The catalog copy is still worth
+having for a wrong answer that is noticed only later. Next: the AI's
+question and answer per kit.
 
 The log and the AI's questions hold folder names, kit titles and the
 answer guide. So nothing is sent by itself, the issue templates and the

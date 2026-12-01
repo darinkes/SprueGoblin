@@ -106,8 +106,8 @@ public sealed class BuiltInAiService : IAsyncDisposable
 
         // The draft heads take 0.4 GB more; a 10 GB card is full without them.
         LlamaServerFiles chosen = Card is { MemoryGigabytes: >= DraftVideoMemoryGigabytes } ? files : files with { Draft = null };
-        _host ??= new LlamaServerHost(chosen, _http);
-        return new BuiltInEnricher(_host, _http);
+        _host ??= new LlamaServerHost(chosen, _http, log: _log);
+        return new BuiltInEnricher(_host, _http, _log);
     }
 
     public async ValueTask DisposeAsync()

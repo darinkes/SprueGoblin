@@ -7,6 +7,8 @@ internal sealed class RecordingLog : IAppLog
 {
     private readonly List<Entry> _entries = [];
 
+    public bool IsDetailed { get; set; }
+
     public IReadOnlyList<Entry> Entries
     {
         get

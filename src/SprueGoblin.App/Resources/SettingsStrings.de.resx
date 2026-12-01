@@ -323,4 +323,7 @@ Uhrwerkritter | UR</value>
   <data name="ShowLog" xml:space="preserve">
     <value>Log zeigen</value>
   </data>
+  <data name="DetailedLog" xml:space="preserve">
+    <value>Ausführliches Log: auch festhalten, was an die KI geht und was sie antwortet</value>
+  </data>
 </root>

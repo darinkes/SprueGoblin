@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using SprueGoblin.Core.Diagnostics;
 using SprueGoblin.Core.Enrichment;
 using SprueGoblin.Core.Scanning;
 using SprueGoblin.Enrichment;
@@ -46,6 +47,55 @@ public sealed class OpenAiCompatibleEnricherTests
         JsonElement content = root.GetProperty("messages")[0].GetProperty("content");
         Assert.Contains("Title: Squad", content[0].GetProperty("text").GetString(), StringComparison.Ordinal);
         Assert.Equal("data:image/webp;base64,AQID", content[1].GetProperty("image_url").GetProperty("url").GetString());
+    }
+
+    [Fact]
+    public async Task ADetailedLog_GetsTheQuestionAndTheReply_WithoutThePicturesData()
+    {
+        var log = new RecordingLog { IsDetailed = true };
+        var enricher = new OpenAiCompatibleEnricher(new HttpClient(new FakeHandler(Reply(GoodContent))), s_options, log);
+
+        await enricher.EnrichAsync(s_request, CancellationToken.None);
+
+        Assert.All(log.Entries, entry => Assert.Equal((LogLevel.Debug, "AI"), (entry.Level, entry.Area)));
+        Assert.Equal(2, log.Entries.Count);
+        string question = log.Entries[0].Message;
+        Assert.StartsWith("""Kit 1 "Squad": question to qwen3.5:35b-a3b at http://laptop:11434/v1/chat/completions""", question, StringComparison.Ordinal);
+        Assert.Contains("Title: Squad", question, StringComparison.Ordinal);
+        Assert.Contains("- Part 1, soldier.stl, from four sides (image/webp, 3 bytes)", question, StringComparison.Ordinal);
+        Assert.Contains("Answer schema:", question, StringComparison.Ordinal);
+        Assert.DoesNotContain("AQID", question, StringComparison.Ordinal);
+        string reply = log.Entries[1].Message;
+        Assert.Matches("""^Kit 1 "Squad": reply after \d+\.\d s, HTTP 200""", reply);
+
+        // The answer on its own, laid out, so it reads without the escapes it has inside the reply.
+        Assert.Contains("The model's answer:\n{\n  \"faction\": \"Dusk Guard\",", reply, StringComparison.Ordinal);
+        Assert.Contains("The server's reply:\n{\n  \"choices\"", reply, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ADetailedLog_GetsTheWholeReply_WhenTheServerSaysNo()
+    {
+        var log = new RecordingLog { IsDetailed = true };
+        string refusal = "{\"error\":\"" + new string('x', 400) + " the end\"}";
+        var response = new HttpResponseMessage(HttpStatusCode.BadRequest) { Content = new StringContent(refusal) };
+        var enricher = new OpenAiCompatibleEnricher(new HttpClient(new FakeHandler(response)), s_options, log);
+
+        await Assert.ThrowsAsync<EnrichmentException>(() => enricher.EnrichAsync(s_request, CancellationToken.None));
+
+        Assert.Contains("HTTP 400", log.Entries[^1].Message, StringComparison.Ordinal);
+        Assert.Contains("the end", log.Entries[^1].Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ANormalLog_GetsNoneOfIt()
+    {
+        var log = new RecordingLog();
+        var enricher = new OpenAiCompatibleEnricher(new HttpClient(new FakeHandler(Reply(GoodContent))), s_options, log);
+
+        await enricher.EnrichAsync(s_request, CancellationToken.None);
+
+        Assert.Empty(log.Entries);
     }
 
     [Fact]

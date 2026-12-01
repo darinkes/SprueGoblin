@@ -108,7 +108,7 @@ public sealed class AppServices : IDisposable
             return null;
         }
 
-        var enricher = new OpenAiCompatibleEnricher(_http.Value, new OpenAiCompatibleOptions(endpoint, Settings.AiModel.Trim(), ApiKey: null));
+        var enricher = new OpenAiCompatibleEnricher(_http.Value, new OpenAiCompatibleOptions(endpoint, Settings.AiModel.Trim(), ApiKey: null), Log);
         return new EnrichmentRunner(Catalog, enricher, OpenAiCompatibleProvider, BuildEnrichmentRequest, Log);
     }
 

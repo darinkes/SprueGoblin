@@ -1,3 +1,4 @@
+using SprueGoblin.Core.Diagnostics;
 using SprueGoblin.Core.Enrichment;
 
 namespace SprueGoblin.Enrichment.BuiltIn;
@@ -6,7 +7,7 @@ namespace SprueGoblin.Enrichment.BuiltIn;
 /// The built-in AI: starts llama.cpp's server when a kit is to be described and asks it like any server with
 /// OpenAI's API, so prompt, schema and answers are the same as with Ollama.
 /// </summary>
-public sealed class BuiltInEnricher(LlamaServerHost host, HttpClient http) : IKitEnricher
+public sealed class BuiltInEnricher(LlamaServerHost host, HttpClient http, IAppLog? log = null) : IKitEnricher
 {
     private OpenAiCompatibleEnricher? _enricher;
     private Uri? _endpoint;
@@ -37,7 +38,7 @@ public sealed class BuiltInEnricher(LlamaServerHost host, HttpClient http) : IKi
         {
             _endpoint = endpoint;
             _apiKey = host.ApiKey;
-            _enricher = new OpenAiCompatibleEnricher(http, new OpenAiCompatibleOptions(endpoint, ModelName, host.ApiKey));
+            _enricher = new OpenAiCompatibleEnricher(http, new OpenAiCompatibleOptions(endpoint, ModelName, host.ApiKey), log);
         }
 
         return _enricher;

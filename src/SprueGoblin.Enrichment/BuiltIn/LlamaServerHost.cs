@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using SprueGoblin.Core.Diagnostics;
 using SprueGoblin.Core.Enrichment;
 using SprueGoblin.Enrichment.Resources;
 
@@ -46,24 +47,28 @@ public sealed class LlamaServerHost : IAsyncDisposable
     private readonly TimeSpan _pollInterval;
     private readonly TimeSpan _idleTimeout;
     private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly IAppLog _log;
     private IServerProcess? _process;
     private Uri? _endpoint;
     private ITimer? _idleTimer;
 
     /// <param name="start">Starts the program; <see cref="StartProcess"/> outside of tests.</param>
     /// <param name="idleTimeout">How long the server may sit without work before it is stopped; 5 minutes by default.</param>
+    /// <param name="log">Gets each start; a detailed log also the command and what the server said while loading.</param>
     public LlamaServerHost(
         LlamaServerFiles files,
         HttpClient http,
         Func<ProcessStartInfo, IServerProcess>? start = null,
         TimeSpan? pollInterval = null,
-        TimeSpan? idleTimeout = null)
+        TimeSpan? idleTimeout = null,
+        IAppLog? log = null)
     {
         _files = files;
         _http = http;
         _start = start ?? StartProcess;
         _pollInterval = pollInterval ?? TimeSpan.FromMilliseconds(500);
         _idleTimeout = idleTimeout ?? TimeSpan.FromMinutes(5);
+        _log = log ?? NullAppLog.Instance;
     }
 
     public bool IsRunning => _process is { HasExited: false };
@@ -134,10 +139,26 @@ public sealed class LlamaServerHost : IAsyncDisposable
             StopProcess();
             int port = FreePort();
             ApiKey = Convert.ToHexStringLower(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16));
-            _process = _start(StartInfo(_files, port, ApiKey));
+            ProcessStartInfo startInfo = StartInfo(_files, port, ApiKey);
+            if (_log.IsDetailed)
+            {
+                // The key is new at every start and of no use in a report.
+                IEnumerable<string> shown = startInfo.ArgumentList.Select(argument => argument == ApiKey ? "(key)" : argument);
+                _log.Debug("AI", $"Built-in AI: starting {startInfo.FileName} {string.Join(' ', shown)}");
+            }
+
+            var starting = Stopwatch.StartNew();
+            _process = _start(startInfo);
             var root = new Uri($"http://127.0.0.1:{port}/");
             await WaitUntilReadyAsync(_process, root, cancellationToken);
             _endpoint = new Uri(root, "v1/");
+            string seconds = starting.Elapsed.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture);
+            _log.Info("AI", $"Built-in AI: server ready after {seconds} s{(_files.Draft is null ? ", without draft heads" : "")}");
+            if (_log.IsDetailed)
+            {
+                _log.Debug("AI", $"Built-in AI: the server's last lines while loading:\n{_process.RecentOutput}");
+            }
+
             return _endpoint;
         }
         catch (Exception e) when (e is not EnrichmentException and not OperationCanceledException)

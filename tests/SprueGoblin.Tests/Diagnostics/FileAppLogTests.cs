@@ -63,6 +63,33 @@ public sealed class FileAppLogTests
     }
 
     [Fact]
+    public void DebugEntries_AreLeftOut_UnlessTheLogIsDetailed()
+    {
+        using var folder = new TemporaryFolder();
+        var log = new FileAppLog(folder.Path, time: new FixedTime(s_noon));
+
+        log.Debug("AI", "left out");
+        log.Detailed = true;
+        log.Debug("AI", "written");
+
+        Assert.Equal("2026-12-01 12:30:05.120  DEBUG  AI  written\n", ReadLog(folder));
+        Assert.True(log.IsDetailed);
+    }
+
+    [Fact]
+    public void ADetailedLog_GrowsLargerBeforeItMovesToTheOlderFile()
+    {
+        using var folder = new TemporaryFolder();
+        var log = new FileAppLog(folder.Path, maximumBytes: 100, detailedMaximumBytes: 1000, time: new FixedTime(s_noon)) { Detailed = true };
+
+        log.Debug("AI", "first, long enough to fill most of a normal file");
+        log.Debug("AI", "second, long enough to fill most of a normal file");
+
+        Assert.Contains("first", ReadLog(folder), StringComparison.Ordinal);
+        Assert.False(File.Exists(folder.Combine(Path.Combine("logs", "SprueGoblin.1.log"))));
+    }
+
+    [Fact]
     public void ALogThatCannotBeWritten_DoesNotDisturbTheApp()
     {
         using var folder = new TemporaryFolder();

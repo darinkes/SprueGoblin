@@ -324,4 +324,7 @@ Clockwork Knights | CK</value>
   <data name="ShowLog" xml:space="preserve">
     <value>Show the log</value>
   </data>
+  <data name="DetailedLog" xml:space="preserve">
+    <value>Detailed log: also write down what is sent to the AI and what it answers</value>
+  </data>
 </root>

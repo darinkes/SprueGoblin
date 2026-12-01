@@ -46,12 +46,17 @@ public sealed class EnrichmentRunner(
         }
 
         catalog.SaveEnrichment(kitId, provider, enricher.ModelName, answer, DateTimeOffset.UtcNow);
-        _log.Info("AI", $"{KitName(request)}: answered by {enricher.ModelName} in {Seconds(asked.Elapsed)}, {request.Pictures.Count} pictures");
+        _log.Info("AI", $"{KitName(request)}: answered by {enricher.ModelName} in {Seconds(asked.Elapsed)}, {Pictures(request.Pictures.Count)}");
     }
 
     private static string KitName(EnrichmentRequest request)
     {
         return $"Kit {request.KitId} \"{request.Title}\"";
+    }
+
+    private static string Pictures(int count)
+    {
+        return count == 1 ? "1 picture" : $"{count} pictures";
     }
 
     private static string Seconds(TimeSpan elapsed)

@@ -1,7 +1,10 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Net.Http.Headers;
 using System.Text;
+using System.Text.Encodings.Web;
 using System.Text.Json;
+using SprueGoblin.Core.Diagnostics;
 using SprueGoblin.Core.Enrichment;
 using SprueGoblin.Enrichment.Resources;
 
@@ -56,8 +59,11 @@ public sealed record OpenAiCompatibleOptions(
 /// itself. Pictures go in as data URLs, the answer is held to <see cref="EnrichmentPrompt.AnswerSchema"/>.
 /// </summary>
 /// <param name="http">A client without a timeout of its own, see <see cref="CreateHttpClient"/>.</param>
-public sealed class OpenAiCompatibleEnricher(HttpClient http, OpenAiCompatibleOptions options) : IKitEnricher
+/// <param name="log">A detailed log gets each question (without the pictures' data) and the server's whole reply.</param>
+public sealed class OpenAiCompatibleEnricher(HttpClient http, OpenAiCompatibleOptions options, IAppLog? log = null) : IKitEnricher
 {
+    private readonly IAppLog _log = log ?? NullAppLog.Instance;
+
     public string ModelName => options.Model;
 
     /// <summary>
@@ -77,12 +83,97 @@ public sealed class OpenAiCompatibleEnricher(HttpClient http, OpenAiCompatibleOp
         cancellationToken.ThrowIfCancellationRequested();
         if (await IsOllamaAsync(cancellationToken))
         {
-            string ollamaAnswer = await PostAsync(new Uri(ServerRoot, "api/chat"), OllamaRequestBody(request), cancellationToken);
+            string ollamaAnswer = await PostAsync(new Uri(ServerRoot, "api/chat"), OllamaRequestBody(request), request, cancellationToken);
             return EnrichmentPrompt.ReadAnswer(ReadOllamaContent(ollamaAnswer), request);
         }
 
-        string body = await PostAsync(new Uri(options.Endpoint, "chat/completions"), RequestBody(request), cancellationToken);
+        string body = await PostAsync(new Uri(options.Endpoint, "chat/completions"), RequestBody(request), request, cancellationToken);
         return EnrichmentPrompt.ReadAnswer(ReadContent(body), request);
+    }
+
+    private static string KitName(EnrichmentRequest request)
+    {
+        return $"Kit {request.KitId} \"{request.Title}\"";
+    }
+
+    /// <summary>What the model is asked, as text: the pictures by caption and size, since their data is no use in a log.</summary>
+    private void LogQuestion(Uri url, EnrichmentRequest request)
+    {
+        var question = new StringBuilder();
+        question.Append(CultureInfo.InvariantCulture, $"{KitName(request)}: question to {options.Model} at {url}\n");
+        question.Append(EnrichmentPrompt.Build(request).TrimEnd()).Append("\n\nPictures:\n");
+        foreach (EnrichmentPicture picture in request.Pictures)
+        {
+            question.Append(CultureInfo.InvariantCulture, $"- {picture.Caption} ({picture.MediaType}, {picture.Content.Length} bytes)\n");
+        }
+
+        question.Append("\nAnswer schema:\n").Append(Indented(EnrichmentPrompt.AnswerSchema(request.Guide)));
+        _log.Debug("AI", question.ToString());
+    }
+
+    /// <summary>The model's answer laid out to read, then the server's whole reply with its token counts and times.</summary>
+    private void LogReply(EnrichmentRequest request, TimeSpan elapsed, int status, string body)
+    {
+        string seconds = elapsed.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture);
+        var reply = new StringBuilder();
+        reply.Append(CultureInfo.InvariantCulture, $"{KitName(request)}: reply after {seconds} s, HTTP {status}\n");
+        if (AnswerIn(body) is { } answer)
+        {
+            reply.Append("The model's answer:\n").Append(Indented(answer)).Append("\n\nThe server's reply:\n");
+        }
+
+        reply.Append(Indented(body));
+        _log.Debug("AI", reply.ToString());
+    }
+
+    /// <summary>The answer's text in an OpenAI or Ollama reply; null in anything else, such as an error.</summary>
+    private static string? AnswerIn(string body)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(body);
+            JsonElement root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+            {
+                return null;
+            }
+
+            if (root.TryGetProperty("choices", out JsonElement choices) && choices.ValueKind == JsonValueKind.Array && choices.GetArrayLength() > 0)
+            {
+                root = choices[0];
+            }
+
+            return root.TryGetProperty("message", out JsonElement message)
+                && message.ValueKind == JsonValueKind.Object
+                && message.TryGetProperty("content", out JsonElement content)
+                && content.ValueKind == JsonValueKind.String
+                ? content.GetString()
+                : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>JSON laid out to read, letters like "ä" as they are; anything else as it came.</summary>
+    private static string Indented(string json)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            using var stream = new MemoryStream();
+            using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true, NewLine = "\n", Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))
+            {
+                document.WriteTo(writer);
+            }
+
+            return Encoding.UTF8.GetString(stream.ToArray());
+        }
+        catch (JsonException)
+        {
+            return json;
+        }
     }
 
     /// <summary>The server's address without "/v1/", where Ollama's own API lives.</summary>
@@ -133,8 +224,13 @@ public sealed class OpenAiCompatibleEnricher(HttpClient http, OpenAiCompatibleOp
     }
 
     /// <summary>Sends a request and returns the answer's body; failures become <see cref="EnrichmentException"/>.</summary>
-    private async Task<string> PostAsync(Uri url, byte[] requestBody, CancellationToken cancellationToken)
+    private async Task<string> PostAsync(Uri url, byte[] requestBody, EnrichmentRequest request, CancellationToken cancellationToken)
     {
+        if (_log.IsDetailed)
+        {
+            LogQuestion(url, request);
+        }
+
         using var message = new HttpRequestMessage(HttpMethod.Post, url)
         {
             Content = new ByteArrayContent(requestBody) { Headers = { ContentType = new MediaTypeHeaderValue("application/json") } },
@@ -147,10 +243,16 @@ public sealed class OpenAiCompatibleEnricher(HttpClient http, OpenAiCompatibleOp
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(options.Timeout));
         string body;
+        var asked = Stopwatch.StartNew();
         try
         {
             using HttpResponseMessage response = await http.SendAsync(message, timeout.Token);
             body = await response.Content.ReadAsStringAsync(timeout.Token);
+            if (_log.IsDetailed)
+            {
+                LogReply(request, asked.Elapsed, (int)response.StatusCode, body);
+            }
+
             if (!response.IsSuccessStatusCode)
             {
                 throw new EnrichmentException(Format(EnrichmentStrings.ServerAnswered, (int)response.StatusCode, Shorten(body)));

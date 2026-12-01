@@ -41,6 +41,20 @@ public sealed class ProblemReportViewModelTests
         Assert.Equal(["/data/logs/SprueGoblin.log"], system.Revealed);
     }
 
+    [Fact]
+    public void TheDetailedLog_StartsAsSaved_AndASwitchIsPassedOn()
+    {
+        List<bool> switched = [];
+        var viewModel = new ProblemReportViewModel(() => s_issue, "/data/logs/SprueGoblin.log", new RecordingSystem(), detailedLog: true, switched.Add);
+
+        Assert.True(viewModel.DetailedLog);
+        Assert.Empty(switched);
+
+        viewModel.DetailedLog = false;
+
+        Assert.Equal([false], switched);
+    }
+
     private sealed class RecordingSystem : ISystemActions
     {
         public List<string> Opened { get; } = [];

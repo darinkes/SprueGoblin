@@ -45,6 +45,9 @@ public sealed class AppSettings
     /// <summary>The user has seen the first-start notice about the update check, or changed the setting.</summary>
     public bool UpdateCheckNoticeSeen { get; set; }
 
+    /// <summary>The log also keeps what is sent to the AI and what it answers, for a problem report.</summary>
+    public bool DetailedLog { get; set; }
+
     /// <summary>Where the main window was when SprueGoblin closed. Null until the first exit: then it opens centred.</summary>
     public WindowPlacement? MainWindow { get; set; }
 }

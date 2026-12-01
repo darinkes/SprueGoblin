@@ -353,6 +353,9 @@
                   </StackPanel>
                 </Button>
               </StackPanel>
+              <CheckBox IsChecked="{Binding DetailedLog}" AutomationProperties.Name="{x:Static res:SettingsStrings.DetailedLog}">
+                <TextBlock Text="{x:Static res:SettingsStrings.DetailedLog}" TextWrapping="Wrap" />
+              </CheckBox>
             </StackPanel>
           </Border>
         </StackPanel>

@@ -213,6 +213,9 @@ the details, the German style guide and the glossary.
 - The log is the exception: its entries are English in every language,
   with invariant numbers, so a report from any user reads the same. Write
   them through `IAppLog` with a one-word area ("Scan", "AI", "Crash").
+  Bulky details (the AI's questions and replies) are `Debug` entries,
+  written only while the user has the detailed log on; check
+  `IsDetailed` before building one.
 - Write the German, don't translate it: "du", short, natural for German
   hobbyists, keeping the English words they use (Kit, Slicer, Supports,
   Tags). `TranslationTests` catch a missing German text, other
