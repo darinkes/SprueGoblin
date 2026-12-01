@@ -53,10 +53,24 @@ public static class AnswerGuideSuggestions
     public static string FolderName(string folder)
     {
         string[] words = folder.Split([' ', '_', '-'], StringSplitOptions.RemoveEmptyEntries);
+        if (IsWrittenAsName(folder))
+        {
+            return string.Join(' ', words);
+        }
+
         return string.Join(' ', words.Select(Capitalised));
     }
 
-    /// <summary>Lower-case words get a capital; "GW" or "McKay" are left as written.</summary>
+    /// <summary>
+    /// Whether the user already wrote the folder name as a name, with spaces and capitals: "Heroes of the Vale"
+    /// keeps its small "of" and "the" then.
+    /// </summary>
+    private static bool IsWrittenAsName(string folder)
+    {
+        return folder.Contains(' ') && folder.Any(char.IsUpper);
+    }
+
+    /// <summary>Lower-case words get a capital; "XL" or "McKay" are left as written.</summary>
     private static string Capitalised(string word)
     {
         bool isLowerCase = word.All(character => !char.IsUpper(character));

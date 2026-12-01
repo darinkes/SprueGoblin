@@ -35,7 +35,10 @@ public sealed class AnswerGuideSuggestionsTests
     [InlineData("clockwork_legion", "Clockwork Legion")]
     [InlineData("goblin-warband", "Goblin Warband")]
     [InlineData("Free  Cities", "Free Cities")]
-    [InlineData("the_GW_bits", "The GW Bits")]
+    [InlineData("the_XL_bits", "The XL Bits")]
+    [InlineData("Heroes of the Vale", "Heroes of the Vale")]
+    [InlineData("Treasure and Trinkets", "Treasure and Trinkets")]
+    [InlineData("heroes of the vale", "Heroes Of The Vale")]
     public void FolderName_ReadsLikeAName(string folder, string expected)
     {
         Assert.Equal(expected, AnswerGuideSuggestions.FolderName(folder));
