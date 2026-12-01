@@ -102,6 +102,13 @@ public static class AnswerGuideText
         string unitTypes = MergeSection(current.UnitTypes, imported.UnitTypes, EntryName, ref added);
         string units = MergeSection(current.Units, imported.Units, EntryName, ref added);
         string notes = MergeSection(current.Notes, imported.Notes, line => line, ref added);
+
+        // Comments alone are no reason to touch the user's guide.
+        if (added == 0)
+        {
+            return (current, 0);
+        }
+
         return (new AnswerGuideSections(factions, unitTypes, units, notes), added);
     }
 
@@ -137,25 +144,38 @@ public static class AnswerGuideText
         File.Move(temporary, path, overwrite: true);
     }
 
+    /// <summary>The user's text as they wrote it, blank lines and all, with the imported lines that are new after it.</summary>
     private static string MergeSection(string current, string imported, Func<string, string> keyOf, ref int added)
     {
-        List<string> lines = [.. current.Split('\n').Where(line => line.Trim().Length > 0)];
-        HashSet<string> keys = new(lines.Select(line => keyOf(line.Trim())), StringComparer.OrdinalIgnoreCase);
-        foreach (string line in imported.Split('\n').Select(line => line.Trim()).Where(line => line.Length > 0))
+        HashSet<string> keys = new(NonBlankLines(current).Select(keyOf), StringComparer.OrdinalIgnoreCase);
+        List<string> newLines = [];
+        foreach (string line in NonBlankLines(imported))
         {
             if (!keys.Add(keyOf(line)))
             {
                 continue;
             }
 
-            lines.Add(line);
+            newLines.Add(line);
             if (!line.StartsWith('#'))
             {
                 added++;
             }
         }
 
-        return string.Join('\n', lines);
+        if (newLines.Count == 0)
+        {
+            return current;
+        }
+
+        string kept = current.TrimEnd();
+        string appended = string.Join('\n', newLines);
+        return kept.Length == 0 ? appended : $"{kept}\n{appended}";
+    }
+
+    private static IEnumerable<string> NonBlankLines(string section)
+    {
+        return section.Split('\n').Select(line => line.Trim()).Where(line => line.Length > 0);
     }
 
     /// <summary>What names an entry: "Clockwork Legion" in "Clockwork Legion | CL", "Steam Walker" in "Steam Walker = Vehicle".</summary>

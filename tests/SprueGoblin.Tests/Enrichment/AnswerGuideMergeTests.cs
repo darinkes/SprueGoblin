@@ -51,6 +51,29 @@ public sealed class AnswerGuideMergeTests
     }
 
     [Fact]
+    public void TheUsersOwnLines_StayAsWritten_BlankLinesIncluded()
+    {
+        var current = new AnswerGuideSections("Goblin Warband", "", "", "Bases are 32 mm.\n\nPaint the moss green.");
+        var imported = new AnswerGuideSections("Clockwork Legion", "", "", "Banners count as bits.");
+
+        (AnswerGuideSections merged, _) = AnswerGuideText.Merge(current, imported);
+
+        Assert.Equal("Bases are 32 mm.\n\nPaint the moss green.\nBanners count as bits.", merged.Notes);
+    }
+
+    [Fact]
+    public void AFileWithNothingNew_ChangesNothing()
+    {
+        var current = new AnswerGuideSections("Goblin Warband\n\nClockwork Legion", "", "", "Bases are 32 mm.\n\nMore notes.");
+        var imported = new AnswerGuideSections("# Older armies\nClockwork Legion", "", "", "");
+
+        (AnswerGuideSections merged, int added) = AnswerGuideText.Merge(current, imported);
+
+        Assert.Equal(current, merged);
+        Assert.Equal(0, added);
+    }
+
+    [Fact]
     public void Notes_AreComparedAsWholeLines()
     {
         var current = new AnswerGuideSections("", "", "", "Bases are 32 mm.");
