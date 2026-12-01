@@ -1,0 +1,22 @@
+# Warhammer: The Old World factions for SprueGoblin's AI guide: import it in Settings > AI guide > Import..., then save.
+# An unofficial list. SprueGoblin is not affiliated with or endorsed by Games Workshop; the names are theirs.
+# Lines starting with # are comments. Add short names after a bar if you like: Space Marines | SM
+
+[Factions]
+Beastmen Brayherds
+Dwarfen Mountain Holds
+Empire of Man
+High Elf Realms
+Kingdom of Bretonnia
+Orc & Goblin Tribes
+Tomb Kings of Khemri
+Warriors of Chaos
+Wood Elf Realms
+# Legacy armies (free Legacy army lists)
+Chaos Dwarfs
+Daemons of Chaos
+Dark Elves
+Lizardmen
+Ogre Kingdoms
+Skaven
+Vampire Counts

@@ -1,0 +1,29 @@
+# Warhammer Age of Sigmar factions for SprueGoblin's AI guide: import it in Settings > AI guide > Import..., then save.
+# An unofficial list. SprueGoblin is not affiliated with or endorsed by Games Workshop; the names are theirs.
+# Lines starting with # are comments. Add short names after a bar if you like: Space Marines | SM
+
+[Factions]
+Beasts of Chaos
+Blades of Khorne
+Cities of Sigmar
+Daughters of Khaine
+Disciples of Tzeentch
+Flesh-eater Courts
+Fyreslayers
+Gloomspite Gitz
+Hedonites of Slaanesh
+Idoneth Deepkin
+Kharadron Overlords
+Lumineth Realm-lords
+Maggotkin of Nurgle
+Nighthaunt
+Ogor Mawtribes
+Orruk Warclans
+Ossiarch Bonereapers
+Seraphon
+Skaven
+Slaves to Darkness
+Sons of Behemat
+Soulblight Gravelords
+Stormcast Eternals
+Sylvaneth

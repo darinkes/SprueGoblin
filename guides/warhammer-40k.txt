@@ -1,0 +1,37 @@
+# Warhammer 40,000 factions for SprueGoblin's AI guide: import it in Settings > AI guide > Import..., then save.
+# An unofficial list. SprueGoblin is not affiliated with or endorsed by Games Workshop; the names are theirs.
+# Lines starting with # are comments. Add short names after a bar if you like: Space Marines | SM
+
+[Factions]
+Adepta Sororitas
+Adeptus Custodes
+Adeptus Mechanicus
+Aeldari
+Astra Militarum
+Black Templars
+Blood Angels
+Chaos Daemons
+Chaos Daemons (Khorne)
+Chaos Daemons (Nurgle)
+Chaos Daemons (Slaanesh)
+Chaos Daemons (Tzeentch)
+Chaos Knights
+Chaos Space Marines
+Dark Angels
+Death Guard
+Deathwatch
+Drukhari
+Emperor's Children
+Genestealer Cults
+Grey Knights
+Imperial Agents
+Imperial Knights
+Leagues of Votann
+Necrons
+Orks
+Space Marines
+Space Wolves
+T'au Empire
+Thousand Sons
+Tyranids
+World Eaters
