@@ -205,6 +205,11 @@ a:hover {
   font-size: 14px;
 }
 
+/* Once the hero is one column, the note under the buttons would otherwise run the full width. */
+.actions + .note {
+  max-width: 68ch;
+}
+
 /* Sections */
 
 section {
@@ -314,9 +319,10 @@ section h2 {
 
 /* Text pages (privacy policy, terms) */
 
+/* A 760-pixel column; the side padding is the container's gutter, so phones keep a margin too. */
 .document {
-  max-width: 760px;
-  padding: 24px 0 64px;
+  max-width: calc(760px + 48px);
+  padding: 24px 24px 64px;
 }
 
 .document h1 {
@@ -400,6 +406,13 @@ section h2 {
   font-size: 13px;
 }
 
+/* Without room beside the container, the badge would reach past the window's left edge. */
+@media (max-width: 1260px) {
+  .hero-badge {
+    left: -20px;
+  }
+}
+
 @media (max-width: 760px) {
   .hero {
     padding-top: 24px;
@@ -432,8 +445,16 @@ section h2 {
   }
 }
 
-/* The credit under the screenshot keeps clear of the mascot badge in its lower left corner. */
+/* The credit under the screenshot keeps clear of the mascot badge in its lower left corner, also when it
+   wraps on a phone. */
 .hero-shot figcaption {
   margin-top: 14px;
+  padding-left: 96px;
   text-align: right;
+}
+
+@media (max-width: 760px) {
+  .hero-shot figcaption {
+    padding-left: 72px;
+  }
 }
