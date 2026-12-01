@@ -54,6 +54,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly CatalogDatabase? _catalog;
     private readonly IConfirmDialog? _confirm;
 
+    /// <summary>The factions, unit types and notes for the AI; null where nothing needs it.</summary>
+    public AnswerGuideViewModel? AnswerGuide { get; init; }
+
     /// <param name="defaultSlicer">Where Bambu Studio was found in its usual place; null when it was not.</param>
     /// <param name="sessionFolder">The model folder given with --folder for this session, if any.</param>
     /// <param name="systemLanguage">The system's display language; English when not given.</param>

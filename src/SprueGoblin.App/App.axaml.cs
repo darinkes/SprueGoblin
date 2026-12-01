@@ -64,7 +64,10 @@ public partial class App : Application
                     services.Settings,
                     services.SaveSources,
                     folderPicker,
-                    filePicker);
+                    filePicker)
+                {
+                    AnswerGuide = services.LoadAnswerGuide,
+                };
             }
 
             // A new language needs a restart: closing goes through the usual clean-up first, and the new instance
@@ -92,7 +95,10 @@ public partial class App : Application
                     services.Catalog,
                     new ConfirmDialog(() => window),
                     services.AiProbe,
-                    services.BuiltInAi);
+                    services.BuiltInAi)
+                {
+                    AnswerGuide = new AnswerGuideViewModel(services.Paths.AnswerGuidePath, services.Catalog, filePicker),
+                };
             }
 
             var viewModel = new MainWindowViewModel(services.EffectiveSources, CreateLibrary, CreateSettings, services.ApplySettings);

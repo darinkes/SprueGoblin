@@ -205,4 +205,37 @@
   <data name="AiChoiceServerHint" xml:space="preserve">
     <value>Ollama, LM Studio or another server with OpenAI's API, on this or another computer.</value>
   </data>
+  <data name="GuideSaved" xml:space="preserve">
+    <value>Saved. The AI uses it from the next kit on.</value>
+  </data>
+  <data name="GuideSaveFailed" xml:space="preserve">
+    <value>Couldn&apos;t save: {0}</value>
+  </data>
+  <data name="GuideImportTitle" xml:space="preserve">
+    <value>Import factions and notes for the AI</value>
+  </data>
+  <data name="GuideExportTitle" xml:space="preserve">
+    <value>Export factions and notes for the AI</value>
+  </data>
+  <data name="GuideImported" xml:space="preserve">
+    <value>Imported. Look it over, then save.</value>
+  </data>
+  <data name="GuideExported" xml:space="preserve">
+    <value>Exported.</value>
+  </data>
+  <data name="GuideFileFailed" xml:space="preserve">
+    <value>Couldn&apos;t read or write the file: {0}</value>
+  </data>
+  <data name="SuggestionFromFolderOne" xml:space="preserve">
+    <value>Folder · 1 kit</value>
+  </data>
+  <data name="SuggestionFromFolder" xml:space="preserve">
+    <value>Folder · {0} kits</value>
+  </data>
+  <data name="SuggestionFromAiOne" xml:space="preserve">
+    <value>AI · 1 kit</value>
+  </data>
+  <data name="SuggestionFromAi" xml:space="preserve">
+    <value>AI · {0} kits</value>
+  </data>
 </root>

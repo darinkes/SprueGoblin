@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SprueGoblin.App.Resources;
 using SprueGoblin.Core.Catalog;
+using SprueGoblin.Core.Enrichment;
 
 namespace SprueGoblin.App.ViewModels;
 
@@ -20,6 +21,9 @@ public sealed partial class LibraryViewModel
     ];
 
     private readonly List<KitTag> _activeTags = [];
+
+    /// <summary>The user's answer guide, for the factions a faction can be merged into; null in tests that need none.</summary>
+    public Func<AnswerGuide>? AnswerGuide { get; init; }
     private readonly HashSet<TagKind> _kindsShowingAll = [];
     private string _kitsSubtitle = "";
 
@@ -133,15 +137,16 @@ public sealed partial class LibraryViewModel
         ReadUserTagTones();
         IReadOnlyList<TagCount> counts = _catalog.GetTagCounts(query);
         ILookup<TagKind, TagCount> byKind = counts.ToLookup(count => count.Kind);
+        IReadOnlyList<string> factions = FactionNames(byKind[TagKind.Faction]);
         List<TagGroupViewModel> groups = [];
         foreach (TagKind kind in s_tagKindOrder)
         {
-            List<TagViewModel> tags = [.. byKind[kind].Select(count => TagFor(count.Kind, count.Name, count.Count))];
+            List<TagViewModel> tags = [.. byKind[kind].Select(count => TagFor(count.Kind, count.Name, count.Count, factions))];
 
             // An active tag no kit in view has any more still shows, so it can be turned off.
             foreach (KitTag active in _activeTags.Where(tag => tag.Kind == kind && !tags.Any(shown => shown.Tag == tag)))
             {
-                tags.Add(TagFor(active.Kind, active.Name, 0));
+                tags.Add(TagFor(active.Kind, active.Name, 0, factions));
             }
 
             if (tags.Count > 0)
@@ -163,11 +168,38 @@ public sealed partial class LibraryViewModel
         OnPropertyChanged(nameof(PageSubtitle));
     }
 
-    private TagViewModel TagFor(TagKind kind, string name, int count)
+    /// <param name="factions">The factions a faction tag can be merged into; see <see cref="FactionNames"/>.</param>
+    private TagViewModel TagFor(TagKind kind, string name, int count, IReadOnlyList<string> factions)
     {
         var tag = new KitTag(kind, name);
         TagTone? tone = kind == TagKind.UserTag ? UserTagTone(name) : null;
-        return new TagViewModel(tag, count, _activeTags.Contains(tag), ToggleTag, tone);
+        IReadOnlyList<MergeTargetViewModel> mergeTargets = kind == TagKind.Faction
+            ? [.. factions.Where(other => !string.Equals(other, name, StringComparison.OrdinalIgnoreCase)).Select(other => new MergeTargetViewModel(other, () => MergeFaction(name, other)))]
+            : [];
+        return new TagViewModel(tag, count, _activeTags.Contains(tag), ToggleTag, tone) { MergeTargets = mergeTargets };
+    }
+
+    /// <summary>
+    /// The factions of the kits in view and those of the user's list, which no kit may have yet: "Goblins" can then be
+    /// merged into the listed name.
+    /// </summary>
+    private IReadOnlyList<string> FactionNames(IEnumerable<TagCount> inView)
+    {
+        IEnumerable<string> listed = AnswerGuide?.Invoke().Factions ?? [];
+        return [.. inView.Select(count => count.Name).Concat(listed).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)];
+    }
+
+    /// <summary>Corrects every kit of one faction to another; an active filter of the old name follows.</summary>
+    public void MergeFaction(string from, string to)
+    {
+        _catalog.MergeFaction(from, to);
+        var old = new KitTag(TagKind.Faction, from);
+        if (_activeTags.Remove(old))
+        {
+            _activeTags.Add(new KitTag(TagKind.Faction, to));
+        }
+
+        ShowKits();
     }
 
     private void RememberShowAll(TagKind kind, bool isShowingAll)

@@ -54,6 +54,30 @@ public sealed class AnswerGuideTests
     }
 
     [Fact]
+    public void Split_GivesEachSectionsLines_AndJoinPutsThemBack()
+    {
+        // The settings page edits one section at a time; the user's comments stay where they wrote them.
+        AnswerGuideSections sections = AnswerGuideText.Split(GuideText);
+
+        Assert.Equal("Goblin Warband | GW, Gobbos\nClockwork Legion\nFree Cities | FC", sections.Factions);
+        Assert.Equal("Infantry\nMonster\nVehicle\nBits", sections.UnitTypes);
+        Assert.Equal("Brass Behemoth = Monster\n*Walker = Vehicle\nMire Hag* = Monster", sections.Units);
+        Assert.StartsWith("Goblins of the moon tribes", sections.Notes, StringComparison.Ordinal);
+
+        AnswerGuide again = AnswerGuideText.Parse(AnswerGuideText.Join(sections with { Factions = sections.Factions + "\n# A comment\nLizard Kings" }));
+
+        Assert.Equal(["Goblin Warband", "Clockwork Legion", "Free Cities", "Lizard Kings"], again.Factions);
+        Assert.Equal(["Infantry", "Monster", "Vehicle", "Bits"], again.UnitTypes);
+        Assert.Equal(3, again.ProxyUnitTypes.Count);
+    }
+
+    [Fact]
+    public void AnEmptyUnitTypeSection_MeansTheDefaultOnes()
+    {
+        Assert.Equal(AnswerGuide.DefaultUnitTypes, AnswerGuideText.Parse("[Unit types]\n\n[Factions]\nGoblin Warband").UnitTypes);
+    }
+
+    [Fact]
     public void AnEmptyFile_HasNoFactions_AndTheDefaultUnitTypes()
     {
         AnswerGuide guide = AnswerGuideText.Parse("");

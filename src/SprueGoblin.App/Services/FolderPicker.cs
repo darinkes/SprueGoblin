@@ -20,9 +20,42 @@ public interface IFilePicker
     Task<IReadOnlyList<string>> PickModelFilesAsync(string title);
 }
 
-/// <summary>The system's file picker, from the window's storage provider.</summary>
-public sealed class FilePicker(Func<TopLevel?> topLevel) : IFilePicker
+/// <summary>Lets the user pick a text file to read or a place to save one; null when they cancel.</summary>
+public interface ITextFilePicker
 {
+    Task<string?> PickTextFileAsync(string title);
+
+    Task<string?> PickSaveTextFileAsync(string title, string suggestedName);
+}
+
+/// <summary>The system's file picker, from the window's storage provider.</summary>
+public sealed class FilePicker(Func<TopLevel?> topLevel) : IFilePicker, ITextFilePicker
+{
+    private static readonly FilePickerFileType s_text = new("Text") { Patterns = ["*.txt"] };
+
+    public async Task<string?> PickTextFileAsync(string title)
+    {
+        IReadOnlyList<string> files = await PickAsync(title, allowMultiple: false, s_text);
+        return files.Count > 0 ? files[0] : null;
+    }
+
+    public async Task<string?> PickSaveTextFileAsync(string title, string suggestedName)
+    {
+        if (topLevel() is not { } top)
+        {
+            return null;
+        }
+
+        IStorageFile? file = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = title,
+            SuggestedFileName = suggestedName,
+            DefaultExtension = "txt",
+            FileTypeChoices = [s_text],
+        });
+        return file?.TryGetLocalPath();
+    }
+
     public async Task<string?> PickFileAsync(string title)
     {
         IReadOnlyList<string> files = await PickAsync(title, allowMultiple: false, filter: null);

@@ -55,6 +55,14 @@ public sealed partial class TagViewModel(KitTag tag, int count, bool isActive, A
     /// <summary>The colour: the one the user chose for their own tag, else the kind's.</summary>
     public TagTone Tone { get; } = tone ?? ToneOf(tag);
 
+    /// <summary>
+    /// For a faction in the sidebar: the factions it can be merged into, so two spellings of one army become one
+    /// filter. Empty for every other tag.
+    /// </summary>
+    public IReadOnlyList<MergeTargetViewModel> MergeTargets { get; init; } = [];
+
+    public bool CanMerge => MergeTargets.Count > 0;
+
     public static string DisplayName(KitTag tag)
     {
         return (tag.Kind, tag.Name) switch
@@ -115,6 +123,18 @@ public sealed partial class TagViewModel(KitTag tag, int count, bool isActive, A
     private static string RoleName(string role)
     {
         return Enum.TryParse(role, out PartRole parsed) ? PartViewModel.RoleText(parsed) ?? role : role;
+    }
+}
+
+/// <summary>A faction another one can be merged into; the command corrects every kit of the other one to it.</summary>
+public sealed partial class MergeTargetViewModel(string name, Action merge)
+{
+    public string Name { get; } = name;
+
+    [RelayCommand]
+    private void Merge()
+    {
+        merge();
     }
 }
 

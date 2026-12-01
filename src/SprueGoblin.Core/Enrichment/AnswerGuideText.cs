@@ -2,6 +2,9 @@ using System.Text;
 
 namespace SprueGoblin.Core.Enrichment;
 
+/// <summary>The lines of each section of an answer guide file, as the user wrote them, comments included.</summary>
+public sealed record AnswerGuideSections(string Factions, string UnitTypes, string Units, string Notes);
+
 /// <summary>
 /// The answer guide as a plain text file, easy to edit, keep and share:
 /// <code>
@@ -15,8 +18,7 @@ namespace SprueGoblin.Core.Enrichment;
 /// [Notes for the AI]
 /// Free text, added to the question as it is.
 /// </code>
-/// Lines starting with "#" are comments, except in the notes. Without a [Unit types] section the default unit types
-/// apply.
+/// Lines starting with "#" are comments, except in the notes. Without unit types the default ones apply.
 /// </summary>
 public static class AnswerGuideText
 {
@@ -25,95 +27,79 @@ public static class AnswerGuideText
     private const string StandsInForSection = "[Stands in for]";
     private const string NotesSection = "[Notes for the AI]";
 
+    private const string Header = """
+        # What SprueGoblin's AI chooses from and knows about your games. Lines starting with # are comments.
+        # Factions: one per line, short names players write for it after a bar: Goblin Warband | GW, Gobbos
+        # Stands in for: a unit and its unit type; * stands for any text: *Walker = Vehicle
+        """;
+
     public static AnswerGuide Parse(string text)
     {
-        List<FactionEntry> factions = [];
-        List<string>? unitTypes = null;
+        AnswerGuideSections sections = Split(text);
+        List<FactionEntry> factions = [.. Entries(sections.Factions).Select(ReadFaction)];
+        List<string> unitTypes = [.. Entries(sections.UnitTypes)];
         Dictionary<string, string> proxyUnitTypes = new(StringComparer.OrdinalIgnoreCase);
-        List<string> notes = [];
-        string section = "";
+        foreach (string line in Entries(sections.Units))
+        {
+            AddUnit(proxyUnitTypes, line);
+        }
+
+        IReadOnlyList<string> types = unitTypes.Count > 0 ? unitTypes : AnswerGuide.DefaultUnitTypes;
+        return new AnswerGuide(factions, types, proxyUnitTypes, sections.Notes);
+    }
+
+    /// <summary>Each section's lines; what stands before the first section and in unknown ones is left out.</summary>
+    public static AnswerGuideSections Split(string text)
+    {
+        Dictionary<string, List<string>> lines = new(StringComparer.OrdinalIgnoreCase)
+        {
+            [FactionsSection] = [],
+            [UnitTypesSection] = [],
+            [StandsInForSection] = [],
+            [NotesSection] = [],
+        };
+        List<string>? current = null;
         foreach (string rawLine in text.ReplaceLineEndings("\n").Split('\n'))
         {
             string line = rawLine.Trim();
             if (IsSectionHeader(line))
             {
-                section = line;
-                if (section.Equals(UnitTypesSection, StringComparison.OrdinalIgnoreCase))
-                {
-                    unitTypes ??= [];
-                }
-
+                current = lines.GetValueOrDefault(line);
                 continue;
             }
 
-            if (section.Equals(NotesSection, StringComparison.OrdinalIgnoreCase))
-            {
-                notes.Add(rawLine.TrimEnd());
-                continue;
-            }
-
-            if (line.Length == 0 || line.StartsWith('#'))
-            {
-                continue;
-            }
-
-            if (section.Equals(FactionsSection, StringComparison.OrdinalIgnoreCase))
-            {
-                factions.Add(ReadFaction(line));
-            }
-            else if (section.Equals(UnitTypesSection, StringComparison.OrdinalIgnoreCase))
-            {
-                unitTypes!.Add(line);
-            }
-            else if (section.Equals(StandsInForSection, StringComparison.OrdinalIgnoreCase))
-            {
-                AddUnit(proxyUnitTypes, line);
-            }
+            current?.Add(rawLine.TrimEnd());
         }
 
-        return new AnswerGuide(factions, unitTypes ?? [.. AnswerGuide.DefaultUnitTypes], proxyUnitTypes, string.Join('\n', notes).Trim('\n'));
+        return new AnswerGuideSections(
+            Section(lines[FactionsSection]),
+            Section(lines[UnitTypesSection]),
+            Section(lines[StandsInForSection]),
+            Section(lines[NotesSection]));
+    }
+
+    /// <summary>The whole file from its sections, with a few lines at the top that explain it.</summary>
+    public static string Join(AnswerGuideSections sections)
+    {
+        var text = new StringBuilder();
+        text.Append(Header).Append("\n\n");
+        AppendSection(text, FactionsSection, sections.Factions);
+        AppendSection(text, UnitTypesSection, sections.UnitTypes);
+        AppendSection(text, StandsInForSection, sections.Units);
+        AppendSection(text, NotesSection, sections.Notes);
+        return text.ToString();
     }
 
     public static string Format(AnswerGuide guide)
     {
-        var text = new StringBuilder();
-        text.Append("""
-            # What SprueGoblin's AI chooses from and knows about your games. Lines starting with # are comments.
-            # Factions: one per line, short names players write for it after a bar: Goblin Warband | GW, Gobbos
-            # Stands in for: a unit and its unit type; * stands for any text: *Walker = Vehicle
-
-            """);
-        text.Append('\n').Append(FactionsSection).Append('\n');
-        foreach (FactionEntry faction in guide.FactionEntries)
-        {
-            text.Append(faction.Name);
-            if (faction.ShortNames.Count > 0)
-            {
-                text.Append(" | ").Append(string.Join(", ", faction.ShortNames));
-            }
-
-            text.Append('\n');
-        }
-
-        text.Append('\n').Append(UnitTypesSection).Append('\n');
-        foreach (string unitType in guide.UnitTypes)
-        {
-            text.Append(unitType).Append('\n');
-        }
-
-        text.Append('\n').Append(StandsInForSection).Append('\n');
-        foreach ((string unit, string unitType) in guide.ProxyUnitTypes)
-        {
-            text.Append(unit).Append(" = ").Append(unitType).Append('\n');
-        }
-
-        text.Append('\n').Append(NotesSection).Append('\n');
-        if (guide.Notes.Length > 0)
-        {
-            text.Append(guide.Notes).Append('\n');
-        }
-
-        return text.ToString();
+        IEnumerable<string> factions = guide.FactionEntries.Select(faction =>
+            faction.ShortNames.Count > 0 ? $"{faction.Name} | {string.Join(", ", faction.ShortNames)}" : faction.Name);
+        IEnumerable<string> units = guide.ProxyUnitTypes.Select(unit => $"{unit.Key} = {unit.Value}");
+        return Join(new AnswerGuideSections(
+            string.Join('\n', factions),
+            string.Join('\n', guide.UnitTypes),
+            string.Join('\n', units),
+            guide.Notes));
     }
 
     /// <summary>The user's guide; a guide without factions when there is no file yet.</summary>
@@ -122,18 +108,46 @@ public static class AnswerGuideText
         return File.Exists(path) ? Parse(File.ReadAllText(path)) : AnswerGuide.Empty;
     }
 
-    /// <summary>Written to a temporary file first, so a crash never leaves half a guide.</summary>
     public static void Save(string path, AnswerGuide guide)
+    {
+        Save(path, Format(guide));
+    }
+
+    /// <summary>Written to a temporary file first, so a crash never leaves half a guide.</summary>
+    public static void Save(string path, string text)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         string temporary = path + ".tmp";
-        File.WriteAllText(temporary, Format(guide));
+        File.WriteAllText(temporary, text);
         File.Move(temporary, path, overwrite: true);
     }
 
     private static bool IsSectionHeader(string line)
     {
         return line is [_, _, ..] && line[0] == '[' && line[^1] == ']';
+    }
+
+    /// <summary>A section's text without the blank lines around it.</summary>
+    private static string Section(List<string> lines)
+    {
+        return string.Join('\n', lines).Trim('\n');
+    }
+
+    /// <summary>The section's entries: its lines without blank ones and comments.</summary>
+    private static IEnumerable<string> Entries(string section)
+    {
+        return section.Split('\n').Select(line => line.Trim()).Where(line => line.Length > 0 && !line.StartsWith('#'));
+    }
+
+    private static void AppendSection(StringBuilder text, string header, string lines)
+    {
+        text.Append(header).Append('\n');
+        if (lines.Trim().Length > 0)
+        {
+            text.Append(lines.Trim('\n')).Append('\n');
+        }
+
+        text.Append('\n');
     }
 
     private static FactionEntry ReadFaction(string line)
