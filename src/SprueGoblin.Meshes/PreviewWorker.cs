@@ -26,9 +26,22 @@ public sealed class PreviewWorker(
 {
     private const int ProgressInterval = 10;
 
-    // Rendering is mostly reading and arithmetic; past a few at once the disk is the limit, and each render
-    // holds about 50 MB of buffers.
-    private readonly int _parallelism = parallelism ?? Math.Clamp(Environment.ProcessorCount / 2, 1, 4);
+    // What one render may hold at its peak: about 55 MB of canvases, the outlines of one view and, for a big OBJ,
+    // its list of vertices.
+    private const long MemoryPerRender = 150L * 1024 * 1024;
+
+    private readonly int _parallelism = parallelism ?? DefaultParallelism(Environment.ProcessorCount, GC.GetGCMemoryInfo().TotalAvailableMemoryBytes);
+
+    /// <summary>
+    /// One render per processor thread but one, for the app itself, and no more than fit into a quarter of the
+    /// memory. Rendering is arithmetic, not disk: on a 24-thread CPU with an NVMe disk the whole library took
+    /// 5:05 with 4 at a time, 2:00 with 16 and 1:40 with 24.
+    /// </summary>
+    public static int DefaultParallelism(int processorCount, long availableMemoryBytes)
+    {
+        long fitting = availableMemoryBytes / 4 / MemoryPerRender;
+        return (int)Math.Max(1, Math.Min(processorCount - 1, fitting));
+    }
 
     /// <param name="first">Fingerprints to render before the rest, such as the parts shown as kit covers.</param>
     /// <param name="rendered">Called on a worker thread with each fingerprint whose preview was just saved.</param>
@@ -41,9 +54,11 @@ public sealed class PreviewWorker(
         cancellationToken.ThrowIfCancellationRequested();
         var stopwatch = Stopwatch.StartNew();
         HashSet<string> firstSet = [.. first ?? []];
+        // The biggest first, so the end of a run doesn't wait on one huge file while the other threads idle.
         PreviewCandidate[] pending = [.. catalog.GetPreviewCandidates()
             .Where(NeedsRendering)
-            .OrderBy(candidate => firstSet.Contains(candidate.Fingerprint) ? 0 : 1)];
+            .OrderBy(candidate => firstSet.Contains(candidate.Fingerprint) ? 0 : 1)
+            .ThenByDescending(candidate => candidate.Size)];
         if (pending.Length > 0)
         {
             progress?.Report(new PreviewProgress(0, pending.Length));
@@ -105,6 +120,24 @@ public sealed class PreviewWorker(
     private MeshFacts? TryRender(PreviewCandidate candidate, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+
+        // With every core rendering, the window and whatever else runs on the computer still come first. The
+        // thread belongs to the pool, so it gets its priority back afterwards.
+        Thread thread = Thread.CurrentThread;
+        ThreadPriority priority = thread.Priority;
+        thread.Priority = ThreadPriority.BelowNormal;
+        try
+        {
+            return Render(candidate, cancellationToken);
+        }
+        finally
+        {
+            thread.Priority = priority;
+        }
+    }
+
+    private MeshFacts? Render(PreviewCandidate candidate, CancellationToken cancellationToken)
+    {
         try
         {
             Preview preview = PreviewRenderer.Render(MeshFile.Open(candidate.Path, candidate.Kind), mainSize, sheetCellSize, cancellationToken);

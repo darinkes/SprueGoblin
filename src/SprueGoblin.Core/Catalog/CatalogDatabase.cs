@@ -550,7 +550,7 @@ public sealed partial class CatalogDatabase : IDisposable
         {
             using SqliteCommand command = _connection.CreateCommand();
             command.CommandText = $"""
-                SELECT f.fingerprint, r.path, f.path, f.kind, p.renderer_version, p.error IS NOT NULL
+                SELECT f.fingerprint, r.path, f.path, f.kind, p.renderer_version, p.error IS NOT NULL, f.size
                 FROM files f
                 JOIN roots r ON r.id = f.root_id
                 LEFT JOIN mesh_previews p ON p.fingerprint = f.fingerprint
@@ -568,7 +568,8 @@ public sealed partial class CatalogDatabase : IDisposable
                     Path: LibraryLayout.FullPath(reader.GetString(1), reader.GetString(2)),
                     Kind: Enum.Parse<FileKind>(reader.GetString(3)),
                     RendererVersion: reader.IsDBNull(4) ? null : reader.GetInt32(4),
-                    HasFailed: reader.GetInt64(5) != 0));
+                    HasFailed: reader.GetInt64(5) != 0,
+                    Size: reader.GetInt64(6)));
             }
 
             return candidates;

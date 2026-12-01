@@ -12,4 +12,5 @@ public sealed record MeshFacts(long TriangleCount, Vector3 Minimum, Vector3 Maxi
 /// <summary>A distinct mesh content that may need a preview, with one file that has it.</summary>
 /// <param name="RendererVersion">The renderer version of the stored preview or error; null if there is none.</param>
 /// <param name="HasFailed">True when that renderer version could not read the mesh.</param>
-public sealed record PreviewCandidate(string Fingerprint, string Path, Scanning.FileKind Kind, int? RendererVersion, bool HasFailed);
+/// <param name="Size">The file's size in bytes; the biggest are rendered first.</param>
+public sealed record PreviewCandidate(string Fingerprint, string Path, Scanning.FileKind Kind, int? RendererVersion, bool HasFailed, long Size);

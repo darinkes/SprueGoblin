@@ -161,6 +161,35 @@ public sealed class PreviewWorkerTests : IDisposable
     }
 
     [Fact]
+    public async Task Run_RendersTheBiggestMeshesFirst_AfterTheGivenOnes()
+    {
+        // A huge mesh started last would keep one core busy while the others wait.
+        Triangle[] cube = [.. Shapes.Cube(10).Triangles()];
+        _library.Add("cinder/A/cube.stl", MeshFiles.BinaryStl(cube))
+            .Add("cinder/B/big.stl", MeshFiles.BinaryStl([.. Enumerable.Repeat(cube, 50).SelectMany(triangles => triangles)]))
+            .Add("cinder/C/pyramid.stl", MeshFiles.BinaryStl([.. Shapes.Pyramid(10).Triangles()]));
+        await Scan();
+        string pyramid = FingerprintOf("cinder/C/pyramid.stl");
+        List<string> order = [];
+        var worker = new PreviewWorker(_catalog, _store, mainSize: 64, sheetCellSize: 48, parallelism: 1);
+
+        await worker.RunAsync(progress: null, CancellationToken.None, first: [pyramid], rendered: order.Add);
+
+        Assert.Equal([pyramid, FingerprintOf("cinder/B/big.stl"), FingerprintOf("cinder/A/cube.stl")], order);
+    }
+
+    [Theory]
+    [InlineData(24, 32, 23)]
+    [InlineData(8, 16, 7)]
+    [InlineData(2, 8, 1)]
+    [InlineData(1, 8, 1)]
+    [InlineData(32, 2, 3)]
+    public void Parallelism_LeavesOneThreadFree_AndFitsTheMemory(int processors, int memoryGigabytes, int expected)
+    {
+        Assert.Equal(expected, PreviewWorker.DefaultParallelism(processors, memoryGigabytes * 1024L * 1024 * 1024));
+    }
+
+    [Fact]
     public void Store_SavesAtomically()
     {
         _store.Save("abc123", ImageCodec.EncodeWebP(new RgbaImage(4, 4)), ImageCodec.EncodeWebP(new RgbaImage(8, 8)));

@@ -111,6 +111,7 @@ public sealed class RealLibraryTests(ITestOutputHelper output)
     /// <summary>
     /// Scans the library into a temporary catalog and renders every part's preview into SPRUEGOBLIN_RENDER_OUTPUT,
     /// as the app will; prints the totals, the failures and the size of the pictures.
+    /// SPRUEGOBLIN_RENDER_PARALLELISM sets how many meshes are rendered at once, for measuring.
     /// </summary>
     [Fact(Explicit = true)]
     public async Task RenderPreviews_EveryPart()
@@ -122,9 +123,11 @@ public sealed class RealLibraryTests(ITestOutputHelper output)
         await new LibraryScanner(catalog).ScanAsync(LibraryFolder, progress: null, CancellationToken.None);
         var store = new PreviewStore(Path.Combine(outputFolder, "thumbnails"));
 
-        PreviewRunReport report = await new PreviewWorker(catalog, store).RunAsync(progress: null, CancellationToken.None);
+        int? parallelism = int.TryParse(Environment.GetEnvironmentVariable("SPRUEGOBLIN_RENDER_PARALLELISM"), out int count) ? count : null;
 
-        output.WriteLine($"{report}");
+        PreviewRunReport report = await new PreviewWorker(catalog, store, parallelism: parallelism).RunAsync(progress: null, CancellationToken.None);
+
+        output.WriteLine($"{report}, {parallelism?.ToString() ?? "default"} at a time");
         output.WriteLine($"{report.Triangles / Math.Max(report.Elapsed.TotalSeconds, 1):N0} triangles per second");
         long bytes = Directory.EnumerateFiles(Path.Combine(outputFolder, "thumbnails"), "*.webp", SearchOption.AllDirectories).Sum(path => new FileInfo(path).Length);
         output.WriteLine($"pictures: {bytes / 1024 / 1024} MB");
