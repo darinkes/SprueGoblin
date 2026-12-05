@@ -54,7 +54,7 @@ public static class ImageCodec
     {
         try
         {
-            using FileStream stream = Core.Scanning.LibraryFiles.OpenRead(path);
+            using Stream stream = Core.Scanning.LibraryFiles.OpenSeekable(path);
             using var original = SKBitmap.Decode(stream);
             if (original is null)
             {
@@ -66,7 +66,7 @@ public static class ImageCodec
             using SKBitmap resized = scale < 1 ? original.Resize(size, new SKSamplingOptions(SKCubicResampler.Mitchell)) : original.Copy();
             return OnWhiteAsJpeg(resized, quality);
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException)
         {
             return null;
         }

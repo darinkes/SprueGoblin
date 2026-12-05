@@ -88,6 +88,19 @@ public static class FileClassifier
         return Classify(stream, Path.GetFileName(path));
     }
 
+    /// <summary>How many first bytes <see cref="ClassifyStart"/> needs to tell every kind it can tell.</summary>
+    public const int StartLength = ObjProbeLength;
+
+    /// <summary>
+    /// Classifies a file from its first bytes and its length, for files that can only be read front to back, as
+    /// those inside a ZIP archive. A 3MF needs its whole archive, so inside an archive it counts as an attachment.
+    /// </summary>
+    public static FileClassification ClassifyStart(byte[] start, long length, string fileName)
+    {
+        using var stream = new StartOfFile(start, length);
+        return Classify(stream, fileName);
+    }
+
     /// <summary>Classifies the content of a seekable stream; <paramref name="fileName"/> only chooses the STL and OBJ checks.</summary>
     public static FileClassification Classify(Stream stream, string fileName)
     {
@@ -212,5 +225,63 @@ public static class FileClassifier
         byte[] buffer = new byte[maximumLength];
         int read = stream.ReadAtLeast(buffer, buffer.Length, throwOnEndOfStream: false);
         return Encoding.Latin1.GetString(buffer, 0, read);
+    }
+
+    /// <summary>The first bytes of a file standing in for all of it: it reports the whole length, and ends early.</summary>
+    private sealed class StartOfFile(byte[] start, long length) : Stream
+    {
+        private long _position;
+
+        public override bool CanRead => true;
+
+        public override bool CanSeek => true;
+
+        public override bool CanWrite => false;
+
+        public override long Length => length;
+
+        public override long Position
+        {
+            get => _position;
+            set => _position = value;
+        }
+
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            if (_position >= start.Length)
+            {
+                return 0;
+            }
+
+            int read = (int)Math.Min(count, start.Length - _position);
+            Array.Copy(start, _position, buffer, offset, read);
+            _position += read;
+            return read;
+        }
+
+        public override long Seek(long offset, SeekOrigin origin)
+        {
+            _position = origin switch
+            {
+                SeekOrigin.Begin => offset,
+                SeekOrigin.Current => _position + offset,
+                _ => length + offset,
+            };
+            return _position;
+        }
+
+        public override void Flush()
+        {
+        }
+
+        public override void SetLength(long value)
+        {
+            throw new NotSupportedException();
+        }
+
+        public override void Write(byte[] buffer, int offset, int count)
+        {
+            throw new NotSupportedException();
+        }
     }
 }

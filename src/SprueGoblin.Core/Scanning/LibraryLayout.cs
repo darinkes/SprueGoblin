@@ -114,18 +114,28 @@ public static class LibraryLayout
 
     /// <summary>
     /// Every loose model file becomes a kit; loose files with the same name and another extension (a picture,
-    /// a slicer project) join it, the first such kit only, since a file belongs to one kit. Other loose files
-    /// belong to no kit.
+    /// a slicer project) join it, the first such kit only, since a file belongs to one kit. A loose ZIP archive
+    /// with models in it is a kit too, holding everything listed from it. Other loose files belong to no kit.
     /// </summary>
     public static IReadOnlyList<KitLocation> LooseKits(IReadOnlyList<LibraryFile> looseFiles)
     {
-        ILookup<(string Folder, string Stem), string> companionsByName = looseFiles
+        List<KitLocation> kits = [];
+        Dictionary<string, List<string>> archiveKits = ArchiveKits(looseFiles);
+        foreach ((string archive, List<string> entries) in archiveKits)
+        {
+            kits.Add(new KitLocation(FolderOf(archive), archive, IsLooseFile: true, [archive, .. entries]));
+        }
+
+        // What an archive kit holds is not a loose file of its own any more.
+        LibraryFile[] plainFiles = [.. looseFiles.Where(file =>
+            !LibraryArchives.TrySplit(file.RelativePath, out _, out _) && !archiveKits.ContainsKey(file.RelativePath))];
+
+        ILookup<(string Folder, string Stem), string> companionsByName = plainFiles
             .Where(file => !file.Kind.IsMesh() && file.Kind != FileKind.Junk)
             .ToLookup(file => NameKey(file.RelativePath), file => file.RelativePath);
         HashSet<(string Folder, string Stem)> taken = [];
 
-        List<KitLocation> kits = [];
-        foreach (LibraryFile mesh in looseFiles.Where(file => file.Kind.IsMesh()))
+        foreach (LibraryFile mesh in plainFiles.Where(file => file.Kind.IsMesh()))
         {
             (string Folder, string Stem) key = NameKey(mesh.RelativePath);
             string[] companions = taken.Add(key) ? [.. companionsByName[key]] : [];
@@ -133,6 +143,33 @@ public static class LibraryLayout
         }
 
         return kits;
+    }
+
+    /// <summary>The loose archives with at least one model in them, each with the entries listed from it, sorted.</summary>
+    private static Dictionary<string, List<string>> ArchiveKits(IReadOnlyList<LibraryFile> looseFiles)
+    {
+        Dictionary<string, List<string>> entriesByArchive = new(StringComparer.Ordinal);
+        foreach (LibraryFile file in looseFiles)
+        {
+            if (LibraryArchives.TrySplit(file.RelativePath, out string archive, out _))
+            {
+                if (!entriesByArchive.TryGetValue(archive, out List<string>? entries))
+                {
+                    entries = [];
+                    entriesByArchive.Add(archive, entries);
+                }
+
+                entries.Add(file.RelativePath);
+            }
+        }
+
+        HashSet<string> withModels = [.. looseFiles
+            .Where(file => file.Kind.IsMesh() && LibraryArchives.TrySplit(file.RelativePath, out _, out _))
+            .Select(file => LibraryArchives.TrySplit(file.RelativePath, out string archive, out _) ? archive : "")];
+        return entriesByArchive
+            .Where(pair => withModels.Contains(pair.Key))
+            .OrderBy(pair => pair.Key, StringComparer.Ordinal)
+            .ToDictionary(pair => pair.Key, pair => pair.Value.Order(StringComparer.Ordinal).ToList(), StringComparer.Ordinal);
     }
 
     private static (string Folder, string Stem) NameKey(string relativePath)

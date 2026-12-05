@@ -33,17 +33,17 @@ public sealed class ImageLoader : IImageLoader
 
     public static Bitmap? Decode(string path, int width)
     {
-        if (!File.Exists(path))
+        if (!LibraryFiles.Exists(path))
         {
             return null;
         }
 
         try
         {
-            using FileStream stream = LibraryFiles.OpenRead(path);
+            using Stream stream = LibraryFiles.OpenSeekable(path);
             return Bitmap.DecodeToWidth(stream, width, BitmapInterpolationMode.HighQuality);
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException or NotSupportedException)
+        catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or InvalidOperationException or NotSupportedException)
         {
             // A broken or unreadable picture is simply not shown.
             return null;

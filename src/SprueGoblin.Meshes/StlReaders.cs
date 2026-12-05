@@ -14,9 +14,11 @@ internal static class BinaryStlReader
 
     public static IEnumerable<Triangle> Read(string path)
     {
-        using FileStream stream = OpenSequential(path);
-        stream.Seek(HeaderLength, SeekOrigin.Begin);
+        using Stream stream = OpenSequential(path);
         byte[] buffer = new byte[TriangleLength * TrianglesPerRead];
+
+        // Read past the header rather than seek: a file inside an archive can only be read front to back.
+        stream.ReadAtLeast(buffer.AsSpan(0, HeaderLength), HeaderLength, throwOnEndOfStream: false);
         while (true)
         {
             int read = stream.ReadAtLeast(buffer, buffer.Length, throwOnEndOfStream: false);
@@ -35,9 +37,10 @@ internal static class BinaryStlReader
         }
     }
 
-    internal static FileStream OpenSequential(string path)
+    /// <summary>A mesh file on disk, or one inside a ZIP archive in the library, read front to back.</summary>
+    internal static Stream OpenSequential(string path)
     {
-        return LibraryFiles.OpenRead(path, bufferSize: 1024 * 1024, FileOptions.SequentialScan);
+        return LibraryFiles.OpenSequential(path);
     }
 
     private static Vector3 ReadVector(ReadOnlySpan<byte> bytes)
