@@ -124,6 +124,71 @@ public sealed class OpenAiCompatibleEnricherTests
     }
 
     [Fact]
+    public async Task ARefusedParameter_IsLeftOut_AndStaysOutForTheNextKit()
+    {
+        var refusal = new HttpResponseMessage(HttpStatusCode.BadRequest)
+        {
+            Content = new StringContent("""{"error":{"message":"Unsupported value: 'temperature' does not support 0 with this model.","type":"invalid_request_error","param":"temperature","code":"unsupported_value"}}"""),
+        };
+        var handler = new FakeHandler(refusal, Reply(GoodContent), Reply(GoodContent));
+        var log = new RecordingLog();
+        var enricher = new OpenAiCompatibleEnricher(new HttpClient(handler), s_options, log);
+
+        KitEnrichment first = await enricher.EnrichAsync(s_request, CancellationToken.None);
+        await enricher.EnrichAsync(s_request, CancellationToken.None);
+
+        Assert.Equal("Dusk Guard", first.Faction);
+        Assert.Equal(3, handler.Bodies.Count);
+        Assert.Contains("\"temperature\"", handler.Bodies[0], StringComparison.Ordinal);
+        Assert.DoesNotContain("\"temperature\"", handler.Bodies[1], StringComparison.Ordinal);
+        Assert.DoesNotContain("\"temperature\"", handler.Bodies[2], StringComparison.Ordinal);
+        Assert.Contains("refused \"temperature\"", Assert.Single(log.Entries).Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ARefusedTokenCap_IsAskedForUnderItsNewName()
+    {
+        var refusal = new HttpResponseMessage(HttpStatusCode.BadRequest)
+        {
+            Content = new StringContent("""{"error":{"message":"Unsupported parameter: 'max_tokens' is not supported with this model. Use 'max_completion_tokens' instead.","param":"max_tokens"}}"""),
+        };
+        var handler = new FakeHandler(refusal, Reply(GoodContent));
+
+        await Create(handler, s_options).EnrichAsync(s_request, CancellationToken.None);
+
+        using var body = JsonDocument.Parse(handler.Bodies[1]);
+        Assert.False(body.RootElement.TryGetProperty("max_tokens", out _));
+        Assert.Equal(s_options.MaximumAnswerTokens, body.RootElement.GetProperty("max_completion_tokens").GetInt32());
+    }
+
+    [Fact]
+    public async Task ARefusalOfSomethingElse_IsAnError_AskedOnlyOnce()
+    {
+        var refusal = new HttpResponseMessage(HttpStatusCode.BadRequest)
+        {
+            Content = new StringContent("""{"error":"the request exceeds the available context size"}"""),
+        };
+        var handler = new FakeHandler(refusal, Reply(GoodContent));
+
+        EnrichmentException error = await Assert.ThrowsAsync<EnrichmentException>(() => Create(handler, s_options).EnrichAsync(s_request, CancellationToken.None));
+
+        Assert.Single(handler.Bodies);
+        Assert.Contains("context size", error.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("""{"error":{"message":"x","param":"temperature"}}""", "temperature")]
+    [InlineData("""{"error":{"message":"Reasoning is mandatory for this endpoint and cannot be disabled.","code":400}}""", "reasoning_effort")]
+    [InlineData("""{"error":"Invalid value for reasoning_effort"}""", "reasoning_effort")]
+    [InlineData("""{"error":{"message":"'max_tokens' is not supported. Use 'max_completion_tokens' instead."}}""", "max_tokens")]
+    [InlineData("""{"error":{"message":"Model not found"}}""", null)]
+    [InlineData("Bad Request", null)]
+    public void RefusedParameter_IsReadFromTheError(string body, string? expected)
+    {
+        Assert.Equal(expected, OpenAiCompatibleEnricher.RefusedParameter(body));
+    }
+
+    [Fact]
     public async Task AnswerCutOff_IsAnError()
     {
         // A model that thinks without end stops at the token cap; half an answer is no answer.
@@ -179,6 +244,30 @@ public sealed class OpenAiCompatibleEnricherTests
         Assert.Equal(expected, endpoint?.ToString());
     }
 
+    [Theory]
+    [InlineData("http://localhost:11434/v1/", true)]
+    [InlineData("http://127.0.0.1:8080/v1/", true)]
+    [InlineData("http://[::1]:8080/v1/", true)]
+    [InlineData("http://192.168.1.20:11434/v1/", true)]
+    [InlineData("http://10.0.0.5:11434/v1/", true)]
+    [InlineData("http://172.20.0.5:11434/v1/", true)]
+    [InlineData("http://laptop:11434/v1/", true)]
+    [InlineData("http://laptop.local:11434/v1/", true)]
+    [InlineData("http://172.32.0.5:11434/v1/", false)]
+    [InlineData("http://8.8.8.8/v1/", false)]
+    [InlineData("https://router.example.com/api/v1/", false)]
+    public void IsNearby_TellsTheHomeNetworkFromTheInternet(string address, bool expected)
+    {
+        Assert.Equal(expected, OpenAiCompatibleOptions.IsNearby(new Uri(address)));
+    }
+
+    [Fact]
+    public void KeyName_IsOnePerServer()
+    {
+        Assert.Equal("ai-key:router.example.com", OpenAiCompatibleOptions.KeyName(new Uri("https://Router.Example.com/api/v1/")));
+        Assert.Equal("ai-key:localhost:1234", OpenAiCompatibleOptions.KeyName(new Uri("http://localhost:1234/v1/")));
+    }
+
     [Fact]
     public void HttpClient_LeavesTheTimeoutToTheEnricher()
     {
@@ -200,14 +289,18 @@ public sealed class OpenAiCompatibleEnricherTests
         return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
     }
 
+    /// <summary>Gives its responses in turn, the last one again once they run out.</summary>
     private sealed class FakeHandler : HttpMessageHandler
     {
-        private readonly HttpResponseMessage? _response;
+        private readonly Queue<HttpResponseMessage> _responses = [];
         private readonly Exception? _failure;
 
-        public FakeHandler(HttpResponseMessage response)
+        public FakeHandler(params HttpResponseMessage[] responses)
         {
-            _response = response;
+            foreach (HttpResponseMessage response in responses)
+            {
+                _responses.Enqueue(response);
+            }
         }
 
         public FakeHandler(Exception failure)
@@ -218,6 +311,9 @@ public sealed class OpenAiCompatibleEnricherTests
         public HttpRequestMessage? Request { get; private set; }
 
         public string? Body { get; private set; }
+
+        /// <summary>Every chat request's body, in order.</summary>
+        public List<string> Bodies { get; } = [];
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
@@ -231,7 +327,17 @@ public sealed class OpenAiCompatibleEnricherTests
 
             Request = request;
             Body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
-            return _failure is null ? _response! : throw _failure;
+            if (Body is not null)
+            {
+                Bodies.Add(Body);
+            }
+
+            if (_failure is not null)
+            {
+                throw _failure;
+            }
+
+            return _responses.Count > 1 ? _responses.Dequeue() : _responses.Peek();
         }
     }
 }

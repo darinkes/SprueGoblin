@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Encodings.Web;
@@ -52,6 +53,59 @@ public sealed record OpenAiCompatibleOptions(
             && (endpoint.Scheme == Uri.UriSchemeHttp || endpoint.Scheme == Uri.UriSchemeHttps);
         return isWebAddress ? endpoint : null;
     }
+
+    /// <summary>The name the server's API key is kept under in the system's password store: one key per server.</summary>
+    public static string KeyName(Uri endpoint)
+    {
+        return "ai-key:" + endpoint.Authority.ToLowerInvariant();
+    }
+
+    /// <summary>
+    /// Whether the server is on this computer or the home network: "localhost", a private address, a name
+    /// without dots ("laptop") or one ending in ".local", ".lan" or ".home.arpa". Anything else is a service on
+    /// the internet, where kits leave the house.
+    /// </summary>
+    public static bool IsNearby(Uri endpoint)
+    {
+        if (endpoint.IsLoopback)
+        {
+            return true;
+        }
+
+        if (IPAddress.TryParse(endpoint.IdnHost, out IPAddress? address))
+        {
+            return IsPrivate(address);
+        }
+
+        string host = endpoint.IdnHost.ToLowerInvariant();
+        string[] homeSuffixes = [".local", ".lan", ".home.arpa", ".internal"];
+        return !host.Contains('.') || homeSuffixes.Any(suffix => host.EndsWith(suffix, StringComparison.Ordinal));
+    }
+
+    private static bool IsPrivate(IPAddress address)
+    {
+        if (address.IsIPv6LinkLocal || address.IsIPv6SiteLocal || address.IsIPv6UniqueLocal)
+        {
+            return true;
+        }
+
+        if (address.IsIPv4MappedToIPv6)
+        {
+            address = address.MapToIPv4();
+        }
+
+        byte[] bytes = address.GetAddressBytes();
+        if (bytes.Length != 4)
+        {
+            return false;
+        }
+
+        // 10/8, 172.16/12, 192.168/16, and 169.254/16 for a link without a router.
+        return bytes[0] == 10
+            || (bytes[0] == 172 && bytes[1] >= 16 && bytes[1] <= 31)
+            || (bytes[0] == 192 && bytes[1] == 168)
+            || (bytes[0] == 169 && bytes[1] == 254);
+    }
 }
 
 /// <summary>
@@ -87,8 +141,108 @@ public sealed class OpenAiCompatibleEnricher(HttpClient http, OpenAiCompatibleOp
             return Read(ReadOllamaContent(ollamaAnswer), request);
         }
 
-        string body = await PostAsync(new Uri(options.Endpoint, "chat/completions"), RequestBody(request), request, cancellationToken);
+        string body = await PostChatAsync(request, cancellationToken);
         return Read(ReadContent(body), request);
+    }
+
+    // What the server refused once is left out of every later question. Cloud services differ in what they
+    // take: OpenAI's reasoning models want no temperature but 1, a model that must think refuses "none", and
+    // newer OpenAI models want "max_completion_tokens" instead of "max_tokens".
+    private bool _leavesOutTemperature;
+    private bool _leavesOutReasoning;
+    private bool _capsCompletionTokens;
+
+    /// <summary>
+    /// Asks the chat completions API; a question refused because of one of the optional parameters is asked
+    /// again without it.
+    /// </summary>
+    private async Task<string> PostChatAsync(EnrichmentRequest request, CancellationToken cancellationToken)
+    {
+        var url = new Uri(options.Endpoint, "chat/completions");
+        while (true)
+        {
+            (int status, string body) = await SendAsync(url, RequestBody(request), request, cancellationToken);
+            if (status == (int)HttpStatusCode.BadRequest && LeaveOutRefused(body))
+            {
+                continue;
+            }
+
+            return Success(status, body);
+        }
+    }
+
+    /// <summary>Takes back the parameter the server refused; false when it named none it can do without.</summary>
+    private bool LeaveOutRefused(string body)
+    {
+        string? refused = RefusedParameter(body);
+        if (refused == "temperature" && !_leavesOutTemperature)
+        {
+            _leavesOutTemperature = true;
+        }
+        else if (refused == "reasoning_effort" && options.ReasoningEffort is not null && !_leavesOutReasoning)
+        {
+            _leavesOutReasoning = true;
+        }
+        else if (refused == "max_tokens" && !_capsCompletionTokens)
+        {
+            _capsCompletionTokens = true;
+        }
+        else
+        {
+            return false;
+        }
+
+        _log.Info("AI", $"{options.Model} at {options.Endpoint.Authority} refused \"{refused}\"; asking again without it.");
+        return true;
+    }
+
+    /// <summary>
+    /// The optional parameter an error names: OpenAI says which in "param", others only in the message. Null when
+    /// it names none of them.
+    /// </summary>
+    internal static string? RefusedParameter(string body)
+    {
+        string? param = null;
+        string message = body;
+        try
+        {
+            using var document = JsonDocument.Parse(body);
+            if (document.RootElement.ValueKind == JsonValueKind.Object && document.RootElement.TryGetProperty("error", out JsonElement error))
+            {
+                if (error.ValueKind == JsonValueKind.Object)
+                {
+                    param = error.TryGetProperty("param", out JsonElement named) && named.ValueKind == JsonValueKind.String ? named.GetString() : null;
+                    message = error.TryGetProperty("message", out JsonElement text) && text.ValueKind == JsonValueKind.String ? text.GetString() ?? "" : "";
+                }
+                else if (error.ValueKind == JsonValueKind.String)
+                {
+                    message = error.GetString() ?? "";
+                }
+            }
+        }
+        catch (JsonException)
+        {
+            // Not JSON: the body is the message.
+        }
+
+        string[] optional = ["temperature", "reasoning_effort", "max_tokens"];
+        if (param is not null && optional.Contains(param))
+        {
+            return param;
+        }
+
+        if (message.Contains("temperature", StringComparison.OrdinalIgnoreCase))
+        {
+            return "temperature";
+        }
+
+        if (message.Contains("reasoning", StringComparison.OrdinalIgnoreCase))
+        {
+            return "reasoning_effort";
+        }
+
+        // "max_completion_tokens", which the refusal usually suggests, doesn't contain "max_tokens".
+        return message.Contains("max_tokens", StringComparison.OrdinalIgnoreCase) ? "max_tokens" : null;
     }
 
     /// <summary>The answer, with its text as it came kept for a problem report.</summary>
@@ -225,6 +379,24 @@ public sealed class OpenAiCompatibleEnricher(HttpClient http, OpenAiCompatibleOp
     /// <summary>Sends a request and returns the answer's body; failures become <see cref="EnrichmentException"/>.</summary>
     private async Task<string> PostAsync(Uri url, byte[] requestBody, EnrichmentRequest request, CancellationToken cancellationToken)
     {
+        (int status, string body) = await SendAsync(url, requestBody, request, cancellationToken);
+        return Success(status, body);
+    }
+
+    /// <summary>The body of a successful answer; any other becomes an error with what the server said.</summary>
+    private static string Success(int status, string body)
+    {
+        if (status is < 200 or > 299)
+        {
+            throw new EnrichmentException(Format(EnrichmentStrings.ServerAnswered, status, Shorten(body)));
+        }
+
+        return body;
+    }
+
+    /// <summary>Sends a request and returns the status and body; no answer in time or at all is an error.</summary>
+    private async Task<(int Status, string Body)> SendAsync(Uri url, byte[] requestBody, EnrichmentRequest request, CancellationToken cancellationToken)
+    {
         if (_log.IsDetailed)
         {
             LogQuestion(url, request);
@@ -241,21 +413,17 @@ public sealed class OpenAiCompatibleEnricher(HttpClient http, OpenAiCompatibleOp
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(options.Timeout));
-        string body;
         var asked = Stopwatch.StartNew();
         try
         {
             using HttpResponseMessage response = await http.SendAsync(message, timeout.Token);
-            body = await response.Content.ReadAsStringAsync(timeout.Token);
+            string body = await response.Content.ReadAsStringAsync(timeout.Token);
             if (_log.IsDetailed)
             {
                 LogReply(request, asked.Elapsed, (int)response.StatusCode, body);
             }
 
-            if (!response.IsSuccessStatusCode)
-            {
-                throw new EnrichmentException(Format(EnrichmentStrings.ServerAnswered, (int)response.StatusCode, Shorten(body)));
-            }
+            return ((int)response.StatusCode, body);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
@@ -265,8 +433,6 @@ public sealed class OpenAiCompatibleEnricher(HttpClient http, OpenAiCompatibleOp
         {
             throw new EnrichmentException(Format(EnrichmentStrings.ServerUnreachable, e.Message), e);
         }
-
-        return body;
     }
 
     /// <summary>Ollama's own chat request: context length, answer cap and "no thinking" can be set here.</summary>
@@ -348,9 +514,13 @@ public sealed class OpenAiCompatibleEnricher(HttpClient http, OpenAiCompatibleOp
         {
             writer.WriteStartObject();
             writer.WriteString("model", options.Model);
-            writer.WriteNumber("temperature", 0);
-            writer.WriteNumber("max_tokens", options.MaximumAnswerTokens);
-            if (options.ReasoningEffort is { } effort)
+            if (!_leavesOutTemperature)
+            {
+                writer.WriteNumber("temperature", 0);
+            }
+
+            writer.WriteNumber(_capsCompletionTokens ? "max_completion_tokens" : "max_tokens", options.MaximumAnswerTokens);
+            if (options.ReasoningEffort is { } effort && !_leavesOutReasoning)
             {
                 writer.WriteString("reasoning_effort", effort);
             }
