@@ -170,18 +170,46 @@ public sealed class OpenAiCompatibleEnricherTests
 
         Assert.Equal("Dusk Guard", answer.Faction);
         Assert.Equal(3, handler.Bodies.Count);
-        Assert.Equal(2, log.Entries.Count(entry => entry.Message.Contains("busy (HTTP 429)", StringComparison.Ordinal)));
+        Assert.Contains(log.Entries, entry => entry.Message.Contains("busy (HTTP 429)", StringComparison.Ordinal));
     }
 
     [Fact]
-    public async Task AServiceThatStaysBusy_FailsTheKit_AfterFiveWaits()
+    public async Task AServiceThatStaysBusy_FailsTheKit_AfterTenWaits()
     {
-        var handler = new FakeHandler([.. Enumerable.Range(0, 7).Select(_ => Busy())]);
+        var handler = new FakeHandler([.. Enumerable.Range(0, 12).Select(_ => Busy())]);
 
         EnrichmentException error = await Assert.ThrowsAsync<EnrichmentException>(() => Create(handler, s_options).EnrichAsync(s_request, CancellationToken.None));
 
-        Assert.Equal(6, handler.Bodies.Count);
+        Assert.Equal(11, handler.Bodies.Count);
         Assert.Contains("429", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AskedWait_ReadsOpenRoutersResetFromTheErrorBody()
+    {
+        // As OpenRouter answered a new account's 21st request in a minute, the reset in milliseconds since 1970.
+        var now = new DateTimeOffset(2026, 12, 5, 14, 0, 0, TimeSpan.Zero);
+        long reset = now.AddSeconds(40).ToUnixTimeMilliseconds();
+        string body = "{\"error\":{\"message\":\"Rate limit exceeded: new-account-rpm/vendor/seer-12b. Rate limit reached: new accounts are limited to 20 requests per minute for this model.\","
+            + "\"code\":429,\"metadata\":{\"headers\":{\"X-RateLimit-Limit\":\"20\",\"X-RateLimit-Remaining\":\"0\",\"X-RateLimit-Reset\":\"" + reset + "\"}}}}";
+
+        Assert.Equal(TimeSpan.FromSeconds(40.5), OpenAiCompatibleEnricher.AskedWait(null, null, body, now));
+    }
+
+    [Theory]
+    [InlineData(null, "1764943240", 40.5)]
+    [InlineData(null, "12", 12.5)]
+    [InlineData(7.0, "1764943240", 7.0)]
+    [InlineData(null, null, null)]
+    public void AskedWait_PrefersRetryAfter_ThenTheResetHeader(double? retryAfterSeconds, string? resetHeader, double? expectedSeconds)
+    {
+        // 1764943240 is 40 seconds after "now" below, in seconds since 1970.
+        var now = DateTimeOffset.FromUnixTimeSeconds(1764943200);
+        TimeSpan? retryAfter = retryAfterSeconds is { } seconds ? TimeSpan.FromSeconds(seconds) : null;
+
+        TimeSpan? wait = OpenAiCompatibleEnricher.AskedWait(retryAfter, resetHeader, "Too Many Requests", now);
+
+        Assert.Equal(expectedSeconds, wait?.TotalSeconds);
     }
 
     [Theory]

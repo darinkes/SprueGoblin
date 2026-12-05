@@ -155,22 +155,105 @@ public sealed class OpenAiCompatibleEnricher(HttpClient http, OpenAiCompatibleOp
         return Read(ReadContent(body), request);
     }
 
-    // A service asked too often (HTTP 429) is asked again this many times, after waiting as it says or
-    // 1, 2, 4, 8 and 16 seconds; only then is the kit a failure. With several kits asked at once, a busy
-    // service is to be expected, not a reason to give up on a kit.
-    private const int MaximumWaits = 5;
+    // A service asked too often (HTTP 429) is asked again this many times, after waiting as it says (its
+    // Retry-After, or when its limit resets) or 1, 2, 4 … 60 seconds; only then is the kit a failure. Rate
+    // limits are counted per minute: OpenRouter allows a new account 20 requests a minute for some models, which
+    // four workers use up in seconds. So a busy service is to be expected and waited out, not a reason to give
+    // up on a kit.
+    private const int MaximumWaits = 10;
     private static readonly TimeSpan s_longestWait = TimeSpan.FromSeconds(60);
 
-    private static TimeSpan BusyWait(int waitsSoFar, TimeSpan? retryAfter)
+    // Until when no question goes out, after a service said it is busy: one worker's 429 holds the others
+    // back too, instead of each running into the limit again on its own.
+    private readonly Lock _paceLock = new();
+    private DateTimeOffset _notBefore = DateTimeOffset.MinValue;
+
+    private static TimeSpan BusyWait(int waitsSoFar, TimeSpan? askedFor)
     {
-        TimeSpan wait = retryAfter ?? TimeSpan.FromSeconds(1 << waitsSoFar);
+        TimeSpan wait = askedFor ?? TimeSpan.FromSeconds(Math.Pow(2, waitsSoFar));
         return wait > s_longestWait ? s_longestWait : wait;
     }
 
-    private async Task WaitAsync(TimeSpan wait, CancellationToken cancellationToken)
+    /// <summary>Holds every question back until the given wait is over; a later busy answer may lengthen it.</summary>
+    private void HoldBack(TimeSpan wait)
     {
-        _log.Info("AI", $"{options.Model} at {options.Endpoint.Authority} is busy (HTTP 429); asking again in {wait.TotalSeconds.ToString("0", CultureInfo.InvariantCulture)} s.");
-        await Task.Delay(wait, cancellationToken);
+        DateTimeOffset until = DateTimeOffset.UtcNow + wait;
+        bool longer;
+        lock (_paceLock)
+        {
+            longer = until > _notBefore;
+            if (longer)
+            {
+                _notBefore = until;
+            }
+        }
+
+        if (longer)
+        {
+            _log.Info("AI", $"{options.Model} at {options.Endpoint.Authority} is busy (HTTP 429); asking again in {wait.TotalSeconds.ToString("0", CultureInfo.InvariantCulture)} s.");
+        }
+    }
+
+    /// <summary>Waits until the service may be asked again.</summary>
+    private async Task WaitForTurnAsync(CancellationToken cancellationToken)
+    {
+        TimeSpan wait;
+        lock (_paceLock)
+        {
+            wait = _notBefore - DateTimeOffset.UtcNow;
+        }
+
+        if (wait > TimeSpan.Zero)
+        {
+            await Task.Delay(wait, cancellationToken);
+        }
+    }
+
+    /// <summary>
+    /// How long a busy service asks to wait: its Retry-After, else when its limit resets. OpenRouter gives the
+    /// reset as X-RateLimit-Reset, in milliseconds since 1970, among the reply's headers or inside the error's
+    /// "metadata.headers". Null when the reply says neither.
+    /// </summary>
+    internal static TimeSpan? AskedWait(TimeSpan? retryAfter, string? resetHeader, string body, DateTimeOffset now)
+    {
+        if (retryAfter is { } asked)
+        {
+            return asked;
+        }
+
+        string? reset = resetHeader ?? ResetInBody(body);
+        if (reset is null || !double.TryParse(reset, NumberStyles.Float, CultureInfo.InvariantCulture, out double value))
+        {
+            return null;
+        }
+
+        // Milliseconds or seconds since 1970, or plain seconds to wait; a little more, so the limit is surely over.
+        TimeSpan wait = value switch
+        {
+            > 1e12 => DateTimeOffset.FromUnixTimeMilliseconds((long)value) - now,
+            > 1e9 => DateTimeOffset.FromUnixTimeSeconds((long)value) - now,
+            _ => TimeSpan.FromSeconds(value),
+        };
+        return wait > TimeSpan.Zero ? wait + TimeSpan.FromSeconds(0.5) : TimeSpan.Zero;
+    }
+
+    private static string? ResetInBody(string body)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(body);
+            return document.RootElement.ValueKind == JsonValueKind.Object
+                && document.RootElement.TryGetProperty("error", out JsonElement error) && error.ValueKind == JsonValueKind.Object
+                && error.TryGetProperty("metadata", out JsonElement metadata) && metadata.ValueKind == JsonValueKind.Object
+                && metadata.TryGetProperty("headers", out JsonElement headers) && headers.ValueKind == JsonValueKind.Object
+                && headers.TryGetProperty("X-RateLimit-Reset", out JsonElement reset)
+                ? reset.ToString()
+                : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 
     /// <summary>Which of the optional parameters a question carries, and under which name the answer's cap goes.</summary>
@@ -192,8 +275,9 @@ public sealed class OpenAiCompatibleEnricher(HttpClient http, OpenAiCompatibleOp
         int waits = 0;
         while (true)
         {
+            await WaitForTurnAsync(cancellationToken);
             RequestShape sent = CurrentShape();
-            (int status, string body, TimeSpan? retryAfter) = await SendAsync(url, RequestBody(request, sent), request, cancellationToken);
+            (int status, string body, TimeSpan? askedWait) = await SendAsync(url, RequestBody(request, sent), request, cancellationToken);
             if (status == (int)HttpStatusCode.BadRequest && LeaveOutRefused(body, sent))
             {
                 continue;
@@ -201,7 +285,7 @@ public sealed class OpenAiCompatibleEnricher(HttpClient http, OpenAiCompatibleOp
 
             if (status == (int)HttpStatusCode.TooManyRequests && waits < MaximumWaits)
             {
-                await WaitAsync(BusyWait(waits, retryAfter), cancellationToken);
+                HoldBack(BusyWait(waits, askedWait));
                 waits++;
                 continue;
             }
@@ -512,7 +596,13 @@ public sealed class OpenAiCompatibleEnricher(HttpClient http, OpenAiCompatibleOp
                 LogReply(request, asked.Elapsed, (int)response.StatusCode, body);
             }
 
-            return ((int)response.StatusCode, body, RetryAfter(response));
+            if (response.StatusCode != HttpStatusCode.TooManyRequests)
+            {
+                return ((int)response.StatusCode, body, null);
+            }
+
+            string? reset = response.Headers.TryGetValues("X-RateLimit-Reset", out IEnumerable<string>? values) ? values.FirstOrDefault() : null;
+            return ((int)response.StatusCode, body, AskedWait(RetryAfter(response), reset, body, DateTimeOffset.UtcNow));
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
