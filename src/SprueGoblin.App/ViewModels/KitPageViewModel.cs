@@ -28,12 +28,14 @@ public sealed partial class KitPageViewModel : ObservableObject
     private readonly Action _close;
     private readonly CancellationTokenSource _loading = new();
     private readonly string _kitFolder;
+    private readonly string _archiveCache;
     private readonly QueueViewModel? _queue;
 
     /// <summary>Draws a turned part again at once; null where nothing renders (some tests).</summary>
     private readonly PreviewWorker? _previewWorker;
 
     /// <param name="queue">The AI's queue, which describes the kit; null where there is none (some tests).</param>
+    /// <param name="archiveCache">Where parts inside ZIP archives are unpacked for the slicer; a temporary folder if null.</param>
     public KitPageViewModel(
         CatalogDatabase catalog,
         long kitId,
@@ -43,8 +45,10 @@ public sealed partial class KitPageViewModel : ObservableObject
         Action close,
         QueueViewModel? queue = null,
         Func<AnswerGuide>? answerGuide = null,
-        PreviewWorker? previewWorker = null)
+        PreviewWorker? previewWorker = null,
+        string? archiveCache = null)
     {
+        _archiveCache = archiveCache ?? Path.Combine(Path.GetTempPath(), "SprueGoblin", "archive-cache");
         _guide = answerGuide?.Invoke() ?? AnswerGuide.Empty;
         _previewWorker = previewWorker;
         _system = system;
@@ -365,7 +369,7 @@ public sealed partial class KitPageViewModel : ObservableObject
     /// so a mixed selection sends the largest group of one type and says what was left.
     /// </summary>
     [RelayCommand(CanExecute = nameof(HasSelection))]
-    private void OpenInSlicer()
+    private async Task OpenInSlicerAsync()
     {
         List<PartViewModel> selected = SelectedParts;
         IGrouping<string, PartViewModel> largestType = selected
@@ -373,7 +377,13 @@ public sealed partial class KitPageViewModel : ObservableObject
             .OrderByDescending(group => group.Count())
             .First();
         PartViewModel[] sent = [.. largestType];
-        if (!_system.OpenInSlicer([.. sent.Select(part => part.FullPath)]))
+        string[]? files = await FilesOnDiskAsync(sent);
+        if (files is null)
+        {
+            return;
+        }
+
+        if (!_system.OpenInSlicer(files))
         {
             Message = KitStrings.NoSlicer;
             return;
@@ -385,6 +395,30 @@ public sealed partial class KitPageViewModel : ObservableObject
             : Texts.ForCount(sent.Length, KitStrings.OpenedOneTypeOne, KitStrings.OpenedOneType, largestType.Key.TrimStart('.')) + " " + Texts.ForCount(left, KitStrings.LeftOverOne, KitStrings.LeftOver);
     }
 
+    /// <summary>
+    /// The parts as files on disk: the slicer can't read inside a ZIP, so those parts are unpacked into the app's
+    /// own cache first, never next to the archive. Null, with a message, when that fails.
+    /// </summary>
+    private async Task<string[]?> FilesOnDiskAsync(PartViewModel[] parts)
+    {
+        string[] paths = [.. parts.Select(part => part.FullPath)];
+        if (!paths.Any(path => LibraryArchives.TrySplit(path, out _, out _)))
+        {
+            return paths;
+        }
+
+        Message = KitStrings.UnpackingForSlicer;
+        try
+        {
+            return await Task.Run(() => paths.Select(path => LibraryFiles.Materialize(path, _archiveCache)).ToArray());
+        }
+        catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            Message = Texts.Format(KitStrings.UnpackFailed, e.Message);
+            return null;
+        }
+    }
+
     private bool HasSelection()
     {
         return Parts.Any(part => part.IsSelected);
@@ -393,8 +427,8 @@ public sealed partial class KitPageViewModel : ObservableObject
     [RelayCommand]
     private void ShowInFolder()
     {
-        // A loose kit is a single file; a kit folder is shown with its first part selected.
-        string target = Kit.IsLooseFile ? _kitFolder : Parts.FirstOrDefault()?.FullPath ?? _kitFolder;
+        // A loose kit is a single file; a kit folder is shown with its first part selected, or the ZIP holding it.
+        string target = Kit.IsLooseFile ? _kitFolder : LibraryFiles.Container(Parts.FirstOrDefault()?.FullPath ?? _kitFolder);
         _system.Reveal(target);
     }
 

@@ -304,6 +304,12 @@ Match the maintainer's style:
   entries below folders it can't list and for files it can't open, and
   doesn't save a library that suddenly shows no kits. Keep it that way
   in anything that removes rows: user edits hang on them.
+- **Parts can lie inside a ZIP:** their path names the archive and the
+  entry, `kit/parts.zip!/arms/arm.stl` (`LibraryArchives`). Open library
+  files through `LibraryFiles` (`OpenSequential`, `OpenSeekable`,
+  `Exists`), never with `File.*`: an entry can only be read front to
+  back, and a program that needs a real file gets one from
+  `LibraryFiles.Materialize`, unpacked into the app's own cache.
 - **Not every dot folder is junk:** the maintainer's library has a real
   folder called `.blend`. Junk folders are a fixed list in
   `FileClassifier.IsJunkFolder`.

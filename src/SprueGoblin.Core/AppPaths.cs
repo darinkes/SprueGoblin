@@ -27,4 +27,7 @@ public sealed class AppPaths
 
     /// <summary>The user's factions, unit types and notes for the AI; see AnswerGuideText.</summary>
     public string AnswerGuidePath => Path.Combine(DataDirectory, "answer-guide.txt");
+
+    /// <summary>Parts unpacked from ZIP archives in the library, for programs that need a real file (the slicer).</summary>
+    public string ArchiveCacheDirectory => Path.Combine(DataDirectory, "archive-cache");
 }

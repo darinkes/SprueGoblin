@@ -54,6 +54,12 @@
   <data name="Selected" xml:space="preserve">
     <value>{0} von {1} Teilen ausgewählt</value>
   </data>
+  <data name="UnpackingForSlicer" xml:space="preserve">
+    <value>Teile werden für den Slicer aus dem ZIP ausgepackt …</value>
+  </data>
+  <data name="UnpackFailed" xml:space="preserve">
+    <value>Die Teile ließen sich nicht aus dem ZIP auspacken: {0}</value>
+  </data>
   <data name="NoSlicer" xml:space="preserve">
     <value>Kein Slicer gefunden. Installier Bambu Studio oder wähl deinen Slicer in den Einstellungen.</value>
   </data>

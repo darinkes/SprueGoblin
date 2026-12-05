@@ -86,7 +86,8 @@ one place.
   are `cinder_soldier_generic`, `devils_cults`, `dusk_guard`).
 - **Kit**: one download. A second-level folder, or a model file lying
   loose in a collection. This is the unit the user searches for.
-- **Part**: one model file inside a kit (STL, OBJ, 3MF).
+- **Part**: one model file inside a kit (STL, OBJ, 3MF), also one inside a
+  ZIP in the kit.
 - **Image**: a picture that came with the kit, or a rendered preview.
 - **Attachment**: anything else worth listing (ZIP, Lychee `.lys`,
   `.chitubox`, `.blend`, README).
@@ -512,6 +513,13 @@ looked at the results, before the whole library runs.
 Turntable preview (8 to 16 pre-rendered angles to scrub through), browsing
 inside ZIPs, a duplicate report, favourites, a "printed" log, German
 texts, an installer with auto-update (Velopack).
+
+Browsing inside ZIPs is done. A ZIP in a kit folder adds its models and
+pictures to that kit; a ZIP lying loose in a collection is a kit of its
+own. Entries are read in place as streams (classification, fingerprint,
+preview, pictures for the AI) and unpacked only for the slicer, into
+`archive-cache` in the app data folder. Left out: 3MF files and ZIPs
+inside a ZIP. The cache is never emptied yet.
 
 ## Step 6 — Reporting problems (done)
 

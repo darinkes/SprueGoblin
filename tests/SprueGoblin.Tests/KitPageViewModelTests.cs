@@ -107,7 +107,7 @@ public sealed class KitPageViewModelTests : IDisposable
         KitPageViewModel page = await Open("Kit");
         page.Parts[1].IsSelected = false;
 
-        page.OpenInSlicerCommand.Execute(null);
+        await page.OpenInSlicerCommand.ExecuteAsync(null);
 
         Assert.Equal([_library.FullPath("cinder/Kit/a.stl")], _system.OpenedInSlicer);
         Assert.Equal("Sent 1 part to the slicer.", page.Message);
@@ -121,7 +121,7 @@ public sealed class KitPageViewModelTests : IDisposable
             .Text("cinder/Kit/c.obj", "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n");
         KitPageViewModel page = await Open("Kit");
 
-        page.OpenInSlicerCommand.Execute(null);
+        await page.OpenInSlicerCommand.ExecuteAsync(null);
 
         Assert.Equal([_library.FullPath("cinder/Kit/a.stl"), _library.FullPath("cinder/Kit/b.STL")], _system.OpenedInSlicer);
         Assert.Equal("The slicer takes one file type at a time: sent 2 STL files. 1 part is left; open it separately.", page.Message);
@@ -134,7 +134,7 @@ public sealed class KitPageViewModelTests : IDisposable
         KitPageViewModel page = await Open("Kit");
         _system.HasSlicer = false;
 
-        page.OpenInSlicerCommand.Execute(null);
+        await page.OpenInSlicerCommand.ExecuteAsync(null);
 
         Assert.StartsWith("No slicer found.", page.Message, StringComparison.Ordinal);
     }
@@ -148,6 +148,32 @@ public sealed class KitPageViewModelTests : IDisposable
         page.ShowInFolderCommand.Execute(null);
 
         Assert.Equal(_library.FullPath("cinder/Kit/files/a.stl"), _system.Revealed);
+    }
+
+    [Fact]
+    public async Task PartsInAZip_AreUnpackedIntoTheCacheForTheSlicer()
+    {
+        _library.Add("cinder/Kit/parts.zip", ArchiveTests.Zip(("Arms/Arm.stl", Cube())));
+        KitPageViewModel page = await Open("Kit");
+
+        await page.OpenInSlicerCommand.ExecuteAsync(null);
+
+        string sent = Assert.Single(_system.OpenedInSlicer);
+        Assert.StartsWith(_data.Combine("archive-cache"), sent, StringComparison.Ordinal);
+        Assert.Equal("Arm.stl", Path.GetFileName(sent));
+        Assert.Equal(Cube(), File.ReadAllBytes(sent));
+        Assert.Equal("Sent 1 part to the slicer.", page.Message);
+    }
+
+    [Fact]
+    public async Task ShowInFolder_OfAPartInAZip_RevealsTheZip()
+    {
+        _library.Add("cinder/Kit/parts.zip", ArchiveTests.Zip(("Arm.stl", Cube())));
+        KitPageViewModel page = await Open("Kit");
+
+        page.ShowInFolderCommand.Execute(null);
+
+        Assert.Equal(_library.FullPath("cinder/Kit/parts.zip"), _system.Revealed);
     }
 
     [Fact]
@@ -496,7 +522,7 @@ public sealed class KitPageViewModelTests : IDisposable
         await worker.RunAsync(progress: null, CancellationToken.None);
         long kitId = _catalog.Search("").Single(kit => kit.Title == title).Id;
         _queue = queue?.Invoke();
-        return new KitPageViewModel(_catalog, kitId, _store, new NoImages(), _system, close ?? (() => { }), _queue, () => Enrichment.EnrichmentPromptTests.Guide, worker);
+        return new KitPageViewModel(_catalog, kitId, _store, new NoImages(), _system, close ?? (() => { }), _queue, () => Enrichment.EnrichmentPromptTests.Guide, worker, _data.Combine("archive-cache"));
     }
 
     /// <summary>Makes the queue once the library is scanned; without an enricher there is no AI server.</summary>
