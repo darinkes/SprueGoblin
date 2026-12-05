@@ -24,7 +24,10 @@ internal sealed class FakeEnricher : IKitEnricher
 
     public async Task<KitEnrichment> EnrichAsync(EnrichmentRequest request, CancellationToken cancellationToken)
     {
-        Asked.Add(request.Title);
+        lock (Asked)
+        {
+            Asked.Add(request.Title);
+        }
         if (BeforeAnswer is not null)
         {
             await BeforeAnswer(request.Title, cancellationToken);

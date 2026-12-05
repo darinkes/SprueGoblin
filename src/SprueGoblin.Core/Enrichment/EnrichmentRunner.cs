@@ -9,12 +9,14 @@ namespace SprueGoblin.Core.Enrichment;
 /// <param name="provider">Stored with each answer, e.g. "openai-compatible".</param>
 /// <param name="buildRequest">What the model is told about a kit; see <see cref="EnrichmentRequestBuilder"/>.</param>
 /// <param name="log">Gets one line per kit: how long the model took, or why it gave no answer.</param>
+/// <param name="parallelism">How many kits the queue may ask about at once; see <see cref="Parallelism"/>.</param>
 public sealed class EnrichmentRunner(
     CatalogDatabase catalog,
     IKitEnricher enricher,
     string provider,
     Func<long, EnrichmentRequest> buildRequest,
-    IAppLog? log = null)
+    IAppLog? log = null,
+    int parallelism = 1)
 {
     private readonly IAppLog _log = log ?? NullAppLog.Instance;
 
@@ -23,6 +25,12 @@ public sealed class EnrichmentRunner(
 
     /// <summary>The model's name, shown while it works.</summary>
     public string ModelName => enricher.ModelName;
+
+    /// <summary>
+    /// How many kits the queue asks about at once: one for a server nearby, whose one graphics card answers one
+    /// question at a time anyway; more for a service on the internet, which answers many.
+    /// </summary>
+    public int Parallelism { get; } = Math.Max(1, parallelism);
 
     /// <summary>See <see cref="IKitEnricher.IsReady"/>.</summary>
     public bool IsReady => enricher.IsReady;

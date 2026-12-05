@@ -440,8 +440,13 @@ laptop full of models:
   settings show both, plus a notice that kits leave the house for an
   address on the internet. A question the service refuses because of
   `temperature`, `reasoning_effort` or `max_tokens` is asked again
-  without it (or as `max_completion_tokens`). Open: a test run with a
-  real key, and a cost estimate before a run.
+  without it (or as `max_completion_tokens`). Measured through
+  OpenRouter on the 30-kit sample: Claude Sonnet 5.5 29 factions, 27
+  unit types, 22 proxies right in 167 s; gemma-4-31b 26, 23 and 22 in
+  258 s. A service on the internet gets four kits at once (one for a
+  server nearby, whose graphics card answers one question at a time);
+  "too many requests" waits as the service asks, up to five times,
+  before the kit counts as failed. Open: a cost estimate before a run.
 - **Prompt versions:** each answer records `EnrichmentPrompt.Version`;
   older answers get the status "Older answer", so they can be found and
   described again.

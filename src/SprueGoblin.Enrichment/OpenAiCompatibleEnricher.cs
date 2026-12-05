@@ -54,6 +54,16 @@ public sealed record OpenAiCompatibleOptions(
         return isWebAddress ? endpoint : null;
     }
 
+    /// <summary>
+    /// How many kits to ask about at once. A server nearby runs on one graphics card that answers one question at a
+    /// time; more questions would only wait there, or split its memory. A service on the internet answers many at
+    /// once, and four keep a library's run short without running into most services' rate limits.
+    /// </summary>
+    public static int ParallelRequests(Uri endpoint)
+    {
+        return IsNearby(endpoint) ? 1 : 4;
+    }
+
     /// <summary>The name the server's API key is kept under in the system's password store: one key per server.</summary>
     public static string KeyName(Uri endpoint)
     {
@@ -145,6 +155,24 @@ public sealed class OpenAiCompatibleEnricher(HttpClient http, OpenAiCompatibleOp
         return Read(ReadContent(body), request);
     }
 
+    // A service asked too often (HTTP 429) is asked again this many times, after waiting as it says or
+    // 1, 2, 4, 8 and 16 seconds; only then is the kit a failure. With several kits asked at once, a busy
+    // service is to be expected, not a reason to give up on a kit.
+    private const int MaximumWaits = 5;
+    private static readonly TimeSpan s_longestWait = TimeSpan.FromSeconds(60);
+
+    private static TimeSpan BusyWait(int waitsSoFar, TimeSpan? retryAfter)
+    {
+        TimeSpan wait = retryAfter ?? TimeSpan.FromSeconds(1 << waitsSoFar);
+        return wait > s_longestWait ? s_longestWait : wait;
+    }
+
+    private async Task WaitAsync(TimeSpan wait, CancellationToken cancellationToken)
+    {
+        _log.Info("AI", $"{options.Model} at {options.Endpoint.Authority} is busy (HTTP 429); asking again in {wait.TotalSeconds.ToString("0", CultureInfo.InvariantCulture)} s.");
+        await Task.Delay(wait, cancellationToken);
+    }
+
     // What the server refused once is left out of every later question. Cloud services differ in what they
     // take: OpenAI's reasoning models want no temperature but 1, a model that must think refuses "none", and
     // newer OpenAI models want "max_completion_tokens" instead of "max_tokens".
@@ -159,11 +187,19 @@ public sealed class OpenAiCompatibleEnricher(HttpClient http, OpenAiCompatibleOp
     private async Task<string> PostChatAsync(EnrichmentRequest request, CancellationToken cancellationToken)
     {
         var url = new Uri(options.Endpoint, "chat/completions");
+        int waits = 0;
         while (true)
         {
-            (int status, string body) = await SendAsync(url, RequestBody(request), request, cancellationToken);
+            (int status, string body, TimeSpan? retryAfter) = await SendAsync(url, RequestBody(request), request, cancellationToken);
             if (status == (int)HttpStatusCode.BadRequest && LeaveOutRefused(body))
             {
+                continue;
+            }
+
+            if (status == (int)HttpStatusCode.TooManyRequests && waits < MaximumWaits)
+            {
+                await WaitAsync(BusyWait(waits, retryAfter), cancellationToken);
+                waits++;
                 continue;
             }
 
@@ -379,8 +415,30 @@ public sealed class OpenAiCompatibleEnricher(HttpClient http, OpenAiCompatibleOp
     /// <summary>Sends a request and returns the answer's body; failures become <see cref="EnrichmentException"/>.</summary>
     private async Task<string> PostAsync(Uri url, byte[] requestBody, EnrichmentRequest request, CancellationToken cancellationToken)
     {
-        (int status, string body) = await SendAsync(url, requestBody, request, cancellationToken);
+        (int status, string body, _) = await SendAsync(url, requestBody, request, cancellationToken);
         return Success(status, body);
+    }
+
+    /// <summary>The server's Retry-After, as seconds or as a date; null when it gives none.</summary>
+    private static TimeSpan? RetryAfter(HttpResponseMessage response)
+    {
+        if (response.Headers.RetryAfter is not { } retryAfter)
+        {
+            return null;
+        }
+
+        if (retryAfter.Delta is { } delta)
+        {
+            return delta;
+        }
+
+        if (retryAfter.Date is { } date)
+        {
+            TimeSpan untilThen = date - DateTimeOffset.UtcNow;
+            return untilThen > TimeSpan.Zero ? untilThen : TimeSpan.Zero;
+        }
+
+        return null;
     }
 
     /// <summary>The body of a successful answer; any other becomes an error with what the server said.</summary>
@@ -394,8 +452,11 @@ public sealed class OpenAiCompatibleEnricher(HttpClient http, OpenAiCompatibleOp
         return body;
     }
 
-    /// <summary>Sends a request and returns the status and body; no answer in time or at all is an error.</summary>
-    private async Task<(int Status, string Body)> SendAsync(Uri url, byte[] requestBody, EnrichmentRequest request, CancellationToken cancellationToken)
+    /// <summary>
+    /// Sends a request and returns the status, the body and how long the server asks to wait before the next one;
+    /// no answer in time or at all is an error.
+    /// </summary>
+    private async Task<(int Status, string Body, TimeSpan? RetryAfter)> SendAsync(Uri url, byte[] requestBody, EnrichmentRequest request, CancellationToken cancellationToken)
     {
         if (_log.IsDetailed)
         {
@@ -423,7 +484,7 @@ public sealed class OpenAiCompatibleEnricher(HttpClient http, OpenAiCompatibleOp
                 LogReply(request, asked.Elapsed, (int)response.StatusCode, body);
             }
 
-            return ((int)response.StatusCode, body);
+            return ((int)response.StatusCode, body, RetryAfter(response));
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {

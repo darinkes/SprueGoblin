@@ -4,26 +4,34 @@ using SprueGoblin.Core.Catalog;
 namespace SprueGoblin.Core.Enrichment;
 
 /// <summary>
-/// The kits waiting for the AI, stored in the catalog, and the loop that works through them one after the other.
-/// It runs by itself while it holds kits, an AI server is set up and it is not paused. A queue left from the last
-/// session waits paused until the user resumes it, so a restart never starts hours of work unasked.
+/// The kits waiting for the AI, stored in the catalog, and the workers that work through them: one for a server
+/// nearby, which answers one question at a time anyway, several for a service on the internet (see
+/// <see cref="EnrichmentRunner.Parallelism"/>). It runs by itself while it holds kits, an AI server is set up and it
+/// is not paused. A queue left from the last session waits paused until the user resumes it, so a restart never
+/// starts hours of work unasked.
 /// </summary>
 /// <remarks>
-/// Call it from one thread, the UI thread in the app: the loop continues on the caller's context, and
-/// <see cref="Changed"/> is raised there.
+/// Call it from one thread, the UI thread in the app: the workers continue on the caller's context, and
+/// <see cref="Changed"/> is raised there. Its state is guarded all the same, so it holds where there is no such
+/// context, as in tests.
 /// </remarks>
 /// <param name="createRunner">Asks the AI server in the settings; null while none is set up.</param>
 public sealed class EnrichmentQueue(CatalogDatabase catalog, Func<EnrichmentRunner?> createRunner)
 {
     private readonly Stopwatch _runClock = new();
-    private CancellationTokenSource? _current;
+    private readonly Lock _lock = new();
+
+    // The kits being described right now, each with the means to stop it.
+    private readonly Dictionary<long, CancellationTokenSource> _running = [];
     private Task _loop = Task.CompletedTask;
     private int _failedInARow;
+    private int _done;
+    private int _failed;
 
     // The model of the running run; the settings may name another one meanwhile.
     private string? _runModel;
 
-    /// <summary>Something about the queue changed: its kits, the running kit, progress or the paused state.</summary>
+    /// <summary>Something about the queue changed: its kits, the running kits, progress or the paused state.</summary>
     public event Action? Changed;
 
     /// <summary>Paused by the user, by three failures in a row, or because a queue was left from the last session.</summary>
@@ -32,20 +40,47 @@ public sealed class EnrichmentQueue(CatalogDatabase catalog, Func<EnrichmentRunn
     /// <summary>Works through the queue; false again before the last change of a run is announced.</summary>
     public bool IsRunning { get; private set; }
 
-    /// <summary>The kit the AI is asked about right now; null while nothing runs.</summary>
-    public long? CurrentKitId { get; private set; }
+    /// <summary>The kits the AI is asked about right now; empty while nothing runs.</summary>
+    public IReadOnlyList<long> CurrentKitIds
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return [.. _running.Keys];
+            }
+        }
+    }
 
-    /// <summary>The AI is being started for the current kit; see <see cref="IKitEnricher.IsReady"/>.</summary>
+    /// <summary>The AI is being started for the first kit; see <see cref="IKitEnricher.IsReady"/>.</summary>
     public bool IsStartingAi { get; private set; }
 
     /// <summary>Why the queue paused itself, e.g. the server could not be reached; null otherwise.</summary>
     public string? Problem { get; private set; }
 
     /// <summary>Kits answered in this run; a run starts when the queue starts working and ends when it stops.</summary>
-    public int Done { get; private set; }
+    public int Done
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _done;
+            }
+        }
+    }
 
     /// <summary>Kits that failed in this run.</summary>
-    public int Failed { get; private set; }
+    public int Failed
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _failed;
+            }
+        }
+    }
 
     /// <summary>The kits of this run: done, failed and still waiting.</summary>
     public int Total => Done + Failed + catalog.GetQueue().Count(entry => entry.Problem is null);
@@ -78,23 +113,29 @@ public sealed class EnrichmentQueue(CatalogDatabase catalog, Func<EnrichmentRunn
         EnsureRunning();
     }
 
-    /// <summary>Takes kits out; the running one is stopped and the next one starts.</summary>
+    /// <summary>Takes kits out; a running one is stopped and the next one starts.</summary>
     public void Remove(IReadOnlyList<long> kitIds)
     {
         catalog.RemoveFromQueue(kitIds);
-        if (CurrentKitId is { } current && kitIds.Contains(current))
+        lock (_lock)
         {
-            _current?.Cancel();
+            foreach (long kitId in kitIds)
+            {
+                if (_running.TryGetValue(kitId, out CancellationTokenSource? running))
+                {
+                    running.Cancel();
+                }
+            }
         }
 
         OnChanged();
     }
 
-    /// <summary>Stops after cancelling the running kit, which keeps its place at the front.</summary>
+    /// <summary>Stops after cancelling the running kits, which keep their places at the front.</summary>
     public void Pause()
     {
         IsPaused = true;
-        _current?.Cancel();
+        CancelRunning();
         OnChanged();
     }
 
@@ -121,12 +162,23 @@ public sealed class EnrichmentQueue(CatalogDatabase catalog, Func<EnrichmentRunn
         OnChanged();
     }
 
-    /// <summary>Stops for good, e.g. when the window closes; waits until the running kit has given up.</summary>
+    /// <summary>Stops for good, e.g. when the window closes; waits until the running kits have given up.</summary>
     public Task StopAsync()
     {
         IsPaused = true;
-        _current?.Cancel();
+        CancelRunning();
         return _loop;
+    }
+
+    private void CancelRunning()
+    {
+        lock (_lock)
+        {
+            foreach (CancellationTokenSource running in _running.Values)
+            {
+                running.Cancel();
+            }
+        }
     }
 
     private void EnsureRunning()
@@ -136,9 +188,13 @@ public sealed class EnrichmentQueue(CatalogDatabase catalog, Func<EnrichmentRunn
             return;
         }
 
-        Done = 0;
-        Failed = 0;
-        _failedInARow = 0;
+        lock (_lock)
+        {
+            _done = 0;
+            _failed = 0;
+            _failedInARow = 0;
+        }
+
         _runClock.Restart();
         IsRunning = true;
         _loop = RunAsync(runner);
@@ -149,53 +205,87 @@ public sealed class EnrichmentQueue(CatalogDatabase catalog, Func<EnrichmentRunn
         _runModel = runner.ModelName;
         try
         {
-            while (!IsPaused && catalog.GetQueue().FirstOrDefault(entry => entry.Problem is null) is { } next)
-            {
-                await DescribeAsync(runner, next.KitId);
-            }
+            Task[] workers = [.. Enumerable.Range(0, Math.Max(1, runner.Parallelism)).Select(_ => WorkAsync(runner))];
+            await Task.WhenAll(workers);
         }
         finally
         {
-            CurrentKitId = null;
             _runClock.Stop();
             IsRunning = false;
             OnChanged();
         }
     }
 
-    private async Task DescribeAsync(EnrichmentRunner runner, long kitId)
+    /// <summary>One worker: takes the next kit nobody works on, until there is none or the queue pauses.</summary>
+    private async Task WorkAsync(EnrichmentRunner runner)
     {
-        using var current = new CancellationTokenSource();
-        _current = current;
-        CurrentKitId = kitId;
+        while (!IsPaused && TakeNext() is (long kitId, CancellationTokenSource cancellation))
+        {
+            await DescribeAsync(runner, kitId, cancellation);
+        }
+    }
+
+    /// <summary>The first waiting kit that no other worker has taken, now marked as running; null when none is left.</summary>
+    private (long KitId, CancellationTokenSource Cancellation)? TakeNext()
+    {
+        IReadOnlyList<QueueEntry> queue = catalog.GetQueue();
+        lock (_lock)
+        {
+            if (queue.FirstOrDefault(entry => entry.Problem is null && !_running.ContainsKey(entry.KitId)) is not { } next)
+            {
+                return null;
+            }
+
+            var cancellation = new CancellationTokenSource();
+            _running[next.KitId] = cancellation;
+            return (next.KitId, cancellation);
+        }
+    }
+
+    private async Task DescribeAsync(EnrichmentRunner runner, long kitId, CancellationTokenSource cancellation)
+    {
         IsStartingAi = !runner.IsReady;
         OnChanged();
         try
         {
-            await runner.EnrichOneAsync(kitId, current.Token);
-            Done++;
-            _failedInARow = 0;
+            await runner.EnrichOneAsync(kitId, cancellation.Token);
+            lock (_lock)
+            {
+                _done++;
+                _failedInARow = 0;
+            }
         }
         catch (EnrichmentException e)
         {
             catalog.SetQueueProblem(kitId, e.Message);
-            Failed++;
-            _failedInARow++;
-            if (_failedInARow == EnrichmentRunner.FailuresInARowToStop)
+            bool serverGone;
+            lock (_lock)
+            {
+                _failed++;
+                _failedInARow++;
+                serverGone = _failedInARow == EnrichmentRunner.FailuresInARowToStop;
+            }
+
+            if (serverGone)
             {
                 // The server is most likely gone; trying the rest would fail them all.
                 IsPaused = true;
                 Problem = e.Message;
+                CancelRunning();
             }
         }
-        catch (OperationCanceledException) when (current.IsCancellationRequested)
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
-            // Removed or paused while it ran: nothing to note, the loop decides what comes next.
+            // Removed or paused while it ran: nothing to note, the workers decide what comes next.
         }
         finally
         {
-            _current = null;
-            CurrentKitId = null;
+            lock (_lock)
+            {
+                _running.Remove(kitId);
+            }
+
+            cancellation.Dispose();
             IsStartingAi = false;
         }
     }

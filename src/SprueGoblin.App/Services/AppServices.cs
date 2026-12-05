@@ -118,7 +118,7 @@ public sealed class AppServices : IDisposable
 
         string? apiKey = Secrets.Read(OpenAiCompatibleOptions.KeyName(endpoint));
         var enricher = new OpenAiCompatibleEnricher(_http.Value, new OpenAiCompatibleOptions(endpoint, Settings.AiModel.Trim(), apiKey), Log);
-        return new EnrichmentRunner(Catalog, enricher, OpenAiCompatibleProvider, BuildEnrichmentRequest, Log);
+        return new EnrichmentRunner(Catalog, enricher, OpenAiCompatibleProvider, BuildEnrichmentRequest, Log, OpenAiCompatibleOptions.ParallelRequests(endpoint));
     }
 
     /// <summary>

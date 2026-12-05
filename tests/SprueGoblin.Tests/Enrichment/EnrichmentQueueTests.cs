@@ -116,7 +116,7 @@ public sealed class EnrichmentQueueTests : IDisposable
         var enricher = new FakeEnricher { BeforeAnswer = (title, token) => title == "a" ? holdA.Task.WaitAsync(token) : Task.CompletedTask };
         EnrichmentQueue queue = Queue(enricher);
         queue.Add([_kits[0], _kits[1]]);
-        Assert.Equal(_kits[0], queue.CurrentKitId);
+        Assert.Equal([_kits[0]], queue.CurrentKitIds);
 
         queue.Remove([_kits[0]]);
         await queue.Idle;
@@ -191,7 +191,7 @@ public sealed class EnrichmentQueueTests : IDisposable
         var hold = new TaskCompletionSource();
         EnrichmentQueue queue = Queue(new FakeEnricher { BeforeAnswer = (title, token) => title == "b" ? hold.Task.WaitAsync(token) : Task.CompletedTask });
         queue.Add([_kits[0], _kits[1], _kits[2]]);
-        await WaitUntil(() => queue.CurrentKitId == _kits[1]);
+        await WaitUntil(() => queue.CurrentKitIds.Contains(_kits[1]));
 
         Assert.Equal(1, queue.Done);
         Assert.Equal(3, queue.Total);
@@ -213,9 +213,59 @@ public sealed class EnrichmentQueueTests : IDisposable
         Assert.Empty(_catalog.GetQueue());
     }
 
-    private EnrichmentQueue Queue(FakeEnricher enricher)
+    [Fact]
+    public async Task SeveralWorkers_DescribeThatManyKitsAtOnce_EachKitOnce()
     {
-        return new EnrichmentQueue(_catalog, () => new EnrichmentRunner(_catalog, enricher, "test", id => EnrichmentRequestBuilder.Build(_catalog, id, _ => null, _ => null)));
+        var hold = new TaskCompletionSource();
+        var enricher = new FakeEnricher { BeforeAnswer = (_, token) => hold.Task.WaitAsync(token) };
+        EnrichmentQueue queue = Queue(enricher, parallelism: 3);
+
+        queue.Add([.. _kits]);
+        await WaitUntil(() => queue.CurrentKitIds.Count == 3);
+
+        Assert.Equal([_kits[0], _kits[1], _kits[2]], queue.CurrentKitIds.Order());
+        hold.SetResult();
+        await queue.Idle;
+        Assert.Equal(["a", "b", "c", "d", "e"], enricher.Asked.Order());
+        Assert.Equal(5, queue.Done);
+        Assert.Empty(_catalog.GetQueue());
+        Assert.Empty(queue.CurrentKitIds);
+    }
+
+    [Fact]
+    public async Task Pause_StopsEveryWorker_AndTheirKitsWaitAtTheFront()
+    {
+        var hold = new TaskCompletionSource();
+        EnrichmentQueue queue = Queue(new FakeEnricher { BeforeAnswer = (_, token) => hold.Task.WaitAsync(token) }, parallelism: 3);
+        queue.Add([.. _kits]);
+        await WaitUntil(() => queue.CurrentKitIds.Count == 3);
+
+        queue.Pause();
+        await queue.Idle;
+
+        Assert.Equal(_kits, _catalog.GetQueue().Select(entry => entry.KitId));
+        Assert.All(_catalog.GetQueue(), entry => Assert.Null(entry.Problem));
+        Assert.Empty(queue.CurrentKitIds);
+    }
+
+    [Fact]
+    public async Task ThreeFailuresInARow_PauseEveryWorker()
+    {
+        EnrichmentQueue queue = Queue(new FakeEnricher { FailFor = ["a", "b", "c", "d", "e"] }, parallelism: 2);
+
+        queue.Add([.. _kits]);
+        await queue.Idle;
+
+        // The other worker's kit may fail before the pause reaches it.
+        Assert.True(queue.IsPaused);
+        Assert.InRange(queue.Failed, 3, 4);
+        Assert.NotNull(queue.Problem);
+        Assert.Contains(_catalog.GetQueue(), entry => entry.Problem is null);
+    }
+
+    private EnrichmentQueue Queue(FakeEnricher enricher, int parallelism = 1)
+    {
+        return new EnrichmentQueue(_catalog, () => new EnrichmentRunner(_catalog, enricher, "test", id => EnrichmentRequestBuilder.Build(_catalog, id, _ => null, _ => null), parallelism: parallelism));
     }
 
     private static async Task WaitUntil(Func<bool> condition)

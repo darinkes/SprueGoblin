@@ -146,6 +146,40 @@ public sealed class OpenAiCompatibleEnricherTests
     }
 
     [Fact]
+    public async Task ABusyService_IsAskedAgain_AfterTheWaitItAsksFor()
+    {
+        var handler = new FakeHandler(Busy(), Busy(), Reply(GoodContent));
+        var log = new RecordingLog();
+        var enricher = new OpenAiCompatibleEnricher(new HttpClient(handler), s_options, log);
+
+        KitEnrichment answer = await enricher.EnrichAsync(s_request, CancellationToken.None);
+
+        Assert.Equal("Dusk Guard", answer.Faction);
+        Assert.Equal(3, handler.Bodies.Count);
+        Assert.Equal(2, log.Entries.Count(entry => entry.Message.Contains("busy (HTTP 429)", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public async Task AServiceThatStaysBusy_FailsTheKit_AfterFiveWaits()
+    {
+        var handler = new FakeHandler([.. Enumerable.Range(0, 7).Select(_ => Busy())]);
+
+        EnrichmentException error = await Assert.ThrowsAsync<EnrichmentException>(() => Create(handler, s_options).EnrichAsync(s_request, CancellationToken.None));
+
+        Assert.Equal(6, handler.Bodies.Count);
+        Assert.Contains("429", error.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("http://localhost:11434/v1/", 1)]
+    [InlineData("http://laptop:11434/v1/", 1)]
+    [InlineData("https://router.example.com/api/v1/", 4)]
+    public void ParallelRequests_AreOneNearby_AndSeveralOnTheInternet(string address, int expected)
+    {
+        Assert.Equal(expected, OpenAiCompatibleOptions.ParallelRequests(new Uri(address)));
+    }
+
+    [Fact]
     public async Task ARefusedTokenCap_IsAskedForUnderItsNewName()
     {
         var refusal = new HttpResponseMessage(HttpStatusCode.BadRequest)
@@ -280,6 +314,14 @@ public sealed class OpenAiCompatibleEnricherTests
     private static OpenAiCompatibleEnricher Create(FakeHandler handler, OpenAiCompatibleOptions options)
     {
         return new OpenAiCompatibleEnricher(new HttpClient(handler), options);
+    }
+
+    /// <summary>"Too many requests", asking to wait no time at all, so the test needn't wait.</summary>
+    private static HttpResponseMessage Busy()
+    {
+        var response = new HttpResponseMessage(HttpStatusCode.TooManyRequests) { Content = new StringContent("""{"error":{"code":429,"message":"Rate limit exceeded"}}""") };
+        response.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(TimeSpan.Zero);
+        return response;
     }
 
     private static HttpResponseMessage Reply(string content, string finishReason = "stop")

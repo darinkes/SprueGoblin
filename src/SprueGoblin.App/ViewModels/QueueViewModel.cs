@@ -173,6 +173,7 @@ public sealed partial class QueueViewModel : ObservableObject
     private void Refresh()
     {
         IReadOnlyList<QueueEntry> entries = _catalog.GetQueue();
+        var running = _queue.CurrentKitIds.ToHashSet();
         var summaries = _catalog
             .Search(new KitQuery(Tags: [new KitTag(TagKind.Status, KitTags.Queued)]))
             .ToDictionary(summary => summary.Id);
@@ -196,7 +197,7 @@ public sealed partial class QueueViewModel : ObservableObject
                 }
             }
 
-            item.Update(isRunning: _queue.CurrentKitId == entry.KitId, entry.Problem);
+            item.Update(isRunning: running.Contains(entry.KitId), entry.Problem);
             Items.Add(item);
             existing.Remove(entry.KitId);
         }
