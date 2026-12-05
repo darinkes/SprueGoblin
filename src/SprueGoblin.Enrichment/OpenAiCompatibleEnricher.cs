@@ -208,18 +208,33 @@ public sealed class OpenAiCompatibleEnricher(HttpClient http, OpenAiCompatibleOp
 
     public event Action? WaitingChanged;
 
-    /// <summary>Waits until the service may be asked again.</summary>
+    /// <summary>
+    /// Waits until the service may be asked again. A timer may fire a few milliseconds before the clock says the
+    /// wait is over (seen on Linux), and the end is only announced once it is, so the queue doesn't keep saying
+    /// it waits.
+    /// </summary>
     private async Task WaitForTurnAsync(CancellationToken cancellationToken)
     {
-        TimeSpan wait;
-        lock (_paceLock)
+        bool waited = false;
+        while (true)
         {
-            wait = _notBefore - DateTimeOffset.UtcNow;
+            TimeSpan wait;
+            lock (_paceLock)
+            {
+                wait = _notBefore - DateTimeOffset.UtcNow;
+            }
+
+            if (wait <= TimeSpan.Zero)
+            {
+                break;
+            }
+
+            waited = true;
+            await Task.Delay(wait, cancellationToken);
         }
 
-        if (wait > TimeSpan.Zero)
+        if (waited)
         {
-            await Task.Delay(wait, cancellationToken);
             WaitingChanged?.Invoke();
         }
     }
