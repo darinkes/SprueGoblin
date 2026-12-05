@@ -173,12 +173,14 @@ public sealed class OpenAiCompatibleEnricher(HttpClient http, OpenAiCompatibleOp
         await Task.Delay(wait, cancellationToken);
     }
 
+    /// <summary>Which of the optional parameters a question carries, and under which name the answer's cap goes.</summary>
+    private sealed record RequestShape(bool SendsTemperature, bool SendsReasoning, bool CapsCompletionTokens);
+
     // What the server refused once is left out of every later question. Cloud services differ in what they
     // take: OpenAI's reasoning models want no temperature but 1, a model that must think refuses "none", and
     // newer OpenAI models want "max_completion_tokens" instead of "max_tokens".
-    private bool _leavesOutTemperature;
-    private bool _leavesOutReasoning;
-    private bool _capsCompletionTokens;
+    private readonly Lock _shapeLock = new();
+    private RequestShape _shape = new(SendsTemperature: true, SendsReasoning: options.ReasoningEffort is not null, CapsCompletionTokens: false);
 
     /// <summary>
     /// Asks the chat completions API; a question refused because of one of the optional parameters is asked
@@ -190,8 +192,9 @@ public sealed class OpenAiCompatibleEnricher(HttpClient http, OpenAiCompatibleOp
         int waits = 0;
         while (true)
         {
-            (int status, string body, TimeSpan? retryAfter) = await SendAsync(url, RequestBody(request), request, cancellationToken);
-            if (status == (int)HttpStatusCode.BadRequest && LeaveOutRefused(body))
+            RequestShape sent = CurrentShape();
+            (int status, string body, TimeSpan? retryAfter) = await SendAsync(url, RequestBody(request, sent), request, cancellationToken);
+            if (status == (int)HttpStatusCode.BadRequest && LeaveOutRefused(body, sent))
             {
                 continue;
             }
@@ -207,29 +210,54 @@ public sealed class OpenAiCompatibleEnricher(HttpClient http, OpenAiCompatibleOp
         }
     }
 
-    /// <summary>Takes back the parameter the server refused; false when it named none it can do without.</summary>
-    private bool LeaveOutRefused(string body)
+    private RequestShape CurrentShape()
+    {
+        lock (_shapeLock)
+        {
+            return _shape;
+        }
+    }
+
+    /// <summary>
+    /// Takes back the parameter the server refused, for this question and every later one; false when the
+    /// question didn't carry what the server named. Judged by what this question carried, not by what the others
+    /// learned meanwhile: with several kits asked at once, all of them may be refused for the same parameter
+    /// before the first refusal comes back, and each must be asked again.
+    /// </summary>
+    private bool LeaveOutRefused(string body, RequestShape sent)
     {
         string? refused = RefusedParameter(body);
-        if (refused == "temperature" && !_leavesOutTemperature)
-        {
-            _leavesOutTemperature = true;
-        }
-        else if (refused == "reasoning_effort" && options.ReasoningEffort is not null && !_leavesOutReasoning)
-        {
-            _leavesOutReasoning = true;
-        }
-        else if (refused == "max_tokens" && !_capsCompletionTokens)
-        {
-            _capsCompletionTokens = true;
-        }
-        else
+        if (refused is null || Without(sent, refused) == sent)
         {
             return false;
         }
 
-        _log.Info("AI", $"{options.Model} at {options.Endpoint.Authority} refused \"{refused}\"; asking again without it.");
+        bool learned;
+        lock (_shapeLock)
+        {
+            RequestShape before = _shape;
+            _shape = Without(before, refused);
+            learned = _shape != before;
+        }
+
+        if (learned)
+        {
+            _log.Info("AI", $"{options.Model} at {options.Endpoint.Authority} refused \"{refused}\"; asking again without it.");
+        }
+
         return true;
+    }
+
+    /// <summary>The shape without the refused parameter, or with the cap under its newer name.</summary>
+    private static RequestShape Without(RequestShape shape, string refused)
+    {
+        return refused switch
+        {
+            "temperature" => shape with { SendsTemperature = false },
+            "reasoning_effort" => shape with { SendsReasoning = false },
+            "max_tokens" => shape with { CapsCompletionTokens = true },
+            _ => shape,
+        };
     }
 
     /// <summary>
@@ -568,20 +596,20 @@ public sealed class OpenAiCompatibleEnricher(HttpClient http, OpenAiCompatibleOp
     }
 
     /// <summary>Written by hand: the request is small and fixed, and the schema goes in as it is.</summary>
-    private byte[] RequestBody(EnrichmentRequest request)
+    private byte[] RequestBody(EnrichmentRequest request, RequestShape shape)
     {
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream))
         {
             writer.WriteStartObject();
             writer.WriteString("model", options.Model);
-            if (!_leavesOutTemperature)
+            if (shape.SendsTemperature)
             {
                 writer.WriteNumber("temperature", 0);
             }
 
-            writer.WriteNumber(_capsCompletionTokens ? "max_completion_tokens" : "max_tokens", options.MaximumAnswerTokens);
-            if (options.ReasoningEffort is { } effort && !_leavesOutReasoning)
+            writer.WriteNumber(shape.CapsCompletionTokens ? "max_completion_tokens" : "max_tokens", options.MaximumAnswerTokens);
+            if (options.ReasoningEffort is { } effort && shape.SendsReasoning)
             {
                 writer.WriteString("reasoning_effort", effort);
             }

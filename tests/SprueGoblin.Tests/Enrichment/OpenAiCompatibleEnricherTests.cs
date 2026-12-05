@@ -146,6 +146,20 @@ public sealed class OpenAiCompatibleEnricherTests
     }
 
     [Fact]
+    public async Task KitsAskedAtOnce_AreAllAskedAgain_WhenTheyAreRefusedForTheSameParameter()
+    {
+        // Seen with four workers on a model that must think: every question in flight carried "none" and was
+        // refused, but only the first refusal used to count; the others failed their kits.
+        var handler = new RefusesReasoningHandler(questionsAtOnce: 3);
+        var enricher = new OpenAiCompatibleEnricher(new HttpClient(handler), s_options with { Endpoint = new Uri("https://router.example.com/api/v1/") });
+
+        KitEnrichment[] answers = await Task.WhenAll(Enumerable.Range(0, 3).Select(_ => enricher.EnrichAsync(s_request, CancellationToken.None)));
+
+        Assert.All(answers, answer => Assert.Equal("Dusk Guard", answer.Faction));
+        Assert.Equal(3, handler.Refused);
+    }
+
+    [Fact]
     public async Task ABusyService_IsAskedAgain_AfterTheWaitItAsksFor()
     {
         var handler = new FakeHandler(Busy(), Busy(), Reply(GoodContent));
@@ -329,6 +343,45 @@ public sealed class OpenAiCompatibleEnricherTests
         string body = "{\"choices\":[{\"index\":0,\"finish_reason\":\"" + finishReason
             + "\",\"message\":{\"role\":\"assistant\",\"content\":" + JsonSerializer.Serialize(content) + "}}]}";
         return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+    }
+
+    /// <summary>
+    /// A model that must think: refuses every question with "reasoning_effort", but only once the given number of
+    /// them are in flight, so all are refused before the first refusal is read.
+    /// </summary>
+    private sealed class RefusesReasoningHandler(int questionsAtOnce) : HttpMessageHandler
+    {
+        private readonly TaskCompletionSource _allInFlight = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _withReasoning;
+        private int _refused;
+
+        public int Refused => _refused;
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            if (request.RequestUri!.AbsolutePath.EndsWith("/version", StringComparison.Ordinal))
+            {
+                return new HttpResponseMessage(HttpStatusCode.NotFound);
+            }
+
+            string body = await request.Content!.ReadAsStringAsync(cancellationToken);
+            if (!body.Contains("\"reasoning_effort\"", StringComparison.Ordinal))
+            {
+                return Reply(GoodContent);
+            }
+
+            if (Interlocked.Increment(ref _withReasoning) == questionsAtOnce)
+            {
+                _allInFlight.SetResult();
+            }
+
+            await _allInFlight.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+            Interlocked.Increment(ref _refused);
+            return new HttpResponseMessage(HttpStatusCode.BadRequest)
+            {
+                Content = new StringContent("""{"error":{"message":"Reasoning is mandatory for this endpoint and cannot be disabled.","code":400,"metadata":{"provider_name":null}}}"""),
+            };
+        }
     }
 
     /// <summary>Gives its responses in turn, the last one again once they run out.</summary>
