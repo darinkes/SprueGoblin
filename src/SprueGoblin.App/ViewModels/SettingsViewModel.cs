@@ -6,6 +6,7 @@ using SprueGoblin.App.Resources;
 using SprueGoblin.App.Services;
 using SprueGoblin.Core;
 using SprueGoblin.Core.Catalog;
+using SprueGoblin.Core.Platform;
 using SprueGoblin.Core.Scanning;
 using SprueGoblin.Enrichment;
 
@@ -18,13 +19,15 @@ namespace SprueGoblin.App.ViewModels;
 /// <param name="Language">The language of the user interface ("en", "de"); null follows the system.</param>
 /// <param name="UseBuiltInAi">Describe with the built-in AI instead of the server.</param>
 /// <param name="Sources">The folders and model files the library is made of.</param>
+/// <param name="AiApiKey">The key for that server, trimmed; null for none. Kept in the password store, not the settings.</param>
 public sealed record SettingsResult(
     IReadOnlyList<string> Sources,
     string? SlicerPath,
     string? AiEndpoint = null,
     string? AiModel = null,
     string? Language = null,
-    bool UseBuiltInAi = false);
+    bool UseBuiltInAi = false,
+    string? AiApiKey = null);
 
 /// <summary>A folder or model file the library is made of.</summary>
 public sealed class SourceViewModel(string path)
@@ -81,7 +84,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         CatalogDatabase? catalog = null,
         IConfirmDialog? confirm = null,
         IAiServerProbe? aiProbe = null,
-        BuiltInAiService? builtInAi = null)
+        BuiltInAiService? builtInAi = null,
+        SessionSecretStore? secrets = null)
     {
         _catalog = catalog;
         _confirm = confirm;
@@ -115,6 +119,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         SlicerPath = settings.SlicerPath;
         AiEndpoint = settings.AiEndpoint ?? "";
         AiModel = settings.AiModel ?? "";
+        LoadApiKey(secrets);
         SessionNote = sessionFolder is null ? null : Texts.Format(SettingsStrings.SessionNote, sessionFolder);
     }
 
@@ -288,7 +293,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
 
         BuiltInAi?.Dispose();
-        _close(new SettingsResult([.. Sources.Select(source => source.Path)], SlicerPath, NullIfEmpty(AiEndpoint), NullIfEmpty(AiModel), SelectedLanguage.Code, UseBuiltInAi));
+        _close(new SettingsResult([.. Sources.Select(source => source.Path)], SlicerPath, NullIfEmpty(AiEndpoint), NullIfEmpty(AiModel), SelectedLanguage.Code, UseBuiltInAi, NullIfEmpty(AiApiKey)));
     }
 
     private static string? NullIfEmpty(string text)

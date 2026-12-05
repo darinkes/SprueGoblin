@@ -2,6 +2,7 @@ using SprueGoblin.App.Services;
 using SprueGoblin.App.ViewModels;
 using SprueGoblin.Core;
 using SprueGoblin.Core.Enrichment;
+using SprueGoblin.Core.Platform;
 using SprueGoblin.Enrichment;
 
 namespace SprueGoblin.Tests;
@@ -79,6 +80,56 @@ public sealed class SettingsAiTests
         Assert.Null(settings.ConnectionText);
     }
 
+    [Fact]
+    public async Task ACloudService_GetsItsKey_SaysWhereKitsGo_AndWhatTheModelCosts()
+    {
+        var secrets = new SessionSecretStore(SecretStores.None);
+        secrets.Save("ai-key:router.example.com", "sk-secret");
+        var router = new AiServerInfo(
+            AiServerKind.OpenAiCompatible,
+            new Uri("https://router.example.com/api/v1/"),
+            Version: null,
+            [new AiModelInfo("vendor/seer-12b", CanSeePictures: true, new AiModelPrice(0.1m, 0.4m))]);
+        var probe = new FakeProbe { Answer = router };
+        SettingsResult? result = null;
+        var settings = new SettingsViewModel(
+            new AppSettings { AiEndpoint = "https://router.example.com/api/v1", AiModel = "vendor/seer-12b" },
+            new NoPicker(),
+            new NoPicker(),
+            defaultSlicer: null,
+            sessionFolder: null,
+            closed => result = closed,
+            aiProbe: probe,
+            secrets: secrets);
+
+        await settings.TestConnectionCommand.ExecuteAsync(null);
+
+        Assert.Equal("sk-secret", settings.AiApiKey);
+        Assert.True(settings.IsKeyKeptForSessionOnly);
+        Assert.Equal("sk-secret", probe.AskedWithKey);
+        Assert.StartsWith("router.example.com is on the internet", settings.CloudNote, StringComparison.Ordinal);
+        Assert.Equal("vendor/seer-12b can see pictures. Costs $0.10 per million tokens in and $0.40 out.", settings.ModelNote);
+
+        settings.AiApiKey = " sk-new ";
+        settings.CloseCommand.Execute(null);
+        Assert.Equal("sk-new", result!.AiApiKey);
+    }
+
+    [Fact]
+    public void AServerNearby_HasNoCloudNote()
+    {
+        SettingsViewModel settings = Settings(new AppSettings { AiEndpoint = "http://laptop:11434/v1" }, new FakeProbe());
+
+        Assert.Null(settings.CloudNote);
+        Assert.Equal("", settings.AiApiKey);
+    }
+
+    [Fact]
+    public void AFreeModel_SaysSo()
+    {
+        Assert.Equal("Free to use.", SettingsViewModel.PriceText(new AiModelPrice(0, 0)));
+    }
+
     private static SettingsViewModel Settings(AppSettings appSettings, IAiServerProbe probe)
     {
         return new SettingsViewModel(appSettings, new NoPicker(), new NoPicker(), defaultSlicer: null, sessionFolder: null, _ => { }, aiProbe: probe);
@@ -103,8 +154,12 @@ public sealed class SettingsAiTests
             return Task.FromResult(Local);
         }
 
-        public Task<AiServerInfo> ProbeAsync(Uri endpoint, CancellationToken cancellationToken)
+        /// <summary>The key the last question was asked with.</summary>
+        public string? AskedWithKey { get; private set; }
+
+        public Task<AiServerInfo> ProbeAsync(Uri endpoint, string? apiKey, CancellationToken cancellationToken)
         {
+            AskedWithKey = apiKey;
             _done.TrySetResult();
             return Failure is null ? Task.FromResult(Answer ?? s_ollama) : Task.FromException<AiServerInfo>(new EnrichmentException(Failure));
         }

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using SprueGoblin.Core.Enrichment;
@@ -16,7 +17,14 @@ public enum AiServerKind
 }
 
 /// <param name="CanSeePictures">Whether the model takes pictures; null when the server doesn't say.</param>
-public sealed record AiModelInfo(string Name, bool? CanSeePictures);
+/// <param name="Price">What the model costs, where the service says (OpenRouter); null otherwise.</param>
+public sealed record AiModelInfo(string Name, bool? CanSeePictures, AiModelPrice? Price = null);
+
+/// <summary>A model's price in US dollars per million tokens of question and of answer.</summary>
+public sealed record AiModelPrice(decimal InputPerMillion, decimal OutputPerMillion)
+{
+    public bool IsFree => InputPerMillion == 0 && OutputPerMillion == 0;
+}
 
 /// <param name="Endpoint">The address to put in the settings, ending in "/v1/".</param>
 /// <param name="Version">The server's version where it gives one.</param>
@@ -28,8 +36,9 @@ public interface IAiServerProbe
     /// <summary>The servers that answer at their usual addresses on this computer.</summary>
     Task<IReadOnlyList<AiServerInfo>> FindLocalAsync(CancellationToken cancellationToken);
 
+    /// <param name="apiKey">Sent with the question for the model list; a cloud service may want it.</param>
     /// <exception cref="EnrichmentException">Nothing that speaks OpenAI's API answers there.</exception>
-    Task<AiServerInfo> ProbeAsync(Uri endpoint, CancellationToken cancellationToken);
+    Task<AiServerInfo> ProbeAsync(Uri endpoint, string? apiKey, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -57,7 +66,7 @@ public sealed class AiServerProbe(HttpClient http) : IAiServerProbe
         return [.. found.OfType<AiServerInfo>()];
     }
 
-    public async Task<AiServerInfo> ProbeAsync(Uri endpoint, CancellationToken cancellationToken)
+    public async Task<AiServerInfo> ProbeAsync(Uri endpoint, string? apiKey, CancellationToken cancellationToken)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(endpoint.IsLoopback ? s_localTimeout : s_timeout);
@@ -69,7 +78,7 @@ public sealed class AiServerProbe(HttpClient http) : IAiServerProbe
                 return new AiServerInfo(AiServerKind.Ollama, endpoint, version, await OllamaModelsAsync(root, timeout.Token));
             }
 
-            string models = await GetAsync(new Uri(endpoint, "models"), timeout.Token);
+            string models = await GetAsync(new Uri(endpoint, "models"), timeout.Token, apiKey);
             return new AiServerInfo(AiServerKind.OpenAiCompatible, endpoint, null, ReadModelList(models));
         }
         catch (OperationCanceledException e) when (!cancellationToken.IsCancellationRequested)
@@ -86,7 +95,7 @@ public sealed class AiServerProbe(HttpClient http) : IAiServerProbe
     {
         try
         {
-            return await ProbeAsync(endpoint, cancellationToken);
+            return await ProbeAsync(endpoint, apiKey: null, cancellationToken);
         }
         catch (EnrichmentException)
         {
@@ -176,7 +185,9 @@ public sealed class AiServerProbe(HttpClient http) : IAiServerProbe
         return Encoding.UTF8.GetString(stream.ToArray());
     }
 
-    /// <summary>OpenAI's model list: {"data": [{"id": "…"}, …]}.</summary>
+    /// <summary>
+    /// OpenAI's model list: {"data": [{"id": "…"}, …]}. OpenRouter adds what each model takes in and its price.
+    /// </summary>
     private static List<AiModelInfo> ReadModelList(string body)
     {
         try
@@ -186,10 +197,7 @@ public sealed class AiServerProbe(HttpClient http) : IAiServerProbe
                 && document.RootElement.TryGetProperty("data", out JsonElement data)
                 && data.ValueKind == JsonValueKind.Array)
             {
-                return [.. data.EnumerateArray()
-                    .Select(model => model.TryGetProperty("id", out JsonElement id) ? id.GetString() : null)
-                    .OfType<string>()
-                    .Select(name => new AiModelInfo(name, CanSeePictures: null))];
+                return [.. data.EnumerateArray().Select(ReadModel).OfType<AiModelInfo>()];
             }
         }
         catch (JsonException e)
@@ -200,9 +208,68 @@ public sealed class AiServerProbe(HttpClient http) : IAiServerProbe
         throw new EnrichmentException(Format(EnrichmentStrings.NoModelList, Shorten(body)));
     }
 
-    private async Task<string> GetAsync(Uri address, CancellationToken cancellationToken)
+    private static AiModelInfo? ReadModel(JsonElement model)
     {
-        using HttpResponseMessage response = await http.GetAsync(address, cancellationToken);
+        if (model.ValueKind != JsonValueKind.Object || !model.TryGetProperty("id", out JsonElement id) || id.GetString() is not { } name)
+        {
+            return null;
+        }
+
+        return new AiModelInfo(name, CanSeePictures(model), Price(model));
+    }
+
+    /// <summary>OpenRouter's "architecture.input_modalities" lists "image" for a model that sees; null elsewhere.</summary>
+    private static bool? CanSeePictures(JsonElement model)
+    {
+        if (model.TryGetProperty("architecture", out JsonElement architecture)
+            && architecture.ValueKind == JsonValueKind.Object
+            && architecture.TryGetProperty("input_modalities", out JsonElement inputs)
+            && inputs.ValueKind == JsonValueKind.Array)
+        {
+            return inputs.EnumerateArray().Any(input => input.ValueKind == JsonValueKind.String && input.GetString() == "image");
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// OpenRouter's "pricing": dollars per token as text, e.g. "0.0000001". A router that picks the model itself
+    /// gives -1, an unknown price.
+    /// </summary>
+    private static AiModelPrice? Price(JsonElement model)
+    {
+        if (!model.TryGetProperty("pricing", out JsonElement pricing) || pricing.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        decimal? input = PerMillion(pricing, "prompt");
+        decimal? output = PerMillion(pricing, "completion");
+        return input is { } inputPrice && output is { } outputPrice ? new AiModelPrice(inputPrice, outputPrice) : null;
+    }
+
+    private static decimal? PerMillion(JsonElement pricing, string name)
+    {
+        if (pricing.TryGetProperty(name, out JsonElement value)
+            && value.ValueKind == JsonValueKind.String
+            && decimal.TryParse(value.GetString(), NumberStyles.Float, CultureInfo.InvariantCulture, out decimal perToken)
+            && perToken >= 0)
+        {
+            return perToken * 1_000_000;
+        }
+
+        return null;
+    }
+
+    private async Task<string> GetAsync(Uri address, CancellationToken cancellationToken, string? apiKey = null)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, address);
+        if (!string.IsNullOrEmpty(apiKey))
+        {
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+        }
+
+        using HttpResponseMessage response = await http.SendAsync(request, cancellationToken);
         string body = await response.Content.ReadAsStringAsync(cancellationToken);
         if (!response.IsSuccessStatusCode)
         {

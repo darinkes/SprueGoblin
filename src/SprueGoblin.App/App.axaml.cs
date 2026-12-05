@@ -40,7 +40,7 @@ public partial class App : Application
             string? savedLanguage = SettingsStore.Load(paths.SettingsPath).Language;
             UiLanguage.Apply(UiLanguage.Resolve(savedLanguage, UiLanguage.SystemLanguage));
 
-            var services = new AppServices(paths, log)
+            var services = new AppServices(paths, log, SecretStores.ForThisSystem())
             {
                 SessionLibraryFolder = GetArgument(args, "--folder"),
             };
@@ -132,7 +132,8 @@ public partial class App : Application
                     services.Catalog,
                     new ConfirmDialog(() => window),
                     services.AiProbe,
-                    services.BuiltInAi)
+                    services.BuiltInAi,
+                    services.Secrets)
                 {
                     AnswerGuide = new AnswerGuideViewModel(services.Paths.AnswerGuidePath, services.Catalog, filePicker),
                     Updates = updates,

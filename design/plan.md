@@ -431,6 +431,17 @@ laptop full of models:
 - **Finding a server:** Settings › AI looks for Ollama, LM Studio and
   llama.cpp's server on this computer, lists their models, marks those
   that can see pictures and picks a gemma model.
+- **Cloud services** (2026-12-05) for users without a strong graphics
+  card: any OpenAI-compatible service with an API key, OpenRouter
+  first. The key lives in the system's password store (Credential
+  Manager, Keychain, Secret Service through secret-tool; for the
+  session only where there is none), one per server. OpenRouter's
+  model list says which models see pictures and what they cost, and the
+  settings show both, plus a notice that kits leave the house for an
+  address on the internet. A question the service refuses because of
+  `temperature`, `reasoning_effort` or `max_tokens` is asked again
+  without it (or as `max_completion_tokens`). Open: a test run with a
+  real key, and a cost estimate before a run.
 - **Prompt versions:** each answer records `EnrichmentPrompt.Version`;
   older answers get the status "Older answer", so they can be found and
   described again.

@@ -564,7 +564,7 @@
               <!-- Address with its test, the answer below it; the model with the server's models as suggestions,
                    free typing still possible, and what the app knows about the model below it. -->
               <!-- The field column has a cap of its own, so a long note below the fields wraps instead of widening them. -->
-              <Grid RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="8" Margin="0,4,0,0">
+              <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="8" Margin="0,4,0,0">
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="Auto" />
                   <ColumnDefinition Width="100*" MaxWidth="400" />
@@ -582,8 +582,20 @@
                   </StackPanel>
                 </Button>
 
+                <!-- The key, hidden as it is typed; the test above asks with it. Kept in the system's password store. -->
+                <TextBlock Grid.Row="1" Text="{x:Static res:SettingsStrings.AiApiKey}" VerticalAlignment="Center" />
+                <TextBox Grid.Row="1" Grid.Column="1" Classes="revealPasswordButton" Text="{Binding AiApiKey}" PasswordChar="•"
+                         PlaceholderText="{x:Static res:SettingsStrings.AiApiKeyHint}"
+                         AutomationProperties.Name="{x:Static res:SettingsStrings.AiApiKey}" />
+                <Grid Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3" ColumnDefinitions="Auto,*" ColumnSpacing="8"
+                      IsVisible="{Binding IsKeyKeptForSessionOnly}">
+                  <ic:SymbolIcon Symbol="Warning" FontSize="16" Foreground="{StaticResource TagGoldBrush}" VerticalAlignment="Top" />
+                  <TextBlock Grid.Column="1" Text="{x:Static res:SettingsStrings.AiKeySessionOnly}" Foreground="{StaticResource TagGoldBrush}"
+                             TextWrapping="Wrap" MaxWidth="560" HorizontalAlignment="Left" />
+                </Grid>
+
                 <!-- Icon and text side by side in a grid, not a horizontal panel, so the text wraps at the card's edge. -->
-                <Grid Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" ColumnDefinitions="Auto,*" ColumnSpacing="8"
+                <Grid Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="3" ColumnDefinitions="Auto,*" ColumnSpacing="8"
                       IsVisible="{Binding ConnectionText, Converter={x:Static ObjectConverters.IsNotNull}}">
                   <ic:SymbolIcon Symbol="CheckmarkCircle" FontSize="16" Foreground="{StaticResource GoblinGreenBrush}" VerticalAlignment="Top"
                                  IsVisible="{Binding IsConnected, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:True}}" />
@@ -596,13 +608,13 @@
                              Classes.failed="{Binding IsConnected, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:False}}" />
                 </Grid>
 
-                <TextBlock Grid.Row="2" Text="{x:Static res:SettingsStrings.AiModel}" VerticalAlignment="Center" />
-                <AutoCompleteBox Grid.Row="2" Grid.Column="1" Text="{Binding AiModel}" ItemsSource="{Binding AvailableModels}"
+                <TextBlock Grid.Row="4" Text="{x:Static res:SettingsStrings.AiModel}" VerticalAlignment="Center" />
+                <AutoCompleteBox Grid.Row="4" Grid.Column="1" Text="{Binding AiModel}" ItemsSource="{Binding AvailableModels}"
                                  MinimumPrefixLength="0" FilterMode="Contains" MaxDropDownHeight="280"
                                  PlaceholderText="{x:Static res:SettingsStrings.AiModelHint}"
                                  AutomationProperties.Name="{x:Static res:SettingsStrings.AiModel}" />
 
-                <Grid Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="3" ColumnDefinitions="Auto,*" ColumnSpacing="8"
+                <Grid Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="3" ColumnDefinitions="Auto,*" ColumnSpacing="8"
                       IsVisible="{Binding ModelNote, Converter={x:Static ObjectConverters.IsNotNull}}">
                   <ic:SymbolIcon Symbol="Info" FontSize="16" Foreground="{StaticResource MutedTextBrush}" VerticalAlignment="Top"
                                  IsVisible="{Binding !IsModelNoteAWarning}" />
@@ -611,6 +623,13 @@
                   <TextBlock Grid.Column="1" Classes="modelNote" Text="{Binding ModelNote}" TextWrapping="Wrap" MaxWidth="560"
                              HorizontalAlignment="Left" Classes.warning="{Binding IsModelNoteAWarning}" />
                 </Grid>
+              </Grid>
+              <!-- A service on the internet: what leaves the computer, and that it may cost money. -->
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8"
+                    IsVisible="{Binding CloudNote, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <ic:SymbolIcon Symbol="Globe" FontSize="16" Foreground="{StaticResource TagGoldBrush}" VerticalAlignment="Top" Margin="0,2,0,0" />
+                <TextBlock Grid.Column="1" Text="{Binding CloudNote}" Foreground="{StaticResource TagGoldBrush}" TextWrapping="Wrap" MaxWidth="680"
+                           HorizontalAlignment="Left" />
               </Grid>
               <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8"
                     IsVisible="{Binding AiProblem, Converter={x:Static ObjectConverters.IsNotNull}}">

@@ -1,6 +1,7 @@
 using SprueGoblin.App.Services;
 using SprueGoblin.App.ViewModels;
 using SprueGoblin.Core;
+using SprueGoblin.Core.Platform;
 
 namespace SprueGoblin.Tests;
 
@@ -54,5 +55,44 @@ public sealed class AppServicesTests
 
         Assert.Equal(["/models/test"], services.EffectiveSources);
         Assert.Equal(["/models/cinder"], SettingsStore.Load(paths.SettingsPath).Sources);
+    }
+
+    [Fact]
+    public void ApplySettings_KeepsTheApiKeyInThePasswordStore_NotTheSettingsFile()
+    {
+        using var folder = new TemporaryFolder();
+        var paths = new AppPaths(folder.Path);
+        var store = new MemorySecretStore();
+        using var services = new AppServices(paths, secrets: store);
+
+        services.ApplySettings(new SettingsResult([], null, "https://router.example.com/api/v1", "vendor/seer-12b", AiApiKey: "sk-secret"));
+
+        Assert.Equal("sk-secret", store.Saved["ai-key:router.example.com"]);
+        Assert.DoesNotContain("sk-secret", File.ReadAllText(paths.SettingsPath), StringComparison.Ordinal);
+
+        services.ApplySettings(new SettingsResult([], null, "https://router.example.com/api/v1", "vendor/seer-12b", AiApiKey: null));
+
+        Assert.Empty(store.Saved);
+    }
+
+    private sealed class MemorySecretStore : ISecretStore
+    {
+        public Dictionary<string, string> Saved { get; } = [];
+
+        public string? Read(string name)
+        {
+            return Saved.TryGetValue(name, out string? secret) ? secret : null;
+        }
+
+        public bool Save(string name, string secret)
+        {
+            Saved[name] = secret;
+            return true;
+        }
+
+        public void Delete(string name)
+        {
+            Saved.Remove(name);
+        }
     }
 }

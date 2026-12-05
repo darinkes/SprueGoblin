@@ -39,6 +39,26 @@ public static class SecretStores
 
         return new SecretToolStore();
     }
+
+    /// <summary>A store that keeps nothing: tests, and anything that must never touch the user's real keys.</summary>
+    public static ISecretStore None { get; } = new NoSecretStore();
+
+    private sealed class NoSecretStore : ISecretStore
+    {
+        public string? Read(string name)
+        {
+            return null;
+        }
+
+        public bool Save(string name, string secret)
+        {
+            return false;
+        }
+
+        public void Delete(string name)
+        {
+        }
+    }
 }
 
 /// <summary>
@@ -71,6 +91,12 @@ public sealed class SessionSecretStore(ISecretStore system) : ISecretStore
     {
         _session.Remove(name);
         system.Delete(name);
+    }
+
+    /// <summary>The secret is kept only until the app closes, since the system could not take it.</summary>
+    public bool IsKeptForSessionOnly(string name)
+    {
+        return _session.ContainsKey(name);
     }
 }
 

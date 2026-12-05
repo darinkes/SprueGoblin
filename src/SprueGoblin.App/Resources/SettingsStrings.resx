@@ -151,6 +151,24 @@
   <data name="AiModelNotOnServer" xml:space="preserve">
     <value>{0} is not on this server.</value>
   </data>
+  <data name="AiModelFree" xml:space="preserve">
+    <value>Free to use.</value>
+  </data>
+  <data name="AiModelPrice" xml:space="preserve">
+    <value>Costs ${0} per million tokens in and ${1} out.</value>
+  </data>
+  <data name="AiCloudNote" xml:space="preserve">
+    <value>{0} is on the internet: each kit's names, folder, README text and pictures go to this service, its privacy terms apply, and it may charge for every kit.</value>
+  </data>
+  <data name="AiKeySessionOnly" xml:space="preserve">
+    <value>Your system has no password store, so SprueGoblin keeps the key only until it closes. On Linux, a keyring such as GNOME Keyring keeps it for good.</value>
+  </data>
+  <data name="AiApiKeyHint" xml:space="preserve">
+    <value>Only for a server that wants one, such as OpenRouter</value>
+  </data>
+  <data name="AiApiKey" xml:space="preserve">
+    <value>API key</value>
+  </data>
   <data name="AiChoiceBuiltIn" xml:space="preserve">
     <value>Built-in AI</value>
   </data>
@@ -203,7 +221,7 @@
     <value>One download, runs on your graphics card. Nothing to set up, nothing leaves this computer.</value>
   </data>
   <data name="AiChoiceServerHint" xml:space="preserve">
-    <value>Ollama, LM Studio or another server with OpenAI's API, on this or another computer.</value>
+    <value>Ollama, LM Studio or another server with OpenAI's API, on this or another computer, or a cloud service such as OpenRouter.</value>
   </data>
   <data name="GuideSaved" xml:space="preserve">
     <value>Saved. The AI uses it from the next kit on.</value>

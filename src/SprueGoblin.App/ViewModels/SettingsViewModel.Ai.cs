@@ -1,8 +1,10 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SprueGoblin.App.Resources;
 using SprueGoblin.Core.Enrichment;
+using SprueGoblin.Core.Platform;
 using SprueGoblin.Enrichment;
 
 namespace SprueGoblin.App.ViewModels;
@@ -40,6 +42,33 @@ public sealed partial class SettingsViewModel
         set => UseBuiltInAi = !value;
     }
 
+    /// <summary>The key for a server that wants one, such as a cloud service; empty for none.</summary>
+    [ObservableProperty]
+    public partial string AiApiKey { get; set; }
+
+    /// <summary>The key is kept only until SprueGoblin closes, since the system has no password store.</summary>
+    public bool IsKeyKeptForSessionOnly { get; private set; }
+
+    /// <summary>What happens to the kits when the server is a service on the internet; null for one nearby.</summary>
+    public string? CloudNote =>
+        OpenAiCompatibleOptions.ParseEndpoint(AiEndpoint) is { } endpoint && !OpenAiCompatibleOptions.IsNearby(endpoint)
+            ? Texts.Format(SettingsStrings.AiCloudNote, endpoint.Host)
+            : null;
+
+    /// <summary>The key kept for the server in the settings; the field stays empty without one.</summary>
+    private void LoadApiKey(SessionSecretStore? secrets)
+    {
+        AiApiKey = "";
+        if (secrets is null || OpenAiCompatibleOptions.ParseEndpoint(AiEndpoint) is not { } endpoint)
+        {
+            return;
+        }
+
+        string name = OpenAiCompatibleOptions.KeyName(endpoint);
+        AiApiKey = secrets.Read(name) ?? "";
+        IsKeyKeptForSessionOnly = secrets.IsKeptForSessionOnly(name);
+    }
+
     /// <summary>Servers found on this computer; empty until searched or when none answered.</summary>
     public ObservableCollection<AiServerChoiceViewModel> FoundServers { get; } = [];
 
@@ -72,14 +101,32 @@ public sealed partial class SettingsViewModel
             }
 
             AiModelInfo? known = _serverModels.FirstOrDefault(info => info.Name == model);
-            return known switch
+            string? note = known switch
             {
                 null => Texts.Format(SettingsStrings.AiModelNotOnServer, model),
                 { CanSeePictures: true } => Texts.Format(SettingsStrings.AiModelSees, model),
                 { CanSeePictures: false } => Texts.Format(SettingsStrings.AiModelBlind, model),
                 _ => null,
             };
+            if (known?.Price is not { } price)
+            {
+                return note;
+            }
+
+            string priceText = PriceText(price);
+            return note is null ? priceText : note + " " + priceText;
         }
+    }
+
+    /// <summary>"Costs $0.10 per million tokens in and $0.40 out.", or that the model is free.</summary>
+    public static string PriceText(AiModelPrice price)
+    {
+        if (price.IsFree)
+        {
+            return SettingsStrings.AiModelFree;
+        }
+
+        return Texts.Format(SettingsStrings.AiModelPrice, price.InputPerMillion.ToString("0.00##", CultureInfo.CurrentCulture), price.OutputPerMillion.ToString("0.00##", CultureInfo.CurrentCulture));
     }
 
     /// <summary>A warning rather than a confirmation: the model is missing or can't see pictures.</summary>
@@ -164,7 +211,7 @@ public sealed partial class SettingsViewModel
         ConnectionText = Texts.Format(SettingsStrings.AiTesting, endpoint.Authority);
         try
         {
-            ShowServer(await _aiProbe.ProbeAsync(endpoint, cancellationToken));
+            ShowServer(await _aiProbe.ProbeAsync(endpoint, NullIfEmpty(AiApiKey), cancellationToken));
         }
         catch (EnrichmentException e)
         {
@@ -227,6 +274,8 @@ public sealed partial class SettingsViewModel
 
     partial void OnAiEndpointChanged(string value)
     {
+        OnPropertyChanged(nameof(CloudNote));
+
         // Another address is another server: what the last one said no longer holds.
         if (_askedEndpoint is not null && OpenAiCompatibleOptions.ParseEndpoint(value) != _askedEndpoint)
         {

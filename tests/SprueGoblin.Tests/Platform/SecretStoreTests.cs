@@ -24,6 +24,7 @@ public sealed class SecretStoreTests
         Assert.False(store.Save("ai-key:api.example.com", "sk-1"));
 
         Assert.Equal("sk-1", store.Read("ai-key:api.example.com"));
+        Assert.True(store.IsKeptForSessionOnly("ai-key:api.example.com"));
     }
 
     [Fact]

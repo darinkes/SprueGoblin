@@ -4,6 +4,7 @@ using SprueGoblin.Core;
 using SprueGoblin.Core.Catalog;
 using SprueGoblin.Core.Diagnostics;
 using SprueGoblin.Core.Enrichment;
+using SprueGoblin.Core.Platform;
 using SprueGoblin.Core.Scanning;
 using SprueGoblin.Enrichment;
 using SprueGoblin.Meshes;
@@ -25,10 +26,14 @@ public sealed class AppServices : IDisposable
     private readonly Lazy<HttpClient> _http = new(OpenAiCompatibleEnricher.CreateHttpClient);
 
     /// <param name="log">The app's log; tests leave it out.</param>
-    public AppServices(AppPaths paths, IAppLog? log = null)
+    /// <param name="secrets">
+    /// The system's password store, for the AI server's key; tests leave it out, so they never touch the user's keys.
+    /// </param>
+    public AppServices(AppPaths paths, IAppLog? log = null, ISecretStore? secrets = null)
     {
         Paths = paths;
         Log = log ?? NullAppLog.Instance;
+        Secrets = new SessionSecretStore(secrets ?? SecretStores.None);
         Settings = SettingsStore.Load(paths.SettingsPath);
         Catalog = new CatalogDatabase(paths.DatabasePath);
         Previews = new PreviewStore(paths.ThumbnailDirectory);
@@ -41,6 +46,9 @@ public sealed class AppServices : IDisposable
     public IAppLog Log { get; }
 
     public AppSettings Settings { get; }
+
+    /// <summary>API keys for AI servers, one per server; never in the settings file.</summary>
+    public SessionSecretStore Secrets { get; }
 
     public CatalogDatabase Catalog { get; }
 
@@ -108,7 +116,8 @@ public sealed class AppServices : IDisposable
             return null;
         }
 
-        var enricher = new OpenAiCompatibleEnricher(_http.Value, new OpenAiCompatibleOptions(endpoint, Settings.AiModel.Trim(), ApiKey: null), Log);
+        string? apiKey = Secrets.Read(OpenAiCompatibleOptions.KeyName(endpoint));
+        var enricher = new OpenAiCompatibleEnricher(_http.Value, new OpenAiCompatibleOptions(endpoint, Settings.AiModel.Trim(), apiKey), Log);
         return new EnrichmentRunner(Catalog, enricher, OpenAiCompatibleProvider, BuildEnrichmentRequest, Log);
     }
 
@@ -173,6 +182,7 @@ public sealed class AppServices : IDisposable
         Settings.AiModel = result.AiModel;
         Settings.UseBuiltInAi = result.UseBuiltInAi;
         Settings.Language = result.Language;
+        SaveApiKey(result);
 
         // The page edits the saved sources, also while --folder stands in for them in this session.
         Settings.Sources = [.. result.Sources];
@@ -183,6 +193,39 @@ public sealed class AppServices : IDisposable
         }
 
         return EffectiveSources;
+    }
+
+    /// <summary>
+    /// Keeps the server's key in the password store, or takes it out when the field was emptied. Only a change is
+    /// written, so closing the settings doesn't ask a locked keyring for anything.
+    /// </summary>
+    private void SaveApiKey(SettingsResult result)
+    {
+        if (OpenAiCompatibleOptions.ParseEndpoint(result.AiEndpoint) is not { } endpoint)
+        {
+            return;
+        }
+
+        string name = OpenAiCompatibleOptions.KeyName(endpoint);
+        string? saved = Secrets.Read(name);
+        if (result.AiApiKey == saved)
+        {
+            return;
+        }
+
+        if (result.AiApiKey is null)
+        {
+            Secrets.Delete(name);
+            Log.Info("AI", $"Removed the API key for {endpoint.Authority}.");
+        }
+        else if (Secrets.Save(name, result.AiApiKey))
+        {
+            Log.Info("AI", $"Saved the API key for {endpoint.Authority} in the system's password store.");
+        }
+        else
+        {
+            Log.Warning("AI", $"The system has no password store; the API key for {endpoint.Authority} is kept until SprueGoblin closes.");
+        }
     }
 
     public void Dispose()
