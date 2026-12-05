@@ -55,6 +55,12 @@ public sealed class EnrichmentQueue(CatalogDatabase catalog, Func<EnrichmentRunn
     /// <summary>The AI is being started for the first kit; see <see cref="IKitEnricher.IsReady"/>.</summary>
     public bool IsStartingAi { get; private set; }
 
+    /// <summary>The service's request limit is reached and the workers wait; see <see cref="IKitEnricher.IsWaitingForLimit"/>.</summary>
+    public bool IsWaitingForLimit => IsRunning && _runner?.IsWaitingForLimit == true;
+
+    // The runner of the running run, to ask whether it waits.
+    private EnrichmentRunner? _runner;
+
     /// <summary>Why the queue paused itself, e.g. the server could not be reached; null otherwise.</summary>
     public string? Problem { get; private set; }
 
@@ -211,6 +217,8 @@ public sealed class EnrichmentQueue(CatalogDatabase catalog, Func<EnrichmentRunn
     private async Task RunAsync(EnrichmentRunner runner)
     {
         _runModel = runner.ModelName;
+        _runner = runner;
+        runner.WaitingChanged += OnChanged;
         try
         {
             Task[] workers = [.. Enumerable.Range(0, Math.Max(1, runner.Parallelism)).Select(_ => WorkAsync(runner))];
@@ -218,6 +226,8 @@ public sealed class EnrichmentQueue(CatalogDatabase catalog, Func<EnrichmentRunn
         }
         finally
         {
+            runner.WaitingChanged -= OnChanged;
+            _runner = null;
             _runClock.Stop();
             IsRunning = false;
             OnChanged();

@@ -174,6 +174,21 @@ public sealed class OpenAiCompatibleEnricherTests
     }
 
     [Fact]
+    public async Task WhileItWaitsForTheLimit_TheEnricherSaysSo()
+    {
+        var busy = new HttpResponseMessage(HttpStatusCode.TooManyRequests) { Content = new StringContent("""{"error":{"code":429,"message":"Rate limit exceeded"}}""") };
+        busy.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(TimeSpan.FromSeconds(1));
+        var enricher = new OpenAiCompatibleEnricher(new HttpClient(new FakeHandler(busy, Reply(GoodContent))), s_options);
+        List<bool> waiting = [];
+        enricher.WaitingChanged += () => waiting.Add(enricher.IsWaitingForLimit);
+
+        await enricher.EnrichAsync(s_request, CancellationToken.None);
+
+        Assert.Equal([true, false], waiting);
+        Assert.False(enricher.IsWaitingForLimit);
+    }
+
+    [Fact]
     public async Task AServiceThatStaysBusy_FailsTheKit_AfterTenWaits()
     {
         var handler = new FakeHandler([.. Enumerable.Range(0, 12).Select(_ => Busy())]);

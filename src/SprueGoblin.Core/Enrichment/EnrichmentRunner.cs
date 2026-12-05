@@ -35,6 +35,16 @@ public sealed class EnrichmentRunner(
     /// <summary>See <see cref="IKitEnricher.IsReady"/>.</summary>
     public bool IsReady => enricher.IsReady;
 
+    /// <summary>See <see cref="IKitEnricher.IsWaitingForLimit"/>.</summary>
+    public bool IsWaitingForLimit => enricher.IsWaitingForLimit;
+
+    /// <summary>See <see cref="IKitEnricher.WaitingChanged"/>.</summary>
+    public event Action? WaitingChanged
+    {
+        add => enricher.WaitingChanged += value;
+        remove => enricher.WaitingChanged -= value;
+    }
+
     /// <summary>Asks about one kit and saves the answer.</summary>
     /// <exception cref="EnrichmentException">The model could not be reached or gave no usable answer.</exception>
     public async Task EnrichOneAsync(long kitId, CancellationToken cancellationToken)

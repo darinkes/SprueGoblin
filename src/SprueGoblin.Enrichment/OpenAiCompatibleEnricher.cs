@@ -191,8 +191,22 @@ public sealed class OpenAiCompatibleEnricher(HttpClient http, OpenAiCompatibleOp
         if (longer)
         {
             _log.Info("AI", $"{options.Model} at {options.Endpoint.Authority} is busy (HTTP 429); asking again in {wait.TotalSeconds.ToString("0", CultureInfo.InvariantCulture)} s.");
+            WaitingChanged?.Invoke();
         }
     }
+
+    public bool IsWaitingForLimit
+    {
+        get
+        {
+            lock (_paceLock)
+            {
+                return _notBefore > DateTimeOffset.UtcNow;
+            }
+        }
+    }
+
+    public event Action? WaitingChanged;
 
     /// <summary>Waits until the service may be asked again.</summary>
     private async Task WaitForTurnAsync(CancellationToken cancellationToken)
@@ -206,6 +220,7 @@ public sealed class OpenAiCompatibleEnricher(HttpClient http, OpenAiCompatibleOp
         if (wait > TimeSpan.Zero)
         {
             await Task.Delay(wait, cancellationToken);
+            WaitingChanged?.Invoke();
         }
     }
 

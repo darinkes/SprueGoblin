@@ -225,4 +225,7 @@
   <data name="QueueStartingAi" xml:space="preserve">
     <value>{0} wird gestartet. Der erste Start nach dem Download kann ein paar Minuten dauern.</value>
   </data>
+  <data name="QueueWaitingForLimit" xml:space="preserve">
+    <value>Beschreibe mit {0}: {1} von {2} · Anfragelimit des Dienstes erreicht, es geht von selbst weiter</value>
+  </data>
 </root>

@@ -225,4 +225,7 @@
   <data name="QueueStartingAi" xml:space="preserve">
     <value>Starting {0}. The first start after the download can take a few minutes.</value>
   </data>
+  <data name="QueueWaitingForLimit" xml:space="preserve">
+    <value>Describing with {0}: {1} of {2} · the service's request limit is reached, it goes on by itself</value>
+  </data>
 </root>

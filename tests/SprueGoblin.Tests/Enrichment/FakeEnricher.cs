@@ -12,6 +12,17 @@ internal sealed class FakeEnricher : IKitEnricher
 
     public string[] FailFor { get; init; } = [];
 
+    public bool IsWaitingForLimit { get; private set; }
+
+    public event Action? WaitingChanged;
+
+    /// <summary>Acts as a service that reached its request limit, or is past it again.</summary>
+    public void SetWaiting(bool waiting)
+    {
+        IsWaitingForLimit = waiting;
+        WaitingChanged?.Invoke();
+    }
+
     /// <summary>The answer for a request; by default one that names the kit's title as faction.</summary>
     public Func<EnrichmentRequest, KitEnrichment>? Answer { get; init; }
 

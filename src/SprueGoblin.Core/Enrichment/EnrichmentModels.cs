@@ -73,6 +73,24 @@ public interface IKitEnricher
     /// </summary>
     bool IsReady => true;
 
+    /// <summary>
+    /// True while a service on the internet asked to wait because its request limit is reached; the queue says so
+    /// meanwhile, so a slow queue doesn't look stuck.
+    /// </summary>
+    bool IsWaitingForLimit => false;
+
+    /// <summary>Raised when <see cref="IsWaitingForLimit"/> changes, on the context that asked the model.</summary>
+    event Action? WaitingChanged
+    {
+        add
+        {
+        }
+
+        remove
+        {
+        }
+    }
+
     /// <exception cref="EnrichmentException">The model could not be reached or gave no usable answer.</exception>
     Task<KitEnrichment> EnrichAsync(EnrichmentRequest request, CancellationToken cancellationToken);
 }

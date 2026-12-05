@@ -78,6 +78,11 @@ public sealed partial class QueueViewModel : ObservableObject
                     return Texts.Format(LibraryStrings.QueueStartingAi, model);
                 }
 
+                if (_queue.IsWaitingForLimit)
+                {
+                    return Texts.Format(LibraryStrings.QueueWaitingForLimit, model, Done + _queue.Failed, Total);
+                }
+
                 return ProgressTextFor(model, Done + _queue.Failed, Total, _queue.TimeLeft);
             }
 

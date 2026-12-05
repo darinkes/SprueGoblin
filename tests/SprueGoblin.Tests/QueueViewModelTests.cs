@@ -188,6 +188,33 @@ public sealed class QueueViewModelTests : IDisposable
         Assert.DoesNotContain("first start", viewModel.ProgressText, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task AServiceAtItsRequestLimit_SaysSo_WhileTheQueueWaits()
+    {
+        // OpenRouter lets a new account ask 20 times a minute; the queue then waits, and without a word it looks stuck.
+        var asked = new TaskCompletionSource();
+        var hold = new TaskCompletionSource();
+        var enricher = new FakeEnricher
+        {
+            BeforeAnswer = (_, token) =>
+            {
+                asked.TrySetResult();
+                return hold.Task.WaitAsync(token);
+            },
+        };
+        (QueueViewModel viewModel, EnrichmentQueue queue) = Create(enricher);
+        viewModel.Add([_kits[0]]);
+        await asked.Task;
+
+        enricher.SetWaiting(true);
+        Assert.Equal(Texts.Format(App.Resources.LibraryStrings.QueueWaitingForLimit, "fake-model", 0, 1), viewModel.ProgressText);
+
+        enricher.SetWaiting(false);
+        Assert.DoesNotContain("request limit", viewModel.ProgressText, StringComparison.Ordinal);
+        hold.SetResult();
+        await queue.Idle;
+    }
+
     private (QueueViewModel ViewModel, EnrichmentQueue Queue) Create(FakeEnricher? enricher)
     {
         var queue = new EnrichmentQueue(_catalog, () => enricher is null
