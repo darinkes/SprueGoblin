@@ -117,6 +117,9 @@
   <data name="ClearFailed" xml:space="preserve">
     <value>Fehlgeschlagene entfernen</value>
   </data>
+  <data name="ClearQueue" xml:space="preserve">
+    <value>Warteschlange leeren</value>
+  </data>
   <data name="RemoveFromQueueTooltip" xml:space="preserve">
     <value>Dieses Kit aus der Warteschlange nehmen</value>
   </data>

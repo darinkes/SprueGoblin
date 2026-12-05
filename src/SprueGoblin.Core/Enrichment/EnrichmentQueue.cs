@@ -162,6 +162,14 @@ public sealed class EnrichmentQueue(CatalogDatabase catalog, Func<EnrichmentRunn
         OnChanged();
     }
 
+    /// <summary>Takes every kit out, waiting, failed or running; the running ones are stopped.</summary>
+    public void Clear()
+    {
+        catalog.RemoveFromQueue([.. catalog.GetQueue().Select(entry => entry.KitId)]);
+        CancelRunning();
+        OnChanged();
+    }
+
     /// <summary>Stops for good, e.g. when the window closes; waits until the running kits have given up.</summary>
     public Task StopAsync()
     {

@@ -117,6 +117,9 @@
   <data name="ClearFailed" xml:space="preserve">
     <value>Clear failed</value>
   </data>
+  <data name="ClearQueue" xml:space="preserve">
+    <value>Clear queue</value>
+  </data>
   <data name="RemoveFromQueueTooltip" xml:space="preserve">
     <value>Take this kit out of the queue</value>
   </data>

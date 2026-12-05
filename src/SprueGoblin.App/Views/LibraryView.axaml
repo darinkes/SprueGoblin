@@ -631,11 +631,9 @@
       <Setter Property="Foreground" Value="{StaticResource TagGoldBrush}" />
     </Style>
     <!-- The queue's card: its buttons beside the model's name, and under it when the card is narrow. -->
+    <!-- The queue's buttons sit under the model's name: the card is at most 900 wide, and four buttons beside a
+         long name such as "anthropic/claude-sonnet-5.5" ran over it. -->
     <Style Selector="WrapPanel.queueButtons">
-      <Setter Property="DockPanel.Dock" Value="Right" />
-      <Setter Property="Margin" Value="16,0,0,0" />
-    </Style>
-    <Style Selector="Border.queueHeader.narrow WrapPanel.queueButtons">
       <Setter Property="DockPanel.Dock" Value="Bottom" />
       <Setter Property="Margin" Value="0,10,0,0" />
       <Setter Property="HorizontalAlignment" Value="Left" />
@@ -1389,6 +1387,12 @@
                           </StackPanel>
                         </Button>
                         <Button Classes="subtle" Content="{x:Static res:ExplorerStrings.ClearFailed}" Command="{Binding ClearFailedCommand}" />
+                        <Button Classes="subtle" Command="{Binding ClearCommand}" AutomationProperties.Name="{x:Static res:ExplorerStrings.ClearQueue}">
+                          <StackPanel Classes="iconText">
+                            <ic:SymbolIcon Symbol="Delete" />
+                            <TextBlock Text="{x:Static res:ExplorerStrings.ClearQueue}" />
+                          </StackPanel>
+                        </Button>
                       </WrapPanel>
                       <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
                         <Border Width="32" Height="32" CornerRadius="{StaticResource SmallCornerRadius}" Background="{StaticResource RaisedBrush}">

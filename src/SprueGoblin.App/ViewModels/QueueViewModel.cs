@@ -158,6 +158,13 @@ public sealed partial class QueueViewModel : ObservableObject
         _queue.ClearFailed();
     }
 
+    /// <summary>Empties the queue; "Add all undescribed" fills it again with one click, so no question first.</summary>
+    [RelayCommand(CanExecute = nameof(HasItems))]
+    private void Clear()
+    {
+        _queue.Clear();
+    }
+
     private static string ProgressTextFor(string model, int done, int total, TimeSpan? left)
     {
         if (left is not { } time || done == 0)
@@ -209,6 +216,7 @@ public sealed partial class QueueViewModel : ObservableObject
 
         OnPropertyChanged(string.Empty);
         PauseCommand.NotifyCanExecuteChanged();
+        ClearCommand.NotifyCanExecuteChanged();
         ResumeCommand.NotifyCanExecuteChanged();
         Refreshed?.Invoke();
     }

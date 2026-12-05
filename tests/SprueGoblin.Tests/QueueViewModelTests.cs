@@ -125,6 +125,21 @@ public sealed class QueueViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Clear_EmptiesTheQueue_AndIsOnlyThereWithKitsInIt()
+    {
+        (QueueViewModel viewModel, EnrichmentQueue queue) = Create(enricher: null);
+        Assert.False(viewModel.ClearCommand.CanExecute(null));
+        viewModel.AddAllUndescribedCommand.Execute(null);
+        await queue.Idle;
+        Assert.True(viewModel.ClearCommand.CanExecute(null));
+
+        viewModel.ClearCommand.Execute(null);
+
+        Assert.Equal(0, viewModel.Count);
+        Assert.False(viewModel.ClearCommand.CanExecute(null));
+    }
+
+    [Fact]
     public async Task PauseAndResume_FollowTheQueue()
     {
         var hold = new TaskCompletionSource();

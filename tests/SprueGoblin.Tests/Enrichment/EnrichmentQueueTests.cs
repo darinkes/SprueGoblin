@@ -214,6 +214,24 @@ public sealed class EnrichmentQueueTests : IDisposable
     }
 
     [Fact]
+    public async Task Clear_TakesOutEveryKit_AndStopsTheRunningOnes()
+    {
+        var hold = new TaskCompletionSource();
+        var enricher = new FakeEnricher { BeforeAnswer = (_, token) => hold.Task.WaitAsync(token) };
+        EnrichmentQueue queue = Queue(enricher, parallelism: 2);
+        queue.Add([.. _kits]);
+        await WaitUntil(() => queue.CurrentKitIds.Count == 2);
+
+        queue.Clear();
+        await queue.Idle;
+
+        Assert.Empty(_catalog.GetQueue());
+        Assert.Empty(queue.CurrentKitIds);
+        Assert.Equal(0, queue.Done);
+        Assert.Null(_catalog.GetEnrichment(_kits[0]));
+    }
+
+    [Fact]
     public async Task SeveralWorkers_DescribeThatManyKitsAtOnce_EachKitOnce()
     {
         var hold = new TaskCompletionSource();
